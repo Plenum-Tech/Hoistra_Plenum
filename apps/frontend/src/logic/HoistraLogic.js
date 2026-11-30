@@ -10,6 +10,7 @@ import { emailHistoryMethods } from './emailHistory.js';
 import { maintenanceMethods } from './maintenance.js';
 import { integrationsMethods } from './integrations.js';
 import { renderValsMethods } from './renderVals.js';
+import { routingMethods } from './routing.js';
 import { complianceLiveMethods } from './complianceLive.js';
 import { homeLiveMethods } from './homeLive.js';
 import { queueLiveMethods } from './queueLive.js';
@@ -415,10 +416,13 @@ export class HoistraLogic extends Controller {
     if (toHome || viewOffLimits(st.account, st.view, st.module, st.spaceKey)) fix.view = "home";
     if (st.instance && isRoleUser(st.account)) fix.instance = null;
     if (Object.keys(fix).length) this.setState(fix);
+    // The address and the tab follow a move (logic/routing.js), after any fix above has
+    // settled where the person actually is.
+    if (typeof this.routeAfterChange === "function") this.routeAfterChange(prev);
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods);
+Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

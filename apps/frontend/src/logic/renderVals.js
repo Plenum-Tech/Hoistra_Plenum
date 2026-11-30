@@ -2,8 +2,7 @@ import { docLabel } from './chatCases.js';
 import { choiceCards, choiceIntro } from './choiceCards.js';
 import { filterQueue, queueFiltersFor, queueBadge, isUrgent } from './queueLive.js';
 import { plainFailure } from './plainErrors.js';
-import { instanceReports, instanceShowsModule, instanceShowsSession } from './instances.js';
-import { sessionVisible } from './accessRoles.js';
+import { instanceReports, instanceShowsModule } from './instances.js';
 // renderVals — the view model — everything the templates read.
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
 import { USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, NUM, SUB_OF, REGIONS, PACKS, ACTION_SPECS, CC, MK, VENDOR_POOL, CRONS, TONE, t, MODULES, VALUE_LEDGER, INGEST_ASK } from './constants.js';
@@ -14,7 +13,7 @@ import { vendorsExtrasBanner } from './workbookExtras.js';
 import { historyNote } from './emailHistory.js';
 import { DAYS, cardStatusBadge, flattenCards, reportQuestionFor } from './reports.js';
 import { hiddenFor } from './reportCards.js';
-import { ago, shapeSessionList, sessionIcon, spaceKeyOf, questionCount } from './sessions.js';
+import { ago, shapeSessionList, sessionIcon, spaceKeyOf, questionCount, ownSessions } from './sessions.js';
 import { memoriesPageVals } from './memoriesPage.js';
 import { supportVals } from './supportVals.js';
 import { SUPPORT_SPACE_KEY } from './support.js';
@@ -272,14 +271,11 @@ export const renderValsMethods = {
     // reopenable to continue that same thread) sitting in the navigator under Plenum Tech,
     // since both were asked by the one owner email. null means "my own account, not viewing
     // as anyone" and is its own scope, same as any company id.
-    const myOrgScope = s.viewOrgId || null;
     // And an instance lists only sessions of its own modules: a conversation about
-    // certificates is not Ops Brain's (instanceShowsSession).
-    const mySessions = myEmail
-      ? s.sessions.filter((r) => r.owner === myEmail && (r.viewOrgId || null) === myOrgScope && instanceShowsSession(instReports, r)
-        // A user with an access role: none from before their access was narrowed (accessRoles.js).
-        && sessionVisible(s.account, r))
-      : [];
+    // certificates is not Ops Brain's (instanceShowsSession). A user with an access role: none
+    // from before their access was narrowed (accessRoles.js). One rule, sessions.js
+    // ownSessions, shared with the links that open a conversation (routing.js).
+    const mySessions = ownSessions(s);
     // Reports are personal: every route in api/routes/reports.py filters on s.user_id, so
     // the array in state holds the rows of whoever was signed in when it was READ — which
     // is not necessarily who is looking now. rpLoad stamps that account on the read, and a

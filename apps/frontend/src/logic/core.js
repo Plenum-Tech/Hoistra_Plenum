@@ -41,6 +41,9 @@ export const coreMethods = {
       if (!this.state.signedIn) this.setState((p) => ({ frame: (p.frame + 1) % 4 }));
     }, 3200);
     this.authBoot();
+    // The address names the page from here on (logic/routing.js): after authBoot has taken
+    // the invitation and cron links off it, a ?page= link opens its page.
+    if (typeof this.routeBoot === "function") this.routeBoot();
     // Every account-scoped register: compliance, home tiles, vendor scorecards, buildings,
     // energy, assets, maintenance, saved spaces. Shared with authEnter, which calls the same
     // loadLiveData() whenever a fresh sign-in swaps the account within one tab.
@@ -77,6 +80,8 @@ export const coreMethods = {
   },
 
   componentWillUnmount() {
+    // Back stops being followed with the shell gone (logic/routing.js).
+    if (typeof this.routeStop === "function") this.routeStop();
     window.removeEventListener("keydown", this._key);
     window.removeEventListener("resize", this._resize);
     if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);

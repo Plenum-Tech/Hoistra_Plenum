@@ -21,6 +21,8 @@ import { deepAgentsApi } from '../api/deepAgents.js';
 import { extractComplianceAnswer } from './complianceLive.js';
 import { callNames, extractOpenUIView } from './openuiView.js';
 import { readSupport, supportRef, supportStatus, SUPPORT_SPACE_KEY } from './support.js';
+import { instanceReports, instanceShowsSession } from './instances.js';
+import { sessionVisible } from './accessRoles.js';
 
 export const SESSIONS_KEY = 'hoistra.sessions.v1';
 // Sessions deleted in this browser, by id, with when. Every tab shares the session store and
@@ -288,6 +290,22 @@ export function attachTurns(messages, turns) {
 const store = () => {
   try { return (typeof window !== 'undefined' && window.localStorage) || null; } catch (e) { return null; }
 };
+
+// The conversations in this browser that are the signed-in account's own: its email, the company
+// it is acting in (a superadmin viewing as a company is a scope of its own), the instance in view
+// (instanceShowsSession), and - for a user with an access role - none from before their access
+// was narrowed (accessRoles.js sessionVisible). This store is one array shared by every account
+// that has signed in in this tab (makeSession), so the navigator (renderVals mySessions) and a
+// link or Back (routing.js) both open only these (27 Nov 2026).
+export function ownSessions(s) {
+  const st = s || {};
+  const email = st.account && st.account.email ? String(st.account.email).trim().toLowerCase() : null;
+  if (!email) return [];
+  const org = st.viewOrgId || null;
+  const reports = instanceReports(st);
+  return (st.sessions || []).filter((r) => r && r.owner === email && (r.viewOrgId || null) === org
+    && instanceShowsSession(reports, r) && sessionVisible(st.account, r));
+}
 
 export function loadSessions(storage) {
   const st = storage || store();
