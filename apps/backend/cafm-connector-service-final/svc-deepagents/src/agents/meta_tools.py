@@ -244,12 +244,21 @@ def answer_delta_event(payload: Any, agent: str) -> dict[str, Any] | None:
     that is part of a tool call is the model deciding what to fetch, not what to say, and a
     tool's own message is data the panel already shows. Content arrives as a string from
     OpenAI and as a list of parts from Anthropic; both are read.
+
+    A model call made inside a tool is not the answer either (26 Nov 2026): answer_from_records
+    plans its query with a model call of its own, which LangGraph reports like any other model
+    run, at the same depth as the agent's. Its metadata says where it ran - ``langgraph_node``
+    is ``tools`` - so the planner's JSON stops painting into the draft; the span still reaches
+    the trace.
     """
     try:
         chunk = payload[0] if isinstance(payload, (tuple, list)) else payload
+        meta = payload[1] if isinstance(payload, (tuple, list)) and len(payload) > 1 else None
     except Exception:  # noqa: BLE001
         return None
     if chunk is None or getattr(chunk, "type", "") not in ("AIMessageChunk", "ai"):
+        return None
+    if isinstance(meta, dict) and meta.get("langgraph_node") == "tools":
         return None
     if getattr(chunk, "tool_call_chunks", None) or getattr(chunk, "tool_calls", None):
         return None

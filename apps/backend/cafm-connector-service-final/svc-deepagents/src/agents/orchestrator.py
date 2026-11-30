@@ -9627,9 +9627,13 @@ class DeepAgentOrchestrator:
                     # this answer. The interface shows deltas as a draft the final replaces.
                     # Once the loop has read records, what it writes is the draft the final
                     # answer step works from (Workstream A1, 11 Nov 2026), so it stops painting.
+                    # Depth does not tell a tool's inner model run (answer_from_records planning
+                    # its query) from this loop's own; the event's metadata does (26 Nov 2026),
+                    # so it goes to the filter with the chunk.
                     if len(event.get("parent_ids") or []) <= 2 and not final_step.has_evidence(streamed_tool_calls):
                         delta = answer_delta_event(
-                            event.get("data", {}).get("chunk"), last_domain or "orchestrator"
+                            (event.get("data", {}).get("chunk"), event.get("metadata") or {}),
+                            last_domain or "orchestrator",
                         )
                         if delta is not None:
                             yield delta
