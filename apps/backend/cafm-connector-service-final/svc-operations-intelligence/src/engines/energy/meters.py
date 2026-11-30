@@ -1,7 +1,7 @@
 """Feature C — smart meter ingest, half-hourly gaps, retry escalation."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from time import monotonic
 from typing import Any
@@ -1045,10 +1045,14 @@ async def list_gaps(
     ]
 
 
-def _month_window(month: str | None) -> tuple[str, str] | None:
+def _month_window(month: str | None) -> tuple[date, date] | None:
     """A 'YYYY-MM' string → the half-open range [first of that month, first of the next),
     or None when nothing parseable was given. A range, never a word in the SQL, so a
-    half-hourly reading at 23:30 on the last day is counted and the next month's is not."""
+    half-hourly reading at 23:30 on the last day is counted and the next month's is not.
+
+    Returned as dates, not ISO strings: they are bound into CAST(:w_from AS date), which
+    asyncpg binds as a date and rejects a str for ("'str' object has no attribute
+    'toordinal'") — every call with a month was an HTTP 500 until 30 Nov 2026."""
     import re as _re
     from datetime import date as _date
 
@@ -1060,7 +1064,7 @@ def _month_window(month: str | None) -> tuple[str, str] | None:
         return None
     start = _date(y, mo, 1)
     end = _date(y + 1, 1, 1) if mo == 12 else _date(y, mo + 1, 1)
-    return start.isoformat(), end.isoformat()
+    return start, end
 
 
 async def building_meter_summary(
@@ -1157,7 +1161,8 @@ async def building_meter_summary(
         "building_id": bid,
         # The window these totals cover: null means all-time, else the month asked for. Stated
         # so the reader is never left to assume a cumulative figure is the month they asked about.
-        "window": ({"month": month, "from": window[0], "to": window[1]} if window else None),
+        "window": ({"month": month, "from": window[0].isoformat(), "to": window[1].isoformat()}
+                   if window else None),
         "meters": rows,
         "meter_count": len(rows),
         "readings_total": sum(int(r["readings"] or 0) for r in rows),

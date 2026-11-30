@@ -10,6 +10,7 @@ is returned so a reader is never handed a cumulative total as a month's answer.
 """
 from __future__ import annotations
 
+from datetime import date
 from uuid import uuid4
 
 import pytest
@@ -18,10 +19,10 @@ from src.engines.energy import meters as meters_mod
 
 
 @pytest.mark.parametrize("month,expected", [
-    ("2026-10", ("2026-10-01", "2026-11-01")),
-    ("2026-12", ("2026-12-01", "2027-01-01")),   # year rolls over
-    ("2026-01", ("2026-01-01", "2026-02-01")),
-    ("2026-2", ("2026-02-01", "2026-03-01")),    # single-digit month
+    ("2026-10", (date(2026, 10, 1), date(2026, 11, 1))),
+    ("2026-12", (date(2026, 12, 1), date(2027, 1, 1))),   # year rolls over
+    ("2026-01", (date(2026, 1, 1), date(2026, 2, 1))),
+    ("2026-2", (date(2026, 2, 1), date(2026, 3, 1))),     # single-digit month
 ])
 def test_a_month_becomes_a_half_open_range(month, expected):
     assert meters_mod._month_window(month) == expected
@@ -77,7 +78,12 @@ async def test_a_month_scopes_the_reading_join_and_is_returned():
     # The window is on the JOIN, not a WHERE, so an empty meter still lists.
     assert "LEFT JOIN plenum_cafm.meter_readings r ON r.meter_id = em.id AND r.reading_at >=" in sql
     assert "r.reading_at < CAST(:w_to AS date)" in sql
-    assert p["w_from"] == "2026-10-01" and p["w_to"] == "2026-11-01"
+    # Bound as dates, never ISO strings: asyncpg binds CAST(:w_from AS date) as a date and
+    # rejects a str ("'str' object has no attribute 'toordinal'"), which made every call with
+    # a month an HTTP 500 (trace ce1e81a4, 29 Nov 2026). A fake session cannot see that, so
+    # the type is asserted here.
+    assert p["w_from"] == date(2026, 10, 1) and p["w_to"] == date(2026, 11, 1)
+    assert type(p["w_from"]) is date and type(p["w_to"]) is date
 
 
 @pytest.mark.asyncio
