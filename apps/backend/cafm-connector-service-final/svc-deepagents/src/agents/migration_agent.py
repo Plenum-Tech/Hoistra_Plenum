@@ -289,13 +289,16 @@ async def start_migration_multi(
     if not paths:
         return {"error": "No files provided to start_migration_multi"}
 
-    # Single file → defer to the standard single-file path (one migration anyway).
+    # Single file → defer to the standard single-file path (one migration anyway). The building
+    # goes with it: dropped here, every one-file chat upload ran with building_id=None and the
+    # writer filed nothing under the building the uploader selected (27 Nov 2026, B-741..B-744).
     if len(paths) == 1:
         return await start_migration.ainvoke(
             {
                 "file_path": str(paths[0]),
                 "cmms_name": cmms_name,
                 "organization_id": organization_id,
+                "building_id": building_id,
             }
         )
 
