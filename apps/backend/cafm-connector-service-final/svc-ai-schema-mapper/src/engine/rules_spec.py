@@ -23,6 +23,9 @@ def write_rules() -> dict:
             for col, spec in rl.REFERENCES.items()
         ],
         "building_linked_tables": list(wn._BUILDING_LINKED_TABLES),
+        # With a building selected, every other table not in this list is filed under it too
+        # (write_node.files_under_building); the engine widens the selection only when it has it.
+        "company_wide_tables": sorted(wn._COMPANY_WIDE_TABLES),
         "building_hint_tables": list(wn._BUILDING_HINT_TABLES),
         "building_via_asset_tables": list(wn._BUILDING_VIA_ASSET_TABLES),
         "known_core_tables": sorted(wn._KNOWN_CORE_TABLES),

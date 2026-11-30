@@ -26,6 +26,21 @@
   "building_sections",
   "compliance_certificates"
  ],
+ "company_wide_tables": [
+  "asset_categories",
+  "buildings",
+  "locations",
+  "organizations",
+  "permissions",
+  "role_permissions",
+  "roles",
+  "sites",
+  "technicians",
+  "user_roles",
+  "users",
+  "vendor_contacts",
+  "vendors"
+ ],
  "building_via_asset_tables": [
   "work_orders",
   "energy_meters"

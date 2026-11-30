@@ -102,6 +102,43 @@ def _keys(row: dict) -> dict:
     return out
 
 
+def meter_aliases_from_run(cleaned_tables: dict | None,
+                           table_routing: dict | None) -> dict[str, str]:
+    """Every other name a meter row in this run gives its meter (lower-cased) → the supply number
+    it is written under.
+
+    A register commonly names each meter by its own reference and carries the utility's
+    MPAN/MPRN beside it. The meter is identified by the supply number, so readings that name the
+    reference found nothing and an undescribed twin was created for them at the database's
+    default tariff (27 Nov 2026: two per building workbook). A name two rows give to different
+    supplies maps to "" and is never used - those readings are left unplaced and reported.
+    The engine does the same (rules.MeterAliasesFromRun).
+    """
+    out: dict[str, str] = {}
+    routing = table_routing or {}
+    for source, rows in (cleaned_tables or {}).items():
+        if str(routing.get(source, source) or "").lower() != "energy_meters" or not isinstance(rows, list):
+            continue
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            mpan, mprn = supply_numbers(r)
+            supply = mpan or mprn
+            if not supply:
+                continue
+            lower = _keys(r)
+            for key in _METER_HINT_KEYS:
+                ref = _clean(lower.get(key))
+                if not ref or looks_like_uuid(ref) or ref.lower() == supply.lower():
+                    continue
+                a = ref.lower()
+                if a not in out:
+                    out[a] = supply
+                elif out[a].lower() != supply.lower():
+                    out[a] = ""
+    return out
+
+
 def meter_hint(row: dict | None) -> str | None:
     """The first non-empty value in `row` that names a meter.
 

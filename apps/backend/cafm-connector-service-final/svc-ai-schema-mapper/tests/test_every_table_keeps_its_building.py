@@ -69,7 +69,7 @@ class TestTheWriterAppliesIt:
     """The writer runs against a database, so these hold its decisions in the source."""
 
     def test_a_selected_building_sends_every_table_through_the_path_that_links_buildings(self):
-        assert 'if state.get("building_id"):\n            # A building selected at upload' in WN_SRC
+        assert 'if state.get("building_id") or building_code_from_file(' in WN_SRC
         assert "_needs = set(_routed)" in WN_SRC
 
     def test_the_column_is_added_before_any_row_is_written(self):

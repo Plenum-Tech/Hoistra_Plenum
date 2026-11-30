@@ -77,6 +77,49 @@ func BuildingHint(spec *Spec, row *Row) (string, bool) {
 	return "", false
 }
 
+// MeterAliasesFromRun is meter_link.meter_aliases_from_run: every other name a meter row in this
+// run gives its meter (lower-cased) → the supply number it is written under. A register commonly
+// names each meter by its own reference and carries the utility's MPAN/MPRN beside it; the meter
+// is identified by the supply number, and readings that name the reference must find it rather
+// than create an undescribed twin. A name two rows give to different supplies maps to "" and is
+// never used: the readings are left unplaced and reported, not put on either meter.
+func MeterAliasesFromRun(spec *Spec, names []string, tables map[string][]*Row, routing map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, source := range names {
+		dest, routed := routing[source]
+		if !routed {
+			dest = source
+		}
+		if pystr.Lower(dest) != "energy_meters" {
+			continue
+		}
+		for _, r := range tables[source] {
+			mpan, mprn := SupplyNumbers(spec, r)
+			supply := mpan
+			if supply == "" {
+				supply = mprn
+			}
+			if supply == "" {
+				continue
+			}
+			lower := keys(r)
+			for _, k := range spec.MeterHintKeys {
+				ref := clean(get(lower, k))
+				if ref == "" || looksLikeUUIDStr(ref) || pystr.Lower(ref) == pystr.Lower(supply) {
+					continue
+				}
+				a := pystr.Lower(ref)
+				if prev, seen := out[a]; !seen {
+					out[a] = supply
+				} else if pystr.Lower(prev) != pystr.Lower(supply) {
+					out[a] = ""
+				}
+			}
+		}
+	}
+	return out
+}
+
 // MeterHint is meter_link.meter_hint.
 func MeterHint(spec *Spec, row *Row) (string, bool) {
 	if LooksLikeUUID(row.Get("meter_id")) {

@@ -29,6 +29,9 @@ func (w *writer) plan(ctx context.Context) (*Result, error) {
 		return nil, wrapDB(err)
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
+	if err := w.selectBuilding(ctx, tx); err != nil {
+		return nil, err
+	}
 	plans, err := w.prepare(ctx, tx, nil)
 	if err != nil {
 		return nil, err
@@ -136,7 +139,7 @@ func (w *writer) planRows(p *tablePlan) ([]*rules.Row, map[string]int, int) {
 	}
 	for i, raw := range p.src.rows {
 		safe := p.norm[i].Copy()
-		if spec.IsBuildingLinked(t) && p.resolveCols["building_id"] {
+		if spec.FilesUnderBuilding(t, w.defaultBuilding) && p.cols["building_id"] {
 			h, _ := rules.BuildingHint(spec, raw)
 			take(safe, "building_id", h)
 		}

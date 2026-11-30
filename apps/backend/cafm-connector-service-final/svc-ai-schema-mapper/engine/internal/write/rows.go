@@ -100,10 +100,13 @@ func (w *writer) resolveRows(ctx context.Context, p *tablePlan) []*rules.Row {
 	for i, raw := range p.src.rows {
 		safe := p.norm[i].Copy()
 		hint := ""
-		if spec.IsBuildingHintTable(t) {
+		filed := spec.FilesUnderBuilding(t, w.defaultBuilding)
+		if spec.IsBuildingHintTable(t) || filed {
 			hint, _ = rules.BuildingHint(spec, raw)
 		}
-		if spec.IsBuildingLinked(t) && p.resolveCols["building_id"] && !rules.LooksLikeUUID(safe.Get("building_id")) {
+		// p.cols, not p.resolveCols: a column prepare added this run (building_id on a table
+		// filed under the selected building) is linked like one that was already there.
+		if filed && p.cols["building_id"] && !rules.LooksLikeUUID(safe.Get("building_id")) {
 			bid := ""
 			if hint != "" {
 				bid, _ = w.res.Building(ctx, hint)
@@ -179,7 +182,18 @@ func (w *writer) resolveRows(ctx context.Context, p *tablePlan) []*rules.Row {
 		if t == "meter_readings" && !rules.LooksLikeUUID(safe.Get("meter_id")) {
 			mh, _ := rules.MeterHint(spec, raw)
 			mid, mbid := "", ""
-			if mh != "" {
+			// A reference the run's meter register gives to a supply number is that meter; one
+			// it gives to two supplies is not guessed at (reported as ambiguous, row unplaced).
+			ambiguous := false
+			if a, ok := w.meterAlias(mh); ok && mh != "" {
+				if a == "" {
+					ambiguous = true
+					w.res.MeterAmbiguous = append(w.res.MeterAmbiguous, pystr.Lower(pystr.Strip(mh)))
+				} else {
+					mh = a
+				}
+			}
+			if mh != "" && !ambiguous {
 				mpan, mprn := rules.SupplyNumbers(spec, raw)
 				if hint != "" {
 					mbid, _ = w.res.Building(ctx, hint)

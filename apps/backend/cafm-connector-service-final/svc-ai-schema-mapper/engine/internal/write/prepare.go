@@ -231,6 +231,20 @@ func (w *writer) prepare(ctx context.Context, q pgschema.Querier, ddl *ddlSessio
 		p.norm = make([]*rules.Row, len(s.rows))
 		missing := map[string]string{}
 		var missingOrder []string
+		// Filed under a building (write_node.files_under_building): the table gets the column
+		// before any row is written, and every row its building. A company column too, where a
+		// table made by an earlier migration has none - nothing would otherwise say whose rows
+		// they are. Both are UUID whatever a sheet column of the same name holds.
+		if w.spec.FilesUnderBuilding(dest, w.defaultBuilding) {
+			if !p.resolveCols["building_id"] {
+				missing["building_id"] = "UUID"
+				missingOrder = append(missingOrder, "building_id")
+			}
+			if !p.resolveCols["organization_id"] && w.org != "" {
+				missing["organization_id"] = "UUID"
+				missingOrder = append(missingOrder, "organization_id")
+			}
+		}
 		for i, raw := range s.rows {
 			n := rules.Normalize(&w.spec, dest, raw, w.org)
 			safe := rules.NewRow(n.Len())
@@ -256,7 +270,9 @@ func (w *writer) prepare(ctx context.Context, q pgschema.Querier, ddl *ddlSessio
 			}
 			var keep []string
 			for _, c := range missingOrder {
-				if approved[pystr.Lower(c)] {
+				// The two system columns stay, as write_node's `_system` keeps them: dropping
+				// building_id here is what left a selected building off a core table's rows.
+				if lc := pystr.Lower(c); approved[lc] || lc == "building_id" || lc == "organization_id" {
 					keep = append(keep, c)
 				} else {
 					p.dropped = append(p.dropped, c)

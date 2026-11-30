@@ -1,5 +1,7 @@
 package rules
 
+import "strings"
+
 // Reference is one reference_link.REFERENCES entry: the column a code or name resolves into.
 type Reference struct {
 	Column       string   `json:"column"`
@@ -14,6 +16,7 @@ type Spec struct {
 	CoreParents               map[string][]string   `json:"core_parents"`
 	References                []Reference           `json:"references"`
 	BuildingLinkedTables      []string              `json:"building_linked_tables"`
+	CompanyWideTables         []string              `json:"company_wide_tables"`
 	BuildingHintTables        []string              `json:"building_hint_tables"`
 	BuildingViaAssetTables    []string              `json:"building_via_asset_tables"`
 	KnownCoreTables           []string              `json:"known_core_tables"`
@@ -46,6 +49,22 @@ func contains(list []string, s string) bool {
 }
 
 func (s *Spec) IsBuildingLinked(t string) bool    { return contains(s.BuildingLinkedTables, t) }
+
+// FilesUnderBuilding is write_node.files_under_building: the five building-linked tables always,
+// and - when the uploader selected a building - every other table that is not company-wide
+// master data. Without it a building selected at upload reached those five tables only, so a
+// workbook's contracts and maintenance plans were written with no building (27 Nov 2026: 0 of
+// 15 contracts on each of three US buildings).
+//
+// A spec from a schema-mapper that predates company_wide_tables sends none; with no list to keep
+// vendors, users and the buildings themselves out, the selection is not widened at all.
+func (s *Spec) FilesUnderBuilding(t, defaultBuilding string) bool {
+	t = strings.ToLower(t)
+	if s.IsBuildingLinked(t) {
+		return true
+	}
+	return defaultBuilding != "" && len(s.CompanyWideTables) > 0 && !contains(s.CompanyWideTables, t)
+}
 func (s *Spec) IsBuildingHintTable(t string) bool { return contains(s.BuildingHintTables, t) }
 func (s *Spec) IsBuildingViaAsset(t string) bool  { return contains(s.BuildingViaAssetTables, t) }
 func (s *Spec) IsKnownCore(t string) bool         { return contains(s.KnownCoreTables, t) }

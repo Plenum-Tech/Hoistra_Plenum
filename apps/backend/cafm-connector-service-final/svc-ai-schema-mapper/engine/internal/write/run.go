@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hoistra/engine/internal/arrowtab"
+	"hoistra/engine/internal/pgschema"
 	"hoistra/engine/internal/protocol"
 	"hoistra/engine/internal/pystr"
 	"hoistra/engine/internal/resolve"
@@ -30,6 +31,7 @@ type writer struct {
 
 	res             *resolve.Set
 	defaultBuilding string
+	meterAliases    map[string]string // rules.MeterAliasesFromRun, built once per run
 
 	prepared map[string]error
 	nkSeen   map[string]bool
@@ -145,6 +147,165 @@ func (w *writer) resolveOrg(ctx context.Context) (string, error) {
 	return *id, nil
 }
 
+// selectBuilding is write_node's _default_building: the uploader's selection, checked once. A
+// building_id that names no building of this organisation is dropped rather than written,
+// because a row pointing at somebody else's building is worse than a row pointing at none.
+// Checked before any table is prepared, because whether a table is filed under a building
+// (rules.Spec.FilesUnderBuilding) decides which columns it is given.
+func (w *writer) selectBuilding(ctx context.Context, q pgschema.Querier) error {
+	b := w.job.DefaultBuildingID
+	if b == "" {
+		return w.buildingFromFile(ctx, q)
+	}
+	rows, err := q.Query(ctx, fmt.Sprintf("SELECT building_id::text FROM %s.buildings WHERE building_id::text = $1 "+
+		"AND organization_id::text = $2", w.job.Schema), b, w.org)
+	if err != nil {
+		return wrapDB(err)
+	}
+	var id *string
+	if rows.Next() {
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return wrapDB(err)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return wrapDB(err)
+	}
+	if id != nil && *id != "" {
+		w.defaultBuilding = *id
+		w.logf("info", "[Node 9] rows naming no site will be filed against building "+w.defaultBuilding)
+	} else {
+		w.logf("warning", fmt.Sprintf("[Node 9] selected building %s is not a building of org %s - ignored", b, w.org))
+	}
+	return nil
+}
+
+// buildingFromFile stands in for a selection nobody made. Uploaded from the Migration page, or
+// as a chat attachment with no building picked, a workbook for ONE building still names it: its
+// Buildings sheet has one row. That building - if it is on record for this organisation - is
+// used exactly as a selected one would be, so the rows that name no building of their own
+// (contracts, maintenance plans, parts) are not written with none. Two or more codes in the
+// sheet, or a code not on record, and nothing is guessed.
+func (w *writer) buildingFromFile(ctx context.Context, q pgschema.Querier) error {
+	codes := map[string]bool{}
+	for _, s := range w.sources {
+		if pystr.Lower(w.destOf(s.name)) != "buildings" {
+			continue
+		}
+		for _, r := range s.rows {
+			if c := pystr.Strip(truthyStr(r.Get("building_code"))); c != "" {
+				codes[strings.ToUpper(c)] = true
+			}
+		}
+	}
+	if len(codes) != 1 {
+		return nil
+	}
+	var code string
+	for c := range codes {
+		code = c
+	}
+	rows, err := q.Query(ctx, fmt.Sprintf("SELECT building_id::text FROM %s.buildings WHERE upper(building_code) = $1 "+
+		"AND organization_id::text = $2 LIMIT 2", w.job.Schema), code, w.org)
+	if err != nil {
+		return wrapDB(err)
+	}
+	var ids []string
+	for rows.Next() {
+		var id *string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return wrapDB(err)
+		}
+		if id != nil {
+			ids = append(ids, *id)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return wrapDB(err)
+	}
+	if len(ids) == 1 {
+		w.defaultBuilding = ids[0]
+		w.logf("info", fmt.Sprintf("[Node 9] no building was selected; the file names one, %s, so rows naming "+
+			"no site will be filed against it (%s)", code, ids[0]))
+	}
+	return nil
+}
+
+// linkBuildingsToSites gives a building already on record the site its Buildings row names, when
+// it has none. A building hoisted on the Buildings page before its workbook is uploaded exists
+// with no site - the site is in the workbook - so its row is "already present" by building_code
+// and skipped whole, and the building never learns its site. Its country, currency and benchmark
+// market are read through that link (anomalies.currency_for_building, us_ratings), so on 27 Nov
+// 2026 three US buildings ingested exactly and still read as GBP with no country.
+//
+// Fill-only: a site already set is never replaced, only a site on record is linked, and only this
+// organisation's building is touched. A failure is reported and leaves the write standing.
+func (w *writer) linkBuildingsToSites(ctx context.Context, tx pgx.Tx, plans []*tablePlan) error {
+	seen := map[[2]string]bool{}
+	linked := 0
+	for _, p := range plans {
+		if p.dest != "buildings" || !p.cols["site_id"] || !p.cols["building_code"] {
+			continue
+		}
+		for _, r := range p.norm {
+			code := pystr.Strip(truthyStr(r.Get("building_code")))
+			site := pystr.Strip(truthyStr(r.Get("site_id")))
+			k := [2]string{strings.ToUpper(code), site}
+			if code == "" || site == "" || seen[k] {
+				continue
+			}
+			seen[k] = true
+			sp, err := tx.Begin(ctx)
+			if err != nil {
+				return wrapDB(err)
+			}
+			tag, err := sp.Exec(ctx, fmt.Sprintf("UPDATE %[1]s.buildings SET site_id = $1 "+
+				"WHERE upper(building_code) = upper($2) AND organization_id::text = $3 "+
+				"AND coalesce(site_id::text, '') = '' "+
+				"AND EXISTS (SELECT 1 FROM %[1]s.sites s WHERE s.site_id::text = $1 OR s.id::text = $1)",
+				w.job.Schema), site, code, w.org)
+			if err != nil {
+				_ = sp.Rollback(ctx)
+				if isConnLost(err) {
+					return connLost(err)
+				}
+				w.logf("warning", fmt.Sprintf("[Node 9] could not link building %s to site %s: %s", code, site,
+					runes(err.Error(), 200)))
+				continue
+			}
+			if err := sp.Commit(ctx); err != nil {
+				return wrapDB(err)
+			}
+			if n := int(tag.RowsAffected()); n > 0 {
+				linked += n
+				w.logf("info", fmt.Sprintf("[Node 9] building %s, on record with no site, linked to site %s", code, site))
+			}
+		}
+	}
+	w.buildingsLinked += linked
+	return nil
+}
+
+// meterAlias is the supply number a reading's meter reference stands for in this run's meter
+// register (ok and "" when the register gives that reference to two supplies).
+func (w *writer) meterAlias(ref string) (string, bool) {
+	if w.meterAliases == nil {
+		names := make([]string, 0, len(w.sources))
+		tables := map[string][]*rules.Row{}
+		for _, s := range w.sources {
+			names = append(names, s.name)
+			tables[s.name] = s.rows
+		}
+		w.meterAliases = rules.MeterAliasesFromRun(&w.spec, names, tables, w.job.Routing)
+	}
+	a, ok := w.meterAliases[pystr.Lower(pystr.Strip(ref))]
+	return a, ok
+}
+
 func (w *writer) siteNames() map[string]string {
 	names := make([]string, 0, len(w.sources))
 	tables := map[string][]*rules.Row{}
@@ -160,6 +321,9 @@ func (w *writer) siteNames() map[string]string {
 // row in one transaction — a lost connection keeps nothing of the rows.
 func (w *writer) apply(ctx context.Context) (*Result, error) {
 	if err := w.extraFieldDDL(ctx); err != nil {
+		return nil, err
+	}
+	if err := w.selectBuilding(ctx, w.conn); err != nil {
 		return nil, err
 	}
 	ddl := &ddlSession{conn: w.conn}
@@ -182,19 +346,6 @@ func (w *writer) apply(ctx context.Context) (*Result, error) {
 		}
 	}
 	w.res = resolve.New(tx, &w.spec, w.org, w.job.Schema, w.siteNames(), func(msg string) { w.logf("warning", msg) })
-	if b := w.job.DefaultBuildingID; b != "" {
-		rows, err := w.fetch(ctx, tx, fmt.Sprintf("SELECT building_id::text FROM %s.buildings WHERE building_id::text = $1 "+
-			"AND organization_id::text = $2", w.job.Schema), b, w.org)
-		if err != nil {
-			return nil, err
-		}
-		if len(rows) > 0 && rows[0][0] != nil {
-			w.defaultBuilding = fmt.Sprint(rows[0][0])
-			w.logf("info", "[Node 9] rows naming no site will be filed against building "+w.defaultBuilding)
-		} else {
-			w.logf("warning", fmt.Sprintf("[Node 9] selected building %s is not a building of org %s - ignored", b, w.org))
-		}
-	}
 	for _, p := range plans {
 		started := time.Now()
 		w.logf("info", fmt.Sprintf("[Node 9] ► Table '%s': %d records", p.dest, len(p.src.rows)))
@@ -210,6 +361,9 @@ func (w *writer) apply(ctx context.Context) (*Result, error) {
 		}
 		w.tables = append(w.tables, TableResult{Source: p.src.name, Dest: p.dest, Inserted: o.inserted, Merged: o.merged,
 			Skipped: o.skipped, AlreadyPresent: o.dupes, Seconds: time.Since(started).Seconds(), Mode: mode})
+	}
+	if err := w.linkBuildingsToSites(ctx, tx, plans); err != nil {
+		return nil, err
 	}
 	if beforeCommit != nil {
 		beforeCommit(ctx, tx)

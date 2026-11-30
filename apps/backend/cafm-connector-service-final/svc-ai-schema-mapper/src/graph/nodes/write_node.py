@@ -37,7 +37,7 @@ from .building_link import (
 )
 from .meter_link import (
     CREATE_METER_SQL, FLOOR_LOOKUP_SQL, SECTION_LOOKUP_SQL, MeterResolver, floor_hint,
-    is_sub_meter_for, meter_hint, pick_section,
+    is_sub_meter_for, meter_aliases_from_run, meter_hint, pick_section,
     meter_type_for, section_hint, supply_numbers,
 )
 from .reference_link import LIVE_ROW, REFERENCES, ReferenceResolver, hint_for
@@ -82,6 +82,60 @@ def files_under_building(table: str, default_building: str | None) -> bool:
     if t in _BUILDING_LINKED_TABLES:
         return True
     return bool(default_building) and t not in _COMPANY_WIDE_TABLES
+
+def building_code_from_file(cleaned_tables: dict | None, table_routing: dict | None) -> str | None:
+    """The one building a workbook names, upper-cased, when nobody selected one at upload.
+
+    A workbook for a single building has one row in its Buildings sheet; that building is used
+    as the selection would be, so contracts, plans and parts are not written with no building.
+    None when the sheet names two or more codes, or there is no such sheet - nothing is guessed.
+    """
+    codes: set[str] = set()
+    routing = table_routing or {}
+    for source, rows in (cleaned_tables or {}).items():
+        if str(routing.get(source, source) or "").lower() != "buildings" or not isinstance(rows, list):
+            continue
+        for r in rows:
+            c = str((r or {}).get("building_code") or "").strip() if isinstance(r, dict) else ""
+            if c:
+                codes.add(c.upper())
+    return next(iter(codes)) if len(codes) == 1 else None
+
+
+async def _link_buildings_to_sites(session, schema_name: str, org_id: str | None,
+                                   pairs: list[tuple[str, str]]) -> int:
+    """Give a building already on record the site its Buildings row names, when it has none.
+
+    A building hoisted on the Buildings page before its workbook is uploaded exists with no site
+    (the site is in the workbook), so its row is already present by building_code and skipped
+    whole, and the building never learns its site. Its country, currency and benchmark market are
+    read through that link, so on 27 Nov 2026 three US buildings ingested exactly and still read
+    as GBP with no country. The engine does the same (engine/internal/write/run.go).
+
+    Fill-only: a site already set is never replaced, only a site on record is linked, and only
+    this organisation's building is touched. A failure is logged and leaves the write standing.
+    """
+    linked = 0
+    for code, site in dict.fromkeys(pairs):
+        try:
+            async with session.begin_nested():
+                res = await session.execute(text(
+                    f"UPDATE {schema_name}.buildings SET site_id = :site "
+                    f"WHERE upper(building_code) = upper(:code) AND organization_id::text = :org "
+                    f"AND coalesce(site_id::text, '') = '' "
+                    f"AND EXISTS (SELECT 1 FROM {schema_name}.sites s "
+                    f"WHERE s.site_id::text = :site OR s.id::text = :site)"
+                ), {"site": site, "code": code, "org": str(org_id or "")})
+                n = int(res.rowcount or 0)
+        except Exception as exc:  # noqa: BLE001 - a link is never worth the write
+            logger.warning("[Node 9] could not link building %s to site %s: %s", code, site,
+                           str(exc)[:200])
+            continue
+        if n > 0:
+            linked += n
+            logger.info("[Node 9] building %s, on record with no site, linked to site %s", code, site)
+    return linked
+
 
 #: Tables whose rows are READ for a building reference. meter_readings does not carry a
 #: building column of its own, but a reading sheet often names the site, and that is what
@@ -440,9 +494,12 @@ async def write_node(state: MigrationState) -> MigrationState:
         sql_script = (state.get("output_sql_script") or "").strip()
         _routed = {str(v).lower() for v in (state.get("table_routing") or {}).values()}
         _needs = _routed & _NEEDS_RESOLUTION
-        if state.get("building_id"):
-            # A building selected at upload is applied to every table the file writes to, and
-            # only the schema-aligned path applies it: the SQL artifact writes literals.
+        if state.get("building_id") or building_code_from_file(
+                state.get("cleaned_tables") if isinstance(state.get("cleaned_tables"), dict) else None,
+                state.get("table_routing")):
+            # A building selected at upload - or the one building the file names, when nobody
+            # selected one - is applied to every table the file writes to, and only the
+            # schema-aligned path applies it: the SQL artifact writes literals.
             _needs = set(_routed)
         # The schema-aligned path is the ONLY one that resolves a building from a site name or
         # a meter from a supply number, so for these tables it is chosen rather than reached.
@@ -2312,6 +2369,8 @@ async def _apply_records_with_schema_alignment(
                     return None
 
             _meters = MeterResolver(_fetch, effective_org_id, schema_name, create=_create_meter)
+            #: A meter register's own references → the supply numbers its meters are written under.
+            _meter_aliases = meter_aliases_from_run(cleaned_tables, table_routing)
 
             # Codes and names in the file, resolved to the ids the database keys on. A CSV
             # cannot carry a uuid anybody would type; it carries asset_code, vendor_name,
@@ -2354,11 +2413,28 @@ async def _apply_records_with_schema_alignment(
                 else:
                     logger.warning("[Node 9] selected building %s is not a building of org %s "
                                    "- ignored", default_building_id, effective_org_id)
+            else:
+                # Nobody selected one: a workbook for ONE building still names it (see
+                # building_code_from_file). The engine does the same (write/run.go).
+                _code = building_code_from_file(cleaned_tables, table_routing)
+                if _code:
+                    _hit = await _fetch(
+                        f"SELECT building_id::text FROM {schema_name}.buildings "
+                        f"WHERE upper(building_code) = :c AND organization_id::text = :org LIMIT 2",
+                        {"c": _code, "org": effective_org_id},
+                    )
+                    if len(_hit or []) == 1 and _hit[0][0]:
+                        _default_building = str(_hit[0][0])
+                        logger.info("[Node 9] no building was selected; the file names one, %s, so "
+                                    "rows naming no site will be filed against it (%s)",
+                                    _code, _default_building)
 
             _asset_ids: dict[str, str] = {}          # asset code → existing assets.id ("" = none)
             _asset_building_cache: dict[str, str] = {}  # asset ref → building_id ("" = none)
             rows_merged = 0
             buildings_linked = 0
+            #: (building_code, site_id) each Buildings row names - see _link_buildings_to_sites.
+            _building_sites: list[tuple[str, str]] = []
             meters_linked = 0
             #: Set when a table is given up on, so the run reports it rather than a
             #: quietly short insert. One table stopping does not stop the others.
@@ -2699,6 +2775,14 @@ async def _apply_records_with_schema_alignment(
                             and not looks_like_uuid(safe_row.get("meter_id")):
                         _mh = meter_hint(row)
                         _mid = None
+                        # A reference the register gives to a supply number is that meter; one it
+                        # gives to two supplies is not guessed at (ambiguous, row left unplaced).
+                        _alias = _meter_aliases.get(_mh.strip().lower()) if _mh else None
+                        if _alias == "":
+                            _meters.ambiguous.append(_mh.strip().lower())
+                            _mh = None
+                        elif _alias:
+                            _mh = _alias
                         if _mh:
                             _mpan, _mprn = supply_numbers(row)
                             _mbid = ((await _buildings.resolve(_hint)) if _hint else None)                                 or _default_building
@@ -2729,6 +2813,11 @@ async def _apply_records_with_schema_alignment(
                             # the wrong meter is a year of consumption on the wrong building.
                             safe_row.pop("meter_id", None)
                     normalized_records.append(safe_row)
+                    if safe_table == "buildings":
+                        _bc = str(safe_row.get("building_code") or "").strip()
+                        _bs = str(safe_row.get("site_id") or "").strip()
+                        if _bc and _bs:
+                            _building_sites.append((_bc, _bs))
 
                 if missing_columns and safe_table in _KNOWN_CORE_TABLES:
                     # Columns the HUMAN explicitly approved as "New column" are created even on an
@@ -3157,6 +3246,8 @@ async def _apply_records_with_schema_alignment(
                         + ", ".join(f"{c} x{n}" for c, n in sorted(_sys_filled.items()))
                     )
 
+            buildings_linked += await _link_buildings_to_sites(
+                session, schema_name, effective_org_id, _building_sites)
             logger.info(
                 f"[Node 9] Schema-aligned write done — "
                 f"{rows_inserted} row(s) across {tables_written} table(s), "
