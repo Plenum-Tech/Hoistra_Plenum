@@ -266,6 +266,33 @@ tr.is-selected .pc-rowbtn i { transform: rotate(90deg); color: var(--color-accen
 .pc-q-meta .pc-strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
 .pc-note { margin: 0; font-size: 12.5px; color: var(--color-neutral-500); max-width: 70ch; }
 
+/* ── scheduled cards (ReportCardsAdminPage.jsx) ───────────────────────────────────────── */
+.rca-summary { font-size: 20px; margin-top: 26px; max-width: 70ch; }
+.rca-filters { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; border: 1px solid var(--color-divider); background: var(--color-surface); }
+.rca-filter { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 0; border-radius: 7px; background: transparent; color: var(--color-neutral-400); font: inherit; font-size: 12.5px; cursor: pointer; }
+.rca-filter span { font-size: 11.5px; color: var(--color-neutral-500); }
+.rca-filter:hover { color: var(--color-text); }
+.rca-filter[aria-pressed="true"] { background: var(--color-neutral-900); color: var(--color-text); font-weight: 600; }
+.rca-filter:focus-visible, .rca-table button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.rca-table tbody tr { cursor: default; }
+.rca-table td, .rca-table th { vertical-align: top; }
+.rca-table tbody tr.is-paused .rca-name, .rca-table tbody tr.is-paused .rca-cadence { color: var(--color-neutral-400); }
+.rca-card { min-width: 240px; max-width: 380px; white-space: normal !important; }
+.rca-name { font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rca-meta { display: flex; align-items: center; justify-content: inherit; gap: 4px; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--color-neutral-500); }
+.pc-table td:not(.pc-left) .rca-meta { justify-content: flex-end; }
+.rca-hot { color: var(--st-warn); }
+.rca-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.rca-pill--active { background: var(--st-ok-bg); color: var(--st-ok); }
+.rca-pill--paused { background: var(--color-neutral-900); color: var(--color-neutral-400); }
+.rca-pill--failing { background: var(--st-risk-bg); color: var(--st-risk); }
+.rca-pill--removed { background: var(--color-neutral-900); color: var(--color-neutral-500); }
+.rca-actions, .rca-confirm { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.rca-confirm span { font-size: 12.5px; color: var(--color-neutral-300); white-space: nowrap; }
+.rca-danger { border-color: var(--st-risk); color: var(--st-risk); }
+.rca-danger:hover:not(:disabled) { background: var(--st-risk-bg); border-color: var(--st-risk); color: var(--st-risk); }
+.rca-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* ── responsive ───────────────────────────────────────────────────────────────────────── */
 @media (max-width: 1080px) {
   .pc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

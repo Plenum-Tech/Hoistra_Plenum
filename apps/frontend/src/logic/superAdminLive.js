@@ -180,6 +180,8 @@ export const superAdminLiveMethods = {
     this._saLiveLoading = true;
     // The Platform cost section reads on its own; a slow or failed read never holds the list back.
     if (typeof this.pcLoad === 'function') this.pcLoad(this.state.pcMonth || 'this');
+    // A reload on Scheduled cards lands there with nothing read; read it the same way.
+    if (this.state.saPage === 'cards' && typeof this.rcaLoad === 'function') this.rcaLoad();
     clearTimeout(this._saLiveRetry);
     this.setState({ saLiveLoading: true });
     const [companies, credits] = await Promise.allSettled([superAdminApi.listCompanies(), superAdminApi.credits()]);

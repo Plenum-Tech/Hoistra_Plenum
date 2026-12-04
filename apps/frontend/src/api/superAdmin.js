@@ -51,5 +51,17 @@ export const superAdminApi = {
   platformCost: (month) => apiFetch(B, '/api/superadmin/platform-cost', Object.assign({ timeoutMs: 30000 }, month && month !== 'this' ? { query: { month: month } } : {})),
   // One company's month split every way (the drill-down). The company is in the path, as everywhere here.
   platformCostCompany: (id, month) => apiFetch(B, '/api/superadmin/platform-cost/' + encodeURIComponent(id),
-    Object.assign({ timeoutMs: 30000 }, month && month !== 'this' ? { query: { month: month } } : {}))
+    Object.assign({ timeoutMs: 30000 }, month && month !== 'this' ? { query: { month: month } } : {})),
+
+  // Every company's scheduled report cards → {ok, window_days, costs_read, totals{cards, active,
+  // paused, runs_per_day, cost_30d_usd, projected_30d_usd}, cards[{id, name, prompt,
+  // organization_name, owner_email, refresh_label, runs_per_day, enabled, status, last_run_at,
+  // next_run_at, last_error, runs_30d, cost_30d_usd, avg_cost_per_run_usd, projected_30d_usd}]}.
+  // Cost is null when it could not be read, never 0.
+  reportCards: () => apiFetch(B, '/api/superadmin/report-cards', { timeoutMs: 30000 }),
+  // Pause (false) or resume (true) one card, whoever owns it. Audited server-side.
+  setReportCardEnabled: (id, enabled) => apiFetch(B, '/api/superadmin/report-cards/' + encodeURIComponent(id),
+    { method: 'PATCH', body: { enabled: !!enabled } }),
+  // Remove one card from its owner's report (soft: its answers stay). Audited server-side.
+  removeReportCard: (id) => apiFetch(B, '/api/superadmin/report-cards/' + encodeURIComponent(id), { method: 'DELETE' })
 };

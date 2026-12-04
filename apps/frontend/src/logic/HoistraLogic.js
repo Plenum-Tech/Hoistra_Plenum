@@ -57,6 +57,7 @@ import { ingestionLiveMethods } from './ingestionLive.js';
 import { migrationMethods } from './migration.js';
 import { superAdminLiveMethods } from './superAdminLive.js';
 import { platformCostMethods } from './platformCost.js';
+import { reportCardsAdminMethods } from './reportCardsAdmin.js';
 import { choiceMethods } from './choiceCards.js';
 import { supportMethods, SUPPORT_TOPICS } from './support.js';
 import { instancesMethods, INSTANCE_KEYS, usesInstances, instanceReports, instanceShowsModule } from './instances.js';
@@ -422,7 +423,7 @@ export class HoistraLogic extends Controller {
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
+Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

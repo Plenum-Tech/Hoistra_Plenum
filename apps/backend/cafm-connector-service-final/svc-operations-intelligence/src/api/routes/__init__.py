@@ -13,6 +13,7 @@ from .superadmin import router as superadmin_router
 from .value import router as value_router
 from .replacement_candidates import router as replacement_candidates_router
 from .work_order_blockers import router as work_order_blockers_router
+from .maintenance_reads import router as maintenance_reads_router
 
 __all__ = [
     "admin_router",
@@ -30,4 +31,5 @@ __all__ = [
     "value_router",
     "replacement_candidates_router",
     "work_order_blockers_router",
+    "maintenance_reads_router",
 ]

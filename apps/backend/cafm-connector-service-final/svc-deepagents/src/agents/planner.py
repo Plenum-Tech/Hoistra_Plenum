@@ -275,6 +275,12 @@ Rules:
   lapsed / expired certificates: write the step in the person's words ("lapsed certificates") - lapsed is read from
   the status AND the expiry date, so never write it as a stored value ("status is exactly 'Lapsed'");
   repurchase / reorder / restock / replace / end of life / write off -> replacement_candidates {{"building_name": "...", "period": "..."}};
+  work-order completion time, turnaround, share of work orders or open work orders by category or type, completions
+  per day -> work_order_turnaround {{"building_name": "...", "period": "..."}} (never list_work_orders to count or average);
+  preventive / planned maintenance schedule, done vs pending, missed or deferred visits, and inefficient equipment
+  against missed planned maintenance -> ppm_schedule {{"building_name": "...", "period": "..."}};
+  expired or expiring equipment warranties, a warranty schedule -> warranty_schedule {{"building_name": "..."}} (the
+  register's dates; search_documents only for what a warranty covers);
   decisions a manager owes / what needs my decision -> list_maintenance_decisions {{"building_id": "..."}}; which are
   statutory -> list_maintenance_decisions {{"statutory": true}} (its own filter, 25 Nov 2026; get_maintenance_overview for the counts); what delaying a
   job costs -> get_cost_savings (energy waste per asset, open jobs with money at stake) - never ApprovalItem records;
@@ -338,6 +344,9 @@ TOOL_NOTES: dict[str, str] = {
     "work_order_blockers": "why a job is late for any reason but its vendor; closed work orders; parts; which or how many vendors are blocked (list_blocked_vendors).",
     "list_blocked_vendors": "certificates, expiry dates or documents; why a work order is held (work_order_blockers).",
     "replacement_candidates": "a single asset's history (answer_from_records); energy waste; which work orders are open.",
+    "work_order_turnaround": "one work order's detail (get_work_order); why a job is blocked (work_order_blockers); SLA by vendor.",
+    "ppm_schedule": "reactive work orders (work_order_turnaround); a contract's terms (get_ppm_contracts).",
+    "warranty_schedule": "what a warranty covers or excludes (search_documents); the condition grade.",
     "search_documents": "counts, dates, statuses or amounts held in records (answer_from_records); the whole corpus - always name the vendor, asset or building.",
     "consumption_by_asset": "condition grade, work orders or cost saving; kWh ranking only.",
     "list_energy_anomalies": "the honest total across detectors (get_anomaly_rollup); condition grade.",

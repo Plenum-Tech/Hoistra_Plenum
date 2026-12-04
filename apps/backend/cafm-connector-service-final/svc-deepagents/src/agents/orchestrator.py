@@ -430,6 +430,7 @@ _TOOL_DOMAIN: dict[str, str] = {
     # UDR (11+)
     "get_schema": "udr", "lookup_user": "udr", "query_table": "udr",
     "find_tables": "udr", "table_card": "udr", "replacement_candidates": "wo_engine",
+    "work_order_turnaround": "wo_engine", "ppm_schedule": "wo_engine", "warranty_schedule": "wo_engine",
     "find_asset": "udr", "find_location": "udr",
     "get_asset_documents": "udr",
     "list_building_documents": "udr",

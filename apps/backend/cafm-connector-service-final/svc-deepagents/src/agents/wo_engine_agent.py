@@ -1757,6 +1757,7 @@ from .cost_savings_agent import get_cost_savings  # noqa: E402 - the cost-saving
 
 from .document_search_tool import search_documents  # noqa: E402 - what the linked documents say
 from .thread_scope import replacement_candidates, work_order_blockers  # noqa: E402 - two joined reads
+from .maintenance_reads import ppm_schedule, warranty_schedule, work_order_turnaround  # noqa: E402 - three aggregates
 
 @tool
 async def vendor_work_orders_at_building(vendor: str, building: str) -> dict:
@@ -1780,6 +1781,9 @@ MAINTENANCE_READ_TOOLS = [
     get_cost_savings,
     work_order_blockers,
     replacement_candidates,
+    work_order_turnaround,
+    ppm_schedule,
+    warranty_schedule,
     get_maintenance_overview,
     list_maintenance_decisions,
     get_inspection_intelligence,

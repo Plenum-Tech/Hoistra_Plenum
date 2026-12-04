@@ -184,6 +184,12 @@ const isoMs = (s) => { const t = s ? Date.parse(s) : NaN; return isNaN(t) ? null
 // touched: every server row belongs to that owner and scope by construction (the route
 // filters on both), so they are stamped the same way. Records of other owners/scopes in the
 // same browser array pass through untouched.
+// A report card's scheduled refresh (or a Hoist Cron question) asks under "report-<job>-<time>".
+// Those runs were saved as conversations, so an hourly card filled Sessions with the same
+// question - 243 rows on 1 Dec 2026. The server no longer saves or lists them; this drops the
+// ones a browser already cached. Their answers are on the card itself.
+export const isScheduledRun = (id) => typeof id === 'string' && id.indexOf('report-') === 0;
+
 export function mergeServerThreads(local, threads, opts) {
   const o = opts || {};
   const owner = o.owner ? String(o.owner).trim().toLowerCase() : null;
@@ -192,10 +198,11 @@ export function mergeServerThreads(local, threads, opts) {
   // Deleted here while the read was out: the server's page still listed them.
   const skip = o.skip || null;
   const byId = {};
-  (local || []).forEach((r) => { if (r) byId[r.id] = r; });
-  const out = (local || []).slice();
+  const kept = (local || []).filter((r) => !(r && isScheduledRun(r.id)));
+  kept.forEach((r) => { if (r) byId[r.id] = r; });
+  const out = kept.slice();
   (threads || []).forEach((t) => {
-    if (!t || typeof t.id !== 'string' || !t.id) return;
+    if (!t || typeof t.id !== 'string' || !t.id || isScheduledRun(t.id)) return;
     if (skip && skip.has(t.id)) return;
     const at = isoMs(t.last_message_at) || isoMs(t.created_at) || Date.now();
     const have = byId[t.id];

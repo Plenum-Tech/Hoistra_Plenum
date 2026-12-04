@@ -125,13 +125,27 @@ def _title(question: str) -> str:
     return t if len(t) <= TITLE_CHARS else t[:TITLE_CHARS - 1] + "…"
 
 
+# ── scheduled runs are not conversations ──────────────────────────────────────────────
+
+#: A report card's refresh, or a Hoist Cron question, asks the orchestrator under a fresh session
+#: id ``report-<job>-<epoch>`` (svc-operations-intelligence engines/reports/cards.py
+#: _ask_orchestrator). Each one was saved as a thread, so an hourly card put the same question on
+#: its owner's Sessions page every hour - 243 rows on 1 Dec 2026, burying the real chats. Its
+#: answer is kept on the card and the run is traced for cost; it is not a conversation anyone had.
+SCHEDULED_PREFIX = "report-"
+
+
+def is_scheduled(session_id: str | None) -> bool:
+    return str(session_id or "").startswith(SCHEDULED_PREFIX)
+
+
 # ── writing ───────────────────────────────────────────────────────────────────────────
 
 async def record_question(session_id: str, question: str, *, building_id: str | None = None,
                           route: str | None = None) -> None:
     """The user's side of a turn: creates the thread on its first question."""
     from ..agents.replay_guard import is_replay
-    if not _ready or not session_id or not (question or "").strip() or is_replay():
+    if not _ready or not session_id or not (question or "").strip() or is_replay() or is_scheduled(session_id):
         return
     p, org = _caller()
     if p is None:
@@ -171,7 +185,7 @@ async def record_answer(session_id: str, answer: str, *, tools: list | None = No
     had it, the second write used to fill an OLDER unanswered turn (a stopped or gated one),
     putting this answer under a different question (found 5 Oct 2026). Now it is a no-op."""
     from ..agents.replay_guard import is_replay
-    if is_replay():
+    if is_replay() or is_scheduled(session_id):
         return
     if not _ready or not session_id or not (answer or "").strip():
         return
@@ -227,7 +241,7 @@ async def record_view(session_id: str, view: dict | None, cost: dict | None = No
     Without `answer` it is the newest answered turn. Only a turn without a view of its own takes it,
     and only within the view's byte budget."""
     from ..agents.replay_guard import is_replay
-    if is_replay():
+    if is_replay() or is_scheduled(session_id):
         return
     if not _ready or not session_id:
         return
@@ -593,6 +607,9 @@ async def list_threads(*, limit: int = 60, q: str | None = None, before: str | N
     if p is None:
         return []
     where, params = _owner_sql(p, org)
+    # Scheduled runs saved before 1 Dec 2026 stay in the table, out of the list.
+    where += " AND id NOT LIKE :scheduled"
+    params["scheduled"] = SCHEDULED_PREFIX + "%"
     cut = _narrowed_at()
     summary_sql = "left(coalesce(summary, ''), 240)"
     if cut is not None:

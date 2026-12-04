@@ -8,11 +8,19 @@
     GET  /api/superadmin/migrations                      every migration file and its status here
     GET  /api/superadmin/platform-cost?month=            per company: model $ (chat, migration), credits, margin
     GET  /api/superadmin/platform-cost/{id}?month=       one company split by query type, agent, model, tool, day, run
+    GET    /api/superadmin/report-cards                  every company's scheduled report cards, cadence and cost
+    PATCH  /api/superadmin/report-cards/{id}             pause or resume one card ({"enabled": bool})
+    DELETE /api/superadmin/report-cards/{id}             remove one card (soft: its answers stay)
 
 Everything here requires the superadmin role. Day-to-day data management is not exposed:
 the permission model would allow it, but this console onboards and observes, and giving it
 buttons it does not need is how a platform operator ends up editing a tenant's records by
 accident.
+
+The one control it does have is over scheduled report cards: each refresh is a paid model run
+the platform pays for, and a card only its owner could stop ran every hour for a day (1 Dec
+2026). Pausing or removing a card stops the spend and never touches the card's question, its
+answers or any company record; every pause, resume and removal is written to the audit log.
 """
 from __future__ import annotations
 
@@ -31,6 +39,8 @@ from ...engines.auth import roles as role_engine
 from ...engines.auth import tokens as token_engine
 from ...engines.auth import usage as usage_engine
 from ...engines import platform_cost, value_ledger
+from ...engines.reports import admin_cards
+from ...engines.reports import cards as card_svc
 from ...engines.energy.buildings import country_code_for
 from ...shared.approvals import PLATFORM_FEATURE, write_audit
 from .auth import require_superadmin
@@ -46,6 +56,10 @@ class CreateCompany(BaseModel):
     admin_name: str | None = None
     industry: str | None = None
     timezone: str | None = None
+
+
+class CardToggle(BaseModel):
+    enabled: bool
 
 
 class InviteAdmin(BaseModel):
@@ -296,3 +310,68 @@ async def platform_value(
     column its own Home page shows — for the console's company list. None where a company has
     nothing counted or its ledger cannot be read; the console shows a dash, never £0."""
     return await value_ledger.value_by_company(session, year=year)
+
+
+# ── scheduled report cards ──────────────────────────────────────────────────
+
+def _card_not_found() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                         detail={"ok": False, "error": "No report card with that id.", "reason": "card_not_found"})
+
+
+@router.get("/report-cards")
+async def report_cards(
+    include_removed: bool = Query(False, description="Also list cards their owners removed."),
+    session: AsyncSession = Depends(get_session),
+    _: token_engine.Principal = Depends(require_superadmin),
+):
+    """Every company's scheduled report cards: owner, cadence, status, runs and model cost over
+    the last 30 days, and what each will cost in the next 30 at its cadence."""
+    return await admin_cards.list_all_cards(session, include_removed=include_removed)
+
+
+@router.patch("/report-cards/{card_id}")
+async def toggle_report_card(
+    card_id: UUID,
+    body: CardToggle,
+    session: AsyncSession = Depends(get_session),
+    principal: token_engine.Principal = Depends(require_superadmin),
+):
+    """Pause or resume one card, whoever owns it. Resuming schedules the next refresh from now."""
+    card = await admin_cards.get_any_card(session, card_id)
+    if card is None or card.removed_at is not None:
+        raise _card_not_found()
+    was = bool(card.enabled)
+    await card_svc.update_card(session, card, owner_id=card.owner_user_id, enabled=body.enabled)
+    await write_audit(
+        session, actor=str(principal.email),
+        action_type="superadmin.report_card." + ("resumed" if body.enabled else "paused"),
+        source_feature=PLATFORM_FEATURE, organization_id=card.organization_id,
+        input_payload={"card_id": str(card_id), "enabled": body.enabled},
+        detail={"card_id": str(card_id), "name": card.name, "owner_user_id": str(card.owner_user_id),
+                "was_enabled": was, "enabled": body.enabled},
+    )
+    await session.commit()
+    return {"ok": True, "card": card_svc.card_to_dict(card)}
+
+
+@router.delete("/report-cards/{card_id}")
+async def remove_report_card(
+    card_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    principal: token_engine.Principal = Depends(require_superadmin),
+):
+    """Remove one card from its owner's report. Soft, as when the owner removes it: the card and
+    its answers stay in the database and the scheduler skips it."""
+    card = await admin_cards.get_any_card(session, card_id)
+    if card is None or card.removed_at is not None:
+        raise _card_not_found()
+    await card_svc.remove_card(session, card)
+    await write_audit(
+        session, actor=str(principal.email), action_type="superadmin.report_card.removed",
+        source_feature=PLATFORM_FEATURE, organization_id=card.organization_id,
+        input_payload={"card_id": str(card_id)},
+        detail={"card_id": str(card_id), "name": card.name, "owner_user_id": str(card.owner_user_id)},
+    )
+    await session.commit()
+    return {"ok": True, "card_id": str(card_id), "removed": True}

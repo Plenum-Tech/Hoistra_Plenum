@@ -29,6 +29,7 @@ from .api.routes import (
     superadmin_router,
     value_router,
     replacement_candidates_router,
+    maintenance_reads_router,
     work_order_blockers_router,
 )
 from .config import settings
@@ -214,6 +215,7 @@ async def metrics():
 _PAGES = [Depends(page_gate)]
 app.include_router(approvals_router, dependencies=_PAGES)
 app.include_router(replacement_candidates_router, dependencies=_PAGES)
+app.include_router(maintenance_reads_router, dependencies=_PAGES)
 app.include_router(auth_router)
 app.include_router(superadmin_router)
 app.include_router(admin_router)

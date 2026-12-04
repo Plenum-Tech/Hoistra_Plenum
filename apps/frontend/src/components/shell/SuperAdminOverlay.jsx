@@ -2,6 +2,7 @@
 // company's own admin app. `vals` is the view model from useHoistra().
 import React from 'react';
 import PlatformCostPage from './PlatformCostPage.jsx';
+import ReportCardsAdminPage from './ReportCardsAdminPage.jsx';
 
 export default function SuperAdminOverlay({ vals }) {
   const scroller = React.useRef(null);
@@ -14,11 +15,14 @@ export default function SuperAdminOverlay({ vals }) {
         <span className="sa-bar-wide" style={{ fontFamily: "ui-monospace,monospace", fontSize: "12px", color: "var(--color-neutral-300)" }}>{"superadmin.hoistra.com"}</span>
         <span className="sa-bar-wide" style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", letterSpacing: "0.09em", textTransform: "uppercase", padding: "3px 8px", borderRadius: "5px", background: "var(--color-accent)", color: "var(--accent-ink)" }}>{"Platform operator"}</span>
         <nav className="sa-nav" aria-label="Console pages">
-          <button type="button" className="sa-nav-tab" aria-current={vals.saPage === "cost" ? undefined : "page"} onClick={vals.saGoCompanies}>
+          <button type="button" className="sa-nav-tab" aria-current={vals.saPage === "companies" ? "page" : undefined} onClick={vals.saGoCompanies}>
             <i className="ph ph-buildings" aria-hidden="true"></i>{"Companies"}
           </button>
           <button type="button" className="sa-nav-tab" aria-current={vals.saPage === "cost" ? "page" : undefined} onClick={vals.saGoCost}>
             <i className="ph ph-chart-bar" aria-hidden="true"></i>{"Platform cost"}
+          </button>
+          <button type="button" className="sa-nav-tab" aria-current={vals.saPage === "cards" ? "page" : undefined} onClick={vals.saGoCards}>
+            <i className="ph ph-clock-clockwise" aria-hidden="true"></i>{"Scheduled cards"}
           </button>
         </nav>
         <div style={{ flex: "1" }}></div>
@@ -28,7 +32,7 @@ export default function SuperAdminOverlay({ vals }) {
         </div>
       </div>
       <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "28px clamp(16px, 4vw, 40px) 90px" }}>
-        {vals.saPage === "cost" ? <PlatformCostPage vals={vals} /> : (
+        {vals.saPage === "cost" ? <PlatformCostPage vals={vals} /> : vals.saPage === "cards" ? <ReportCardsAdminPage vals={vals} /> : (
         <>
         <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>{"Super Admin · deliberately light"}</div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "12px 20px", flexWrap: "wrap" }}>

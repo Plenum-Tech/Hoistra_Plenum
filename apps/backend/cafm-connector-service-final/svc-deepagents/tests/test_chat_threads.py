@@ -264,3 +264,38 @@ def test_a_cursor_that_is_not_a_time_is_ignored(db):
     asyncio.run(ct.list_threads(before="not-a-time'; drop table x;--"))
     sql, params = db["sql"][-1]
     assert ":before" not in sql and "before" not in params
+
+
+# ── scheduled runs are not conversations (1 Dec 2026) ─────────────────────────────────
+
+def test_a_scheduled_refresh_saves_no_thread_and_teaches_nothing(db, monkeypatch):
+    """A report card's refresh (session id report-<card>-<epoch>) put the same question on its owner's
+    Sessions page every hour. It is not saved as a conversation; a chat question still is."""
+    folded, learned = [], []
+    monkeypatch.setattr(ct, "schedule_fold", lambda sid: folded.append(sid))
+    from src.services import chat_memories
+    monkeypatch.setattr(chat_memories, "learn_soon", lambda *a, **k: learned.append(a))
+    caller_principal.set(_principal())
+    caller_organization_id.set(None)
+    sid = "report-a873c0cf-1764583200"
+    db["answers"] = [("UPDATE plenum_cafm.chat_turns", [("q",)])]
+    asyncio.run(ct.record_question(sid, "Can I see contract expiry by quarter?"))
+    asyncio.run(ct.record_answer(sid, "Twelve contracts expire in Q1.", tools=[]))
+    asyncio.run(ct.record_view(sid, {"type": "view"}, {"usd": 0.01}, answer="Twelve contracts expire in Q1."))
+    assert db["sql"] == [] and folded == [] and learned == []
+    asyncio.run(ct.record_question("sess-chat", "Can I see contract expiry by quarter?"))
+    assert any("INSERT INTO plenum_cafm.chat_threads" in s for s, _ in db["sql"])
+
+
+def test_scheduled_runs_already_saved_are_left_out_of_the_list(db):
+    caller_principal.set(_principal())
+    caller_organization_id.set(None)
+    asyncio.run(ct.list_threads())
+    sql, params = db["sql"][-1]
+    assert "id NOT LIKE :scheduled" in sql and params["scheduled"] == "report-%"
+
+
+@pytest.mark.parametrize("sid,scheduled", [("report-a873c0cf-1764583200", True), ("sess-1", False),
+                                           ("rerun-1", False), ("", False), (None, False)])
+def test_only_the_scheduler_session_ids_count_as_scheduled(sid, scheduled):
+    assert ct.is_scheduled(sid) is scheduled

@@ -232,6 +232,10 @@ _NAME_TAGS: dict[str, tuple[str, ...]] = {
     # page tools kept beside the conversation helpers
     "replacement_candidates": _ASSETS,
     "work_order_blockers": ("ops",),
+    # the three maintenance aggregates (agents/maintenance_reads.py) follow their routes' pages
+    "work_order_turnaround": ("ops",),
+    "ppm_schedule": ("ops",),
+    "warranty_schedule": _ASSETS,
 }
 
 #: One read across several registers that cannot be given in part: every page is needed.

@@ -2,7 +2,7 @@
 // (memory phase A): what gets added, what is left alone, and how a thread's turns read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeServerThreads, turnsFromThread, makeSession, MAX_TURNS } from '../src/logic/sessions.js';
+import { mergeServerThreads, turnsFromThread, makeSession, MAX_TURNS, isScheduledRun } from '../src/logic/sessions.js';
 
 const T0 = Date.parse('2026-10-02T09:00:00Z');
 
@@ -31,6 +31,19 @@ test("another account's record with the same id is left alone, and no owner merg
   assert.equal(out[0].owner, 'other@example.com');
   assert.equal(out[0].at, T0 - 5000);
   assert.equal(mergeServerThreads([theirs], [{ id: 'z' }], {}).length, 1);
+});
+
+test("a card's scheduled refreshes are not sessions: cached ones go, listed ones are not added (1 Dec 2026)", () => {
+  const chat = makeSession({ id: 'sess-1', title: 'Boilers at B-301', at: T0, owner: 'fm@example.com', viewOrgId: null });
+  const cached = makeSession({ id: 'report-a873c0cf-1764583200', title: 'Contract expiry by quarter', at: T0, owner: 'fm@example.com', viewOrgId: null });
+  const out = mergeServerThreads([chat, cached], [
+    { id: 'report-a873c0cf-1764586800', title: 'Contract expiry by quarter', last_message_at: '2026-12-01T10:00:00Z' },
+    { id: 'sess-2', title: 'SLA credits for Apex', last_message_at: '2026-12-01T09:00:00Z' }
+  ], { owner: 'fm@example.com', viewOrgId: null });
+  assert.deepEqual(out.map((r) => r.id).sort(), ['sess-1', 'sess-2']);
+  assert.equal(isScheduledRun('report-x'), true);
+  assert.equal(isScheduledRun('rerun-report-x'), false);
+  assert.equal(isScheduledRun(null), false);
 });
 
 test('a superadmin viewing as a company gets the rows stamped with that scope', () => {

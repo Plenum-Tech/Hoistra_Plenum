@@ -27,8 +27,9 @@ const NO_CO = { id: null, name: "No companies yet", cc: "—", status: "—", bu
 export const superAdminMethods = {
   saVals(s) {
     const pc = typeof this.pcValsFor === 'function' ? this.pcValsFor() : {};
+    const rca = typeof this.rcaValsFor === 'function' ? this.rcaValsFor() : {};
     // Called through the module, not `this`: the console's tests call saVals on a bare object.
-    return Object.assign(superAdminMethods.saValsBase.call(this, s), pc);
+    return Object.assign(superAdminMethods.saValsBase.call(this, s), pc, rca);
   },
   saValsBase(s) {
     // "No companies yet" is a finding about the platform, and it is not true while the
@@ -50,8 +51,14 @@ export const superAdminMethods = {
       saOpen: () => this.setState({ saOn: true, acctOpen: false }),
       // The console's two pages. Platform cost is read when the console opens (saLiveLoad);
       // arriving on it with nothing read and nothing in flight reads it then.
-      saPage: s.saPage === "cost" ? "cost" : "companies",
+      saPage: s.saPage === "cost" || s.saPage === "cards" ? s.saPage : "companies",
       saGoCompanies: () => this.setState({ saPage: "companies" }),
+      // Scheduled cards: read every time the page is opened - a card can be added or paused
+      // by its owner at any moment, and a stale list would pause the wrong thing.
+      saGoCards: () => {
+        this.setState({ saPage: "cards", rcaConfirm: null });
+        if (typeof this.rcaLoad === "function") this.rcaLoad();
+      },
       saGoCost: () => {
         this.setState({ saPage: "cost" });
         if (!this.state.pcData && !this.state.pcLoading && typeof this.pcLoad === "function") this.pcLoad(this.state.pcMonth || "this");
