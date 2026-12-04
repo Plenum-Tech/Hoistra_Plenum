@@ -69,7 +69,7 @@ _BRANCHES: dict[str, dict[str, Any]] = {
     "floors": {"label": ("name", "level"), "detail": ("level", "gross_area_sqft")},
     "spaces": {"label": ("name",), "detail": ("space_type", "gross_area_sqft")},
     "assets": {"label": ("asset_name", "name", "asset_code"), "detail": ("asset_code", "status")},
-    "equipment": {"label": ("name", "equipment_code"), "detail": ("equipment_code",)},
+    "equipment": {"label": ("name", "equipment_code"), "detail": ("equipment_code", "manufacturer", "model")},
     # mpan_mprn is the canonical column: one field holding either number, because a meter
     # has an MPAN (electricity) or an MPRN (gas) and never both. It was missing from this
     # list, so on the canonical shape no candidate matched, label_expr fell to NULL and
@@ -222,7 +222,18 @@ async def _branch(
         out["empty_reason"] = f"plenum_cafm.{table} is not in this database."
         return out
     cols: set[str] = info.get("columns") or set()
-    if _LINK not in cols:
+    # A table with no building column of its own reaches the building through its asset:
+    # equipment rows are parts of an asset (equipment.asset_id), and until 4 Dec 2026 the
+    # branch read "cannot be tied to a building" for every building because of it.
+    if _LINK in cols:
+        where = f"t.{_LINK}::text = :b"
+    elif "asset_id" in cols and (shape.get("assets") or {}).get("exists"):
+        akey = (shape.get("assets") or {}).get("key") or "id"
+        where = (f"t.asset_id::text IN (SELECT a.{akey}::text FROM plenum_cafm.assets a "
+                 f"WHERE a.{_LINK}::text = :b)")
+    else:
+        where = None
+    if where is None:
         out["empty_reason"] = (
             f"plenum_cafm.{table} has no {_LINK} — this branch cannot be tied to a building "
             "until the graph migration has run."
@@ -260,7 +271,7 @@ async def _branch(
         async with session.begin_nested():
             total = (
                 await session.execute(
-                    text(f"SELECT count(*) FROM plenum_cafm.{table} WHERE {_LINK}::text = :b"),
+                    text(f"SELECT count(*) FROM plenum_cafm.{table} t WHERE {where}"),
                     {"b": building_id},
                 )
             ).scalar()
@@ -268,7 +279,7 @@ async def _branch(
                 await session.execute(
                     text(
                         f"SELECT {', '.join(select)} FROM plenum_cafm.{table} t "
-                        f"WHERE t.{_LINK}::text = :b ORDER BY {order} LIMIT {BRANCH_LIMIT}"
+                        f"WHERE {where} ORDER BY {order} LIMIT {BRANCH_LIMIT}"
                     ),
                     {"b": building_id},
                 )

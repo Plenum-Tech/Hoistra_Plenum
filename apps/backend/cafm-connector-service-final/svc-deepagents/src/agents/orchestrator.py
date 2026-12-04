@@ -509,6 +509,7 @@ _TOOL_DOMAIN: dict[str, str] = {
     "get_mees_summary": "compliance",
     "record_regulatory_filing": "compliance",
     "list_regulatory_filings": "compliance",
+    "building_public_records": "compliance",
     "list_vendor_accreditations": "compliance",
     "upsert_compliance_certificate": "compliance",
     "set_remedial_status": "compliance",

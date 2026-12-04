@@ -1,9 +1,27 @@
 ---
 name: compliance-engine
 agent: compliance
-description: Statutory compliance — building certificates and vendor accreditations, their lifecycle status, expiry and renewal, blocked vendors, country certificate packs, coverage by building, evidence packs, the compliance approvals queue, and document authenticity — every certificate carries a forensics verdict (genuine / edited / suspect) with a risk score and the reasons, so questions about forged, fake, tampered, edited or suspicious documents, authenticity warnings or verification against the issuing register belong here. Use for "compliant", "certificate", "accreditation", "lapsed", "expired", "expiring", "blocked vendor", "forged", "forgery", "fake document", "authenticity", "forensics", "EICR", "gas safety", "LOLER", "fire risk assessment", "EPC".
+description: Statutory compliance — building certificates and vendor accreditations, their lifecycle status, expiry and renewal, blocked vendors, country certificate packs, coverage by building, evidence packs, the compliance approvals queue, and document authenticity — every certificate carries a forensics verdict (genuine / edited / suspect) with a risk score and the reasons, so questions about forged, fake, tampered, edited or suspicious documents, authenticity warnings or verification against the issuing register belong here. Use for "compliant", "certificate", "accreditation", "lapsed", "expired", "expiring", "blocked vendor", "forged", "forgery", "fake document", "authenticity", "forensics", "EICR", "gas safety", "LOLER", "fire risk assessment", "EPC". ALSO owns a NEW YORK CITY or WASHINGTON DC building's PUBLIC RECORDS read live from the city's open data (`building_public_records`): New York's building violations (DOB, ECB, HPD), facade inspections (Local Law 11), Local Law 84 benchmarking and its deadline, the ownership chain and recorded mortgages (ACRIS) and the Department of Finance assessment; DC's energy benchmarking, Building Energy Performance Standards (BEPS), the tax extract (owner, assessment, tax, balance), sales and building permits.
 triggers:
   - compliance
+  - violation
+  - violations
+  - building violations
+  - local law
+  - ll84
+  - ll97
+  - ll11
+  - facade inspection
+  - fisp
+  - acris
+  - chain of ownership
+  - ownership chain
+  - recorded mortgage
+  - assessed value
+  - beps
+  - building energy performance
+  - building permits
+  - property tax
   - compliant
   - non compliant
   - certificate

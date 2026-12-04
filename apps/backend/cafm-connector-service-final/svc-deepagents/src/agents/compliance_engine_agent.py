@@ -1712,8 +1712,10 @@ async def list_regulatory_filings(building_id: str | None = None, scheme: str | 
 
 from .document_search_tool import search_documents  # noqa: E402 - what the linked documents say
 from .thread_scope import work_order_blockers  # noqa: E402 - blocked by the vendor, one read
+from .public_records import building_public_records  # noqa: E402 - NYC's registers for a building
 
 COMPLIANCE_ENGINE_TOOLS = [
+    building_public_records,
     search_documents,
     work_order_blockers,
     get_mees_summary,

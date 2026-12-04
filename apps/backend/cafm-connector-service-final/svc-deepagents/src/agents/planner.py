@@ -279,6 +279,10 @@ Rules:
   per day -> work_order_turnaround {{"building_name": "...", "period": "..."}} (never list_work_orders to count or average);
   preventive / planned maintenance schedule, done vs pending, missed or deferred visits, and inefficient equipment
   against missed planned maintenance -> ppm_schedule {{"building_name": "...", "period": "..."}};
+  a NEW YORK or WASHINGTON DC building's public records - city building violations (DOB, ECB, HPD), facade inspection
+  (Local Law 11), Local Law 84 or DC benchmarking, DC BEPS (Building Energy Performance Standards), ownership chain /
+  deeds / recorded mortgages (ACRIS), assessed or market value, property tax, permits -> building_public_records
+  {{"building_name": "..."}};
   expired or expiring equipment warranties, a warranty schedule -> warranty_schedule {{"building_name": "..."}} (the
   register's dates; search_documents only for what a warranty covers);
   decisions a manager owes / what needs my decision -> list_maintenance_decisions {{"building_id": "..."}}; which are
@@ -347,6 +351,7 @@ TOOL_NOTES: dict[str, str] = {
     "work_order_turnaround": "one work order's detail (get_work_order); why a job is blocked (work_order_blockers); SLA by vendor.",
     "ppm_schedule": "reactive work orders (work_order_turnaround); a contract's terms (get_ppm_contracts).",
     "warranty_schedule": "what a warranty covers or excludes (search_documents); the condition grade.",
+    "building_public_records": "Hoistra's own certificates (list_building_certificates); buildings outside New York City and Washington DC; interest rates or loan balances.",
     "search_documents": "counts, dates, statuses or amounts held in records (answer_from_records); the whole corpus - always name the vendor, asset or building.",
     "consumption_by_asset": "condition grade, work orders or cost saving; kWh ranking only.",
     "list_energy_anomalies": "the honest total across detectors (get_anomaly_rollup); condition grade.",

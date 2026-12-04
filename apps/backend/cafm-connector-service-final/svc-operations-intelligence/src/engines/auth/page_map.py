@@ -201,6 +201,8 @@ _own((A,), "/api/assets", "GET /replacement-candidates")
 _own((O,), "/api/work-orders", "GET /blockers", "GET /turnaround")
 _own((O,), "/api/maintenance", "GET /ppm-schedule")
 _own((A,), "/api/assets", "GET /warranties")
+_own((B,), "/api/public-records",
+     "GET /buildings/{building_id}", "POST /buildings/{building_id}/identify", "POST /buildings/{building_id}/refresh")
 _own((INGEST,), "/api/ingestion",
      "POST /validate", "GET /cases", "GET /cases/{case_id}", "POST /cases/{case_id}/clarify",
      "POST /cases/{case_id}/reassign", "POST /cases/{case_id}/decide", "GET /extraction-rules",

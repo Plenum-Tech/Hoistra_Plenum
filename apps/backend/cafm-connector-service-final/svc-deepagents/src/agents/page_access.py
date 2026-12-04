@@ -236,6 +236,8 @@ _NAME_TAGS: dict[str, tuple[str, ...]] = {
     "work_order_turnaround": ("ops",),
     "ppm_schedule": ("ops",),
     "warranty_schedule": _ASSETS,
+    # New York City's public registers for a building (agents/public_records.py) follow the Buildings page
+    "building_public_records": ("buildings",),
 }
 
 #: One read across several registers that cannot be given in part: every page is needed.

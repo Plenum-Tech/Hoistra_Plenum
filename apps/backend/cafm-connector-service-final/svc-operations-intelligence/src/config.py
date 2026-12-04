@@ -249,6 +249,13 @@ class Settings(BaseSettings):
         ),
     )
 
+    # NYC Open Data (engines/public_records/nyc_open_data.py). Works without a token; an app token
+    # (free, registered by the operator at data.cityofnewyork.us) raises the rate limit.
+    nyc_open_data_app_token: str = Field(
+        "",
+        validation_alias=AliasChoices("NYC_OPEN_DATA_APP_TOKEN", "SOCRATA_APP_TOKEN", "nyc_open_data_app_token"),
+    )
+
     # The schema mapper's own API, for the stored source of a migration (the single end-to-end
     # workbook's contract terms and invoices are read from it after the write).
     schema_mapper_base_url: str = Field(
