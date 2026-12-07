@@ -21,3 +21,56 @@ def test_an_identity_number_shows_only_its_last_four():
 
 def test_documents_link_to_records_the_register_knows():
     assert set(reg.LINKABLE) >= {"building", "asset", "vendor"}
+
+
+def test_a_document_doc_rag_is_still_reading_lists_as_indexing(monkeypatch):
+    """7 Dec 2026: the dialog offered Index now again while the first copy was still being read,
+    and one EICR was indexed four times. The list now says which files doc-rag has in hand."""
+    import asyncio
+    import uuid
+
+    from src.engines import document_search as ds
+
+    seen: list[str] = []
+
+    async def cols(_session):
+        return {("ingestion_documents", "status"), ("ingestion_documents", "uploaded_at")}
+
+    async def grab(_session, sql, params):
+        seen.append(sql)
+        base = {"title": "EICR", "file_name": "eicr.pdf", "doc_type": "compliance_certificate", "sensitivity": None,
+                "added": None, "filed_here": True, "linked_here": False}
+        return [dict(base, document_id="d1", chunks=0, indexing=True),
+                dict(base, document_id="d2", chunks=12, indexing=True),     # finished: searchable wins
+                dict(base, document_id="d3", chunks=0, indexing=False)]
+
+    monkeypatch.setattr(ds, "_columns", cols)
+    monkeypatch.setattr(reg, "_grab_rows", grab)
+    out = asyncio.run(reg.list_documents(None, building_id=uuid.uuid4(), organization_id=None, building_ids=None,
+                                         include_personal=True))
+    got = {d["document_id"]: (d["indexed"], d["indexing"]) for d in out["documents"]}
+    assert got == {"d1": (False, True), "d2": (True, False), "d3": (False, False)}
+    assert "status IN ('pending', 'extracting', 'processing')" in seen[0]
+    assert "interval '10 minutes'" in seen[0]
+
+
+def test_without_the_upload_status_columns_the_list_still_reads(monkeypatch):
+    import asyncio
+    import uuid
+
+    from src.engines import document_search as ds
+
+    seen: list[str] = []
+
+    async def cols(_session):
+        return set()
+
+    async def grab(_session, sql, params):
+        seen.append(sql)
+        return []
+
+    monkeypatch.setattr(ds, "_columns", cols)
+    monkeypatch.setattr(reg, "_grab_rows", grab)
+    out = asyncio.run(reg.list_documents(None, building_id=uuid.uuid4(), organization_id=None, building_ids=None,
+                                         include_personal=True))
+    assert out["ok"] and "FALSE AS indexing" in seen[0] and "iq.status" not in seen[0]

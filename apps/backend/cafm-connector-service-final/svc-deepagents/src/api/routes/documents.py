@@ -255,6 +255,28 @@ async def _fetch_blob(url: str) -> bytes:
         return resp.content
 
 
+# doc-rag's in-progress states (it ends at indexed or error). A copy older than 10 minutes has
+# stalled - 16 sat at extracting for good on 7 Dec 2026 - and does not hold a document back.
+_INDEX_IN_FLIGHT_SQL = """
+    SELECT EXISTS (SELECT 1 FROM plenum_cafm.ingestion_documents
+                    WHERE original_filename = :f AND status IN ('pending', 'extracting', 'processing')
+                      AND uploaded_at > now() - interval '10 minutes') AS busy"""
+
+
+async def _index_in_flight(session, file_name: str | None) -> bool:
+    """True while a copy of this file is with doc-rag and not finished. A failed read is False:
+    the guard never blocks indexing on its own error."""
+    if not file_name:
+        return False
+    try:
+        async with session.begin_nested():
+            got = (await session.execute(text(_INDEX_IN_FLIGHT_SQL), {"f": file_name})).scalar()
+        return bool(got)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("documents.index.in_flight_unread", error=str(exc)[:200])
+        return False
+
+
 @router.post("/{document_id}/index")
 async def index_filed_document(document_id: str, principal: Principal = Depends(current_principal)) -> dict:
     """Index a filed document's text for search (admin). Not for personal documents."""
@@ -284,6 +306,7 @@ async def index_filed_document(document_id: str, principal: Principal = Depends(
                    (SELECT count(*) FROM plenum_cafm.ingestion_documents i JOIN plenum_cafm.document_chunks k
                       ON k.ingestion_id = i.id WHERE i.original_filename = d.file_name) AS chunks
               FROM plenum_cafm.documents d WHERE d.document_id::text = :id"""), {"id": str(doc_uuid)})).mappings().first()
+        in_flight = await _index_in_flight(session, row["file_name"]) if row is not None else False
     # A document of another company, or outside the caller's buildings, does not exist for them.
     if row is None or (principal.role != "superadmin" and (
             not principal.organization_id or str(row["owner_org"] or "") != str(principal.organization_id)
@@ -296,6 +319,11 @@ async def index_filed_document(document_id: str, principal: Principal = Depends(
                                                      "error": "A personal document is not added to search."})
     if int(row["chunks"] or 0) > 0:
         return {"ok": True, "already_indexed": True, "chunks": int(row["chunks"])}
+    # Chunks appear only when doc-rag finishes, so "no chunks" alone let a second press send the
+    # same file again while the first was still being read (7 Dec 2026: one EICR, four copies).
+    if in_flight:
+        return {"ok": True, "queued": True, "already_queued": True, "file": row["file_name"],
+                "note": "Already being indexed; the text is searchable in a minute or two."}
     if not row["blob_url"] or not row["file_name"]:
         raise HTTPException(status_code=422, detail={"ok": False, "reason": "no_original",
                                                      "error": "No stored original to index - upload the file again."})

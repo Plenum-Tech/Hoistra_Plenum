@@ -10,6 +10,9 @@ const SELECT = { fontSize: "11.5px", padding: "4px 6px", borderRadius: "6px", bo
 const QUIET = { fontSize: "11.5px", padding: "4px 9px", borderRadius: "6px", border: "1px solid var(--color-divider)",
   background: "transparent", color: "var(--color-neutral-400)", cursor: "pointer", whiteSpace: "nowrap" };
 const CHIP = (bg, fg) => ({ fontSize: "10px", padding: "1px 7px", borderRadius: "999px", background: bg, color: fg, whiteSpace: "nowrap" });
+// A pressed control says so: dimmed, not clickable, and its row is marked busy.
+const OFF = (busy) => (busy ? { opacity: "0.55", cursor: "progress" } : null);
+const TONE = { ok: "var(--st-ok)", warn: "var(--st-warn)", risk: "var(--st-risk)" };
 
 export default function DocumentsManager({ vals }) {
   if (!vals.dmShow) return null;
@@ -71,23 +74,27 @@ export default function DocumentsManager({ vals }) {
               </thead>
               <tbody>
                 {vals.dmRows.map((d) => (
-                  <tr key={d.id} style={{ opacity: d.busy ? "0.55" : "1" }}>
+                  <tr key={d.id} aria-busy={d.busy ? "true" : undefined}>
                     <td style={{ ...CELL, maxWidth: "300px" }}>
                       <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.title}>{d.title}</div>
                       <div style={{ display: "flex", gap: "6px", marginTop: "4px", alignItems: "center" }}>
                         {d.personal ? <span style={CHIP("var(--st-warn-bg)", "var(--st-warn)")}>{"personal"}</span> : null}
                         {d.added ? <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)" }}>{d.added}</span> : null}
                       </div>
+                      {d.msg ? (
+                        <div role="status" style={{ marginTop: "5px", fontSize: "11px", lineHeight: "1.4", whiteSpace: "normal",
+                          color: TONE[d.msgTone] || TONE.ok }}>{d.msg}</div>
+                      ) : null}
                     </td>
                     <td style={CELL}>
                       {manage ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-                          <select aria-label={"Type of " + d.title} value={d.type} onChange={d.setType} style={SELECT}>
+                          <select aria-label={"Type of " + d.title} value={d.type} onChange={d.setType} disabled={d.busy} style={{ ...SELECT, ...OFF(d.busy) }}>
                             {!d.type ? <option value="">{"Unclassified"}</option> : null}
                             {types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
                           </select>
                           <label style={{ fontSize: "11px", color: "var(--color-neutral-400)", display: "inline-flex", gap: "5px", alignItems: "center", cursor: "pointer" }}>
-                            <input type="checkbox" checked={d.personal} onChange={d.togglePersonal} />{"Personal"}
+                            <input type="checkbox" checked={d.personal} onChange={d.togglePersonal} disabled={d.busy} />{"Personal"}
                           </label>
                         </div>
                       ) : d.typeLabel}
@@ -95,21 +102,25 @@ export default function DocumentsManager({ vals }) {
                     <td style={CELL}>
                       {d.personal ? <span style={{ fontSize: "11px", color: "var(--color-neutral-500)" }}>{"never indexed"}</span>
                         : d.indexed ? <span style={CHIP("var(--st-ok-bg, transparent)", "var(--st-ok)")}>{"searchable"}</span>
-                        : manage ? <button type="button" onClick={d.index} style={QUIET}>{"Index now"}</button>
+                        : d.indexing ? <span role="status" style={CHIP("var(--st-warn-bg)", "var(--st-warn)")}>{"indexing…"}</span>
+                        : manage ? (
+                          <button type="button" onClick={d.index} disabled={d.busy} aria-busy={d.busy ? "true" : undefined}
+                            style={{ ...QUIET, ...OFF(d.busy) }}>{d.busy ? "Sending…" : "Index now"}</button>
+                        )
                         : <span style={{ fontSize: "11px", color: "var(--color-neutral-500)" }}>{"not indexed"}</span>}
                     </td>
                     <td style={CELL}>
                       <div style={{ fontSize: "11.5px", color: "var(--color-neutral-400)" }}>{d.how}</div>
-                      {manage && d.linkedHere ? <button type="button" onClick={d.unlink} style={{ ...QUIET, marginTop: "5px" }}>{"Unlink"}</button> : null}
+                      {manage && d.linkedHere ? <button type="button" onClick={d.unlink} disabled={d.busy} style={{ ...QUIET, marginTop: "5px", ...OFF(d.busy) }}>{"Unlink"}</button> : null}
                     </td>
                     {manage ? (
                       <td style={CELL}>
                         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                          <select aria-label={"Link " + d.title + " to"} value={d.linkTo} onChange={d.setLinkTo} style={SELECT}>
+                          <select aria-label={"Link " + d.title + " to"} value={d.linkTo} onChange={d.setLinkTo} disabled={d.busy} style={{ ...SELECT, ...OFF(d.busy) }}>
                             <option value="">{"Choose a building…"}</option>
                             {(vals.dmOthers || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                           </select>
-                          <button type="button" onClick={d.link} style={QUIET}>{"Link"}</button>
+                          <button type="button" onClick={d.link} disabled={d.busy} style={{ ...QUIET, ...OFF(d.busy) }}>{"Link"}</button>
                         </div>
                       </td>
                     ) : null}

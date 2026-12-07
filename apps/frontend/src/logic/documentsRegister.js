@@ -9,14 +9,23 @@ import { documentsApi } from '../api/documents.js';
 import { isStaleScope } from '../api/client.js';
 
 const errText = (e) => (e && e.message) || String(e);
+const withoutKey = (o, k) => { const n = Object.assign({}, o); delete n[k]; return n; };
+export const INDEX_POLL_MS = 8000;
+// Matches the server's window: past it a copy still reading has stalled, and both offer Index now again.
+export const INDEX_WAIT_MS = 10 * 60 * 1000;
 
 export const documentsRegisterMethods = {
   dmOpen(buildingId, buildingName) {
+    // dmIndexing is kept on purpose: a document sent for indexing stays "indexing…" if the
+    // dialog is closed and opened again, so its button does not come back to be pressed twice.
     this.setState({ dmBuildingId: buildingId, dmBuildingName: buildingName || '', dmRows: null, dmErr: '', dmMsg: '',
-      dmBusy: null, dmUploadFile: null, dmUploadType: 'other' });
+      dmBusy: null, dmRowBusy: {}, dmRowMsg: {}, dmUploadFile: null, dmUploadType: 'other' });
     this.dmLoad(buildingId);
   },
-  dmClose() { this.setState({ dmBuildingId: null, dmRows: null }); },
+  dmClose() {
+    if (this._dmPollTimer) { clearTimeout(this._dmPollTimer); this._dmPollTimer = null; }
+    this.setState({ dmBuildingId: null, dmRows: null });
+  },
 
   async dmLoad(buildingId) {
     const id = buildingId || this.state.dmBuildingId;
@@ -24,22 +33,31 @@ export const documentsRegisterMethods = {
     try {
       const out = await documentsApi.list(id);
       if (this.state.dmBuildingId !== id) return;
-      this.setState({ dmRows: (out && out.documents) || [], dmTypes: (out && out.types) || this.state.dmTypes || [],
+      const rows = (out && out.documents) || [];
+      this.setState({ dmRows: rows, dmTypes: (out && out.types) || this.state.dmTypes || [],
         dmCanManage: !!(out && out.can_manage), dmHidden: (out && out.personal_hidden) || 0, dmErr: '' });
+      this.dmSettleIndexing(rows);
     } catch (e) {
       if (!isStaleScope(e)) this.setState({ dmErr: 'The documents could not be read: ' + errText(e), dmRows: [] });
     }
   },
 
-  async dmAct(docId, label, fn) {
-    if (this.state.dmBusy) return;
-    this.setState({ dmBusy: docId, dmMsg: '' });
+  // One row's action. The row shows its own progress and its own result, next to the document:
+  // the dialog's message line sits at the top, out of sight once the list is scrolled, and a
+  // click that showed nothing got clicked again (7 Dec 2026: one EICR indexed four times).
+  async dmAct(docId, label, fn, after) {
+    if ((this.state.dmRowBusy || {})[docId]) return;
+    this.setState((p) => ({ dmRowBusy: Object.assign({}, p.dmRowBusy, { [docId]: true }),
+      dmRowMsg: withoutKey(p.dmRowMsg, docId) }));
     try {
       const out = await fn();
-      this.setState({ dmBusy: null, dmMsg: label(out) });
+      this.setState((p) => ({ dmRowBusy: withoutKey(p.dmRowBusy, docId),
+        dmRowMsg: Object.assign({}, p.dmRowMsg, { [docId]: { text: label(out), tone: 'ok' } }) }));
+      if (after) after(out);
       this.dmLoad();
     } catch (e) {
-      if (!isStaleScope(e)) this.setState({ dmBusy: null, dmMsg: 'Not done: ' + errText(e) });
+      this.setState((p) => Object.assign({ dmRowBusy: withoutKey(p.dmRowBusy, docId) }, isStaleScope(e) ? {}
+        : { dmRowMsg: Object.assign({}, p.dmRowMsg, { [docId]: { text: 'Not done: ' + errText(e), tone: 'risk' } }) }));
     }
   },
   dmSetType(docId, docType) {
@@ -59,9 +77,53 @@ export const documentsRegisterMethods = {
     return this.dmAct(docId, (o) => ((o && o.removed) ? 'Link removed.' : 'It was not linked here.'),
       () => documentsApi.unlink(docId, this.state.dmBuildingId));
   },
+  // Indexing runs in the background after the request returns, so the list still reads "not
+  // indexed" for a minute or two. Until it reads searchable the row shows "indexing…" instead of
+  // the button, and the list is re-read every few seconds to pick the change up.
   dmIndex(docId) {
-    return this.dmAct(docId, (o) => (o && o.already_indexed ? 'Already searchable.' : 'Indexing started — searchable in a minute or two.'),
-      () => documentsApi.indexNow(docId));
+    if ((this.state.dmIndexing || {})[docId]) return undefined;
+    return this.dmAct(docId,
+      (o) => (o && o.already_indexed ? 'Already searchable.'
+        : o && o.already_queued ? 'Already being indexed. Searchable in a minute or two.'
+        : 'Sent for indexing. Searchable in a minute or two.'),
+      () => documentsApi.indexNow(docId),
+      (o) => {
+        if (o && o.already_indexed) return;
+        this.setState((p) => ({ dmIndexing: Object.assign({}, p.dmIndexing, { [docId]: Date.now() }) }));
+      });
+  },
+  // The server also says which documents doc-rag is still reading (`indexing`), so a reload or
+  // another tab shows them too; the list keeps being re-read while any is.
+  dmSettleIndexing(rows) {
+    const pending = this.state.dmIndexing || {};
+    const ids = Object.keys(pending);
+    const byId = new Map((rows || []).map((r) => [r.document_id, r]));
+    const serverBusy = (rows || []).some((r) => r && r.indexing && !r.indexed);
+    const now = Date.now();
+    const done = {}; const msgs = {};
+    for (const id of ids) {
+      const row = byId.get(id);
+      if (row && row.indexed) { done[id] = true; msgs[id] = { text: 'Now searchable.', tone: 'ok' }; }
+      else if (now - pending[id] > INDEX_WAIT_MS) {
+        done[id] = true;
+        if (row) msgs[id] = { text: 'Still not searchable after 10 minutes: the reader may have stalled. Try Index now again.', tone: 'warn' };
+      }
+    }
+    const left = ids.filter((id) => !done[id]);
+    if (Object.keys(done).length) {
+      this.setState((p) => {
+        const next = Object.assign({}, p.dmIndexing);
+        for (const id of Object.keys(done)) delete next[id];
+        return { dmIndexing: next, dmRowMsg: Object.assign({}, p.dmRowMsg, msgs) };
+      });
+    }
+    // Re-read only while a pending document is on the list in view.
+    if ((serverBusy || left.some((id) => byId.has(id))) && !this._dmPollTimer) {
+      this._dmPollTimer = setTimeout(() => {
+        this._dmPollTimer = null;
+        if (this.state.dmBuildingId) this.dmLoad();
+      }, INDEX_POLL_MS);
+    }
   },
   dmSetLinkTarget(docId, value) { this.setState((p) => ({ dmLinkTo: Object.assign({}, p.dmLinkTo || {}, { [docId]: value }) })); },
   dmPickFile(e) { this.setState({ dmUploadFile: (e && e.target && e.target.files && e.target.files[0]) || null, dmMsg: '' }); },
@@ -93,7 +155,10 @@ export function dmVals(c) {
   const rows = (s.dmRows || []).map((d) => ({
     id: d.document_id, title: d.title || d.file || 'Untitled', type: d.type || '', typeLabel: d.type_label || label(d.type),
     personal: !!d.personal, indexed: !!d.indexed, how: d.how, added: d.added ? String(d.added).slice(0, 10) : '',
-    linkedHere: d.how === 'linked here', busy: s.dmBusy === d.document_id,
+    linkedHere: d.how === 'linked here', busy: !!(s.dmRowBusy || {})[d.document_id],
+    indexing: !d.indexed && (!!d.indexing || !!(s.dmIndexing || {})[d.document_id]),
+    msg: ((s.dmRowMsg || {})[d.document_id] || {}).text || '',
+    msgTone: ((s.dmRowMsg || {})[d.document_id] || {}).tone || 'ok',
     setType: (e) => c.dmSetType(d.document_id, e.target.value),
     togglePersonal: () => c.dmSetPersonal(d.document_id, !d.personal),
     linkTo: (s.dmLinkTo || {})[d.document_id] || '',

@@ -108,6 +108,16 @@ async def owned_document(session: AsyncSession, document_id: str, *, organizatio
     return doc
 
 
+# A copy of the file is with doc-rag and not finished: its upload row is still pending, extracting
+# or processing (doc-rag's in-progress states; it ends at indexed or error). Only the last 10
+# minutes count - a row stuck longer than that has stalled (16 did on 7 Dec 2026) and the
+# document should be offered for indexing again. The dialog shows "indexing…" while this holds,
+# so a reload does not bring back an Index now button for a file already on its way.
+INDEXING_SQL = ("EXISTS (SELECT 1 FROM plenum_cafm.ingestion_documents iq WHERE iq.original_filename = d.file_name"
+                " AND iq.status IN ('pending', 'extracting', 'processing')"
+                " AND iq.uploaded_at > now() - interval '10 minutes')")
+
+
 async def list_documents(session: AsyncSession, *, building_id: UUID, organization_id: UUID | None,
                          building_ids: tuple[UUID, ...] | None, include_personal: bool) -> dict[str, Any]:
     """Every document on a building - filed on it, cited by a record on it, or linked to it."""
@@ -120,13 +130,16 @@ async def list_documents(session: AsyncSession, *, building_id: UUID, organizati
     linked_here = ("EXISTS (SELECT 1 FROM plenum_cafm.document_links l WHERE l.document_id = d.document_id"
                    " AND l.entity_type = 'building' AND l.entity_id = :b AND l.removed_at IS NULL)") if has_links else "FALSE"
     sens = "d.sensitivity" if ("documents", "sensitivity") in cols else "NULL"
+    indexing = (INDEXING_SQL if {("ingestion_documents", "status"), ("ingestion_documents", "uploaded_at")} <= cols
+                else "FALSE")
     rows = await _grab_rows(session, f"""
         SELECT d.document_id::text AS document_id, d.title, d.file_name, d.doc_type, {sens} AS sensitivity,
                coalesce(d.uploaded_at, d.created_at) AS added,
                d.building_id::text = :b AS filed_here,
                {linked_here} AS linked_here,
                (SELECT count(*) FROM plenum_cafm.ingestion_documents i JOIN plenum_cafm.document_chunks k
-                  ON k.ingestion_id = i.id WHERE i.original_filename = d.file_name) AS chunks
+                  ON k.ingestion_id = i.id WHERE i.original_filename = d.file_name) AS chunks,
+               {indexing} AS indexing
           FROM plenum_cafm.documents d
          WHERE ({bld_expr} = :b OR {linked_here}){scope_sql}
          ORDER BY coalesce(d.uploaded_at, d.created_at) DESC NULLS LAST LIMIT 300""", {"b": str(building_id), **p})
@@ -143,6 +156,7 @@ async def list_documents(session: AsyncSession, *, building_id: UUID, organizati
                     "type": type_key(r["doc_type"]) or None,
                     "type_label": DOC_TYPES.get(type_key(r["doc_type"]), (r["doc_type"] or "Unclassified",))[0],
                     "personal": personal, "indexed": int(r["chunks"] or 0) > 0,
+                    "indexing": int(r["chunks"] or 0) == 0 and bool(r.get("indexing")),
                     "how": "filed here" if r["filed_here"] else "linked here" if r["linked_here"] else "via a record on this building",
                     "added": r["added"].isoformat() if r["added"] else None})
     return {"ok": True, "building_id": str(building_id), "documents": out, "personal_hidden": hidden,

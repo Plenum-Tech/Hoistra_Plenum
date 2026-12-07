@@ -80,7 +80,8 @@ async def _columns(session: AsyncSession) -> set[tuple[str, str]]:
             SELECT table_name, column_name FROM information_schema.columns
              WHERE table_schema = 'plenum_cafm'
                AND column_name IN ('document_id', 'source_document_id', 'organization_id', 'org_id',
-                                   'building_id', 'asset_id', 'vendor_id', 'vendor_name', 'sensitivity')""", {})
+                                   'building_id', 'asset_id', 'vendor_id', 'vendor_name', 'sensitivity',
+                                   'status', 'uploaded_at')""", {})
         _COLS["v"] = set() if isinstance(rows, dict) else {(r["table_name"], r["column_name"]) for r in rows}
     return _COLS["v"]
 
