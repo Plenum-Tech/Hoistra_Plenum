@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from src.services.principal import Principal
 
-from . import agent, auth, autosync, db, labelling, loop
+from . import agent, auth, autosync, db, improve, labelling, loop
 from .routes_labelling import _call
 from .routes_runs import _wide
 
@@ -203,9 +203,37 @@ async def lab_agent_draft_fix(lineage_id: str, request: Request, m: labelling.Me
     return {"ok": True, **await _call(agent.draft_fix(m, lineage_id, authorization=_auth(request)))}
 
 
+class ImproveIn(BaseModel):
+    rounds: int = Field(improve.ROUNDS_DEFAULT, ge=1, le=improve.ROUNDS_MAX)
+
+
+class ImproveStepIn(BaseModel):
+    state: dict[str, Any]
+
+
+@router.post("/lab/modes/{lineage_id}/improve")
+async def lab_improve_start(lineage_id: str, body: ImproveIn, request: Request,
+                            m: labelling.Member = Depends(_wide)) -> dict[str, Any]:
+    """Begin the round loop for a failure mode (improve.py): what it will run on and what it may cost. Asks nothing."""
+    return {"ok": True, "state": await _call(improve.start(m, lineage_id, rounds=body.rounds,
+                                                           authorization=_auth(request)))}
+
+
+@router.post("/lab/improve/step")
+async def lab_improve_step(body: ImproveStepIn, request: Request,
+                           m: labelling.Member = Depends(_wide)) -> dict[str, Any]:
+    """One step of the round loop: a draft, up to five re-asked questions, or a selection."""
+    try:
+        state = await _call(improve.step(m, body.state, authorization=_auth(request)))
+    except loop.NotSafe as exc:
+        raise db.http_error(409, "not_safe", "This process is not isolated enough to ask questions.",
+                            problems=exc.problems)
+    return {"ok": True, "state": state}
+
+
 @router.get("/lab/changes")
 async def lab_changes(request: Request, m: labelling.Member = Depends(_wide)) -> dict[str, Any]:
-    return {"ok": True, **await _call(agent.changes(m, authorization=_auth(request)))}
+    return {"ok": True, **await _call(agent.changes(m, authorization=_auth(request), with_memory=True))}
 
 
 @router.post("/lab/changes/{overlay_id}/approve")

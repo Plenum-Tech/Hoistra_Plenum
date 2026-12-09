@@ -363,11 +363,12 @@ async def _mode_last_test(m: labelling.Member, lin: str) -> dict[str, Any] | Non
 
 
 def _refine_prompt(*, rule: dict[str, Any], mode: dict[str, Any], notes: list[str], draft: dict[str, Any],
-                   doc_text: str, data: str, last_test: str = "") -> str:
+                   doc_text: str, data: str, last_test: str = "", memory: str = "") -> str:
     return (f"RULE {rule.get('code')}: {rule.get('text')}\nFAILURE MODE {mode.get('name')}: {mode.get('definition') or ''}"
             "\n\nNOTES\n" + "\n".join(f"- {n[:500]}" for n in notes)
             + f"\n\nTOOLS AND FIELDS THE FAILING ANSWERS READ\n{data}"
             + (f"\n\n{last_test}" if last_test else "")
+            + (f"\n\n{memory}" if memory else "")
             + f"\n\nDRAFTED SECTION\nTitle: {draft.get('title') or ''}\n{draft.get('text') or ''}"
             + f"\n\nCURRENT TEXT OF THE DOCUMENT\n{doc_text[:30000]}")
 
@@ -463,6 +464,159 @@ async def _base_text(slug: str, doc_name: str) -> str:
     return under_test if under_test and under_test.strip() else _current_text(slug, doc_name)
 
 
+# ── the improvement memory (9 Dec 2026) ─────────────────────────────────────────────────────────
+# deepagents keeps, beside the instruction changes themselves, what each change was for, what it was expected to fix
+# and what its tests showed (svc-deepagents services/harness_memory.py, after "Self-Improvement Memory", arXiv
+# 2611.18856). Until now the next draft for a failure saw only the newest test of it, and a test said nothing of the
+# chat model it was made with. The agent reads the whole record before drafting, says which problem its change is for
+# and which questions it expects to fix BEFORE any test, and every rerun is filed under the change it tested with the
+# models it ran on. Trace Lab writes none of it itself: it asks deepagents' API in the person's name, as for a change.
+
+#: The refine pass's reply, with the two things the memory needs. The first draft keeps FIX_SCHEMA.
+REFINE_SCHEMA = {"type": "object", "additionalProperties": False,
+                 "required": ["doc", "title", "text", "why", "problem", "predicted"],
+                 "properties": {**FIX_SCHEMA["properties"], "problem": {"type": "string"},
+                                "predicted": {"type": "array", "items": {"type": "string"}}}}
+
+MEMORY_ASK = ("ALSO RETURN, for the improvement memory:\n"
+              "- `problem`: the code of the problem listed above that this change is for (for example P3), or, when "
+              "none listed explains this failure, ONE sentence naming the cause in the instructions or the lookup - "
+              "what the agent was told or not told - never the symptom in the answer.\n"
+              "- `predicted`: the codes, from FAILING QUESTIONS, of the questions you expect this section to fix. "
+              "Leave out a question whose missing value was never in the data it read: no instruction fixes that.")
+
+
+async def _memory(authorization: str | None) -> dict[str, Any]:
+    """The improvement memory as deepagents holds it, or {} - a draft is still made without it."""
+    try:
+        return await _deepagents("GET", "/memory", authorization) or {}
+    except Exception as exc:  # noqa: BLE001
+        log.warning("agent.memory_unreadable", error=str(exc)[:200])
+        return {}
+
+
+def _memory_block(mem: dict[str, Any], codes: list[str]) -> str:
+    """What the refine pass is given beyond the document: the failing questions by code, the record, how to read it
+    and what to return for it."""
+    record = str(mem.get("text") or "").strip() or "IMPROVEMENT MEMORY\nNothing has been recorded yet."
+    guide = str(mem.get("guidance") or "").strip()
+    return ("FAILING QUESTIONS: " + ", ".join(codes) + "\n\n" + record + ("\n\n" + guide if guide else "")
+            + "\n\n" + MEMORY_ASK)
+
+
+def _problem_for(mem: dict[str, Any], reply: dict[str, Any], *, lin: str, mode: dict[str, Any]) -> dict[str, Any]:
+    """The entry a change is filed under: the listed problem the agent cited, else the new cause it named, else the
+    entry this failure mode already has, else a new one named after the mode."""
+    listed = {str(p.get("code")): p for p in mem.get("problems") or []}
+    aliases = mem.get("aliases") or {}
+    said = re.sub(r"\s+", " ", str(reply.get("problem") or "")).strip()
+    if re.fullmatch(r"[Pp]\d{1,6}", said):
+        cited = aliases.get(said.upper(), said.upper())
+        if cited in listed:
+            return {"problem": cited}
+    elif len(said) >= 12:
+        return {"problem_name": said[:240]}
+    mine = next((p for p in listed.values() if p.get("mode_lineage_id") == lin), None)
+    if mine:
+        return {"problem": mine["code"]}
+    return {"problem_name": (f"{mode.get('name')}: {mode.get('definition') or ''}").strip(": ")[:240]}
+
+
+def _predicted(reply: dict[str, Any], codes: list[str]) -> list[str]:
+    """The questions the agent expects to fix: only codes it was shown; all of them when it named none."""
+    said = [str(c).strip().upper() for c in reply.get("predicted") or [] if isinstance(c, str)]
+    kept = [c for c in codes if c.upper() in said]
+    return kept or list(codes)
+
+
+def _settings_now() -> dict[str, Any]:
+    """The models this process answers with: what a rerun made now is a test OF."""
+    try:
+        from src.config import settings
+
+        return {"chat_model": (getattr(settings, "openai_model", "") or "").strip() or None,
+                "writer_model": (getattr(settings, "compliance_summary_model", "") or "").strip() or None}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def test_outcome(cmp: dict[str, Any]) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """A compare as the memory keeps it: each question's verdict under the code it was drafted from (a regression run
+    renumbers its questions; `from` is the original), and the stage each missing value was lost at - never the value."""
+    results: dict[str, str] = {}
+    lost: dict[str, list[str]] = {}
+    for q in cmp.get("questions") or []:
+        key = str(q.get("from") or q.get("question") or "").strip()
+        verdict = q.get("verdict")
+        if not key or verdict not in ("fixed", "passing", "still_failing", "regressed", "no_answer"):
+            continue
+        results[key] = verdict
+        stages = sorted({str(x.get("stage")) for x in q.get("lost") or [] if x.get("stage")})
+        if stages:
+            lost[key] = stages
+    return results, lost
+
+
+async def record_test(m: labelling.Member, cmp: dict[str, Any] | None, *, authorization: str | None,
+                      overlay_ids: list[str] | None = None,
+                      results: dict[str, str] | None = None) -> list[str]:
+    """File a regression run's result under the change(s) it tested: those under test for the run's failure mode, else
+    the mode's newest live change (a rerun after a model change is a new test of what is live). Returns the changes
+    it was filed under. Never fails a rerun or a decision."""
+    try:
+        if not cmp or not cmp.get("mode"):
+            return []
+        found, lost = test_outcome(cmp)
+        # `results` given: the caller already decided which answers belong to this test (the round loop does).
+        results = results if results is not None else found
+        lost = {k: v for k, v in lost.items() if results.get(k) in ("still_failing", "regressed")}
+        if not any(v != "no_answer" for v in results.values()):
+            return []
+        seen = await changes(m, authorization=authorization)
+        mine = [c for c in seen["testing"] if c.get("mode") == cmp["mode"]]
+        if overlay_ids is not None:
+            mine = [{"id": i} for i in overlay_ids]
+        elif not mine:
+            live = sorted((c for c in seen["live"] if c.get("mode") == cmp["mode"]), key=lambda c: str(c.get("at") or ""))
+            mine = live[-1:]
+        filed = []
+        for c in mine:
+            try:
+                await _deepagents("POST", "/memory/observations", authorization, {
+                    "overlay_id": c["id"], "run": cmp.get("run"), "results": results, "lost": lost,
+                    "setting": {**_settings_now(), "space": cmp.get("space"), "spec_rule": cmp.get("spec_rule")}})
+                filed.append(c["id"])
+            except Exception as exc:  # noqa: BLE001 - a change drafted before the memory existed has no entry
+                log.info("agent.test_not_filed", change=c["id"], error=str(exc)[:160])
+        return filed
+    except Exception as exc:  # noqa: BLE001
+        log.warning("agent.record_test_failed", error=str(exc)[:200])
+        return []
+
+
+def _memory_of(mem: dict[str, Any], overlay_id: str) -> dict[str, Any] | None:
+    """What the person deciding on a change is shown from the memory: its problem, what it is expected to fix, its
+    tests, and what was tried for the same problem before."""
+    def tests(a: dict[str, Any]) -> list[dict[str, Any]]:
+        return [{"run": o.get("run"), "passed": o.get("passed"), "total": o.get("total"), "at": o.get("recorded_at"),
+                 "results": o.get("results") or {}, "lost": o.get("lost") or {},
+                 "chat_model": (o.get("setting") or {}).get("chat_model"),
+                 "writer_model": (o.get("setting") or {}).get("writer_model")} for o in a.get("observations") or []]
+
+    for p in mem.get("problems") or []:
+        for a in p.get("attempts") or []:
+            if a.get("overlay_id") != overlay_id:
+                continue
+            return {"problem": p.get("code"), "name": p.get("name"), "predicted": a.get("predicted") or [],
+                    "what": a.get("what"), "why": a.get("rationale"),
+                    "tests": tests(a),
+                    "earlier": [{"path": f"skills/{x.get('skill')}/{x.get('doc')}.md", "what": x.get("what"),
+                                 "why": x.get("rationale"), "accepted": x.get("accepted"), "at": x.get("created_at"),
+                                 "predicted": x.get("predicted") or [], "tests": tests(x)}
+                                for x in p.get("attempts") or [] if x.get("id") != a.get("id")]}
+    return None
+
+
 def _skill_for(questions: list[str]) -> str:
     """The skill most of the failing questions are routed to, by deepagents' own router."""
     from src.agents import skills
@@ -479,8 +633,12 @@ def _skill_for(questions: list[str]) -> str:
     return slugs.most_common(1)[0][0] if slugs else "compliance"
 
 
-async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str | None) -> dict[str, Any]:
-    """Propose the change to one instruction document that makes answers follow the mode's approved rule."""
+async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str | None,
+                    supersede: bool = True) -> dict[str, Any]:
+    """Propose the change to one instruction document that makes answers follow the mode's approved rule.
+
+    `supersede` False (the round loop, improve.py): earlier drafts for the mode are left alone - the loop keeps its
+    best candidate while it tests the next, and rejects the losers itself."""
     runs.require_taxonomist(m)
     lin = loop._uuid(lineage_id)
     async with db.lab_engine().connect() as conn:
@@ -523,6 +681,9 @@ async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str 
     if _should_refuse(gaps, tried=tried):
         _refuse_data_gap(gaps)
     docs = _skill_docs(slug)
+    codes = [r["code"] for r in rows]
+    # Everything tried before, for this failure and every other, with what each test showed (9 Dec 2026).
+    mem = await _memory(authorization)
     prompt = (f"RULE {rule['code']}: {rule.get('text')}\nFAILURE MODE {modes[lin]['name']}: {modes[lin].get('definition') or ''}\n\n"
               f"DOCUMENTS of skill '{slug}' (choose one by name):\n{_doc_lines(slug, docs)}\n\nNOTES\n"
               + "\n".join(f"- {n['note'][:500]}" for n in notes)
@@ -539,9 +700,11 @@ async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str 
     try:
         refined = await _ask(REFINE_SYSTEM, _refine_prompt(
             rule=rule, mode=modes[lin], notes=[n["note"] for n in notes], draft=reply, doc_text=base,
-            data=_data_lines(meta), last_test=last_block), FIX_SCHEMA, max_tokens=1500)
+            data=_data_lines(meta), last_test=last_block, memory=_memory_block(mem, codes)), REFINE_SCHEMA,
+            max_tokens=1800)
         if str(refined.get("text") or "").strip():
-            reply = {**reply, **{k: refined[k] for k in ("title", "text", "why") if str(refined.get(k) or "").strip()}}
+            reply = {**reply, **{k: refined[k] for k in ("title", "text", "why") if str(refined.get(k) or "").strip()},
+                     **{k: refined[k] for k in ("problem", "predicted") if refined.get(k)}}
     except Exception as exc:  # noqa: BLE001 - the first draft still stands
         log.warning("agent.refine_failed", error=str(exc)[:200])
     title = re.sub(r"\s+", " ", str(reply.get("title") or modes[lin]["name"]))
@@ -567,9 +730,20 @@ async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str 
                                        "why": "So the review step keeps what the rule requires.", "by": m.email}}})
         if extra.get("id"):
             companions.append({"id": extra["id"], "of": out["id"], "path": f"skills/{slug}/{review}.md"})
+    # Written down before any test: the problem this change is for and the questions it is expected to fix.
+    filed = None
+    if out.get("id"):
+        try:
+            filed = await _deepagents("POST", "/memory/attempts", authorization, {
+                **_problem_for(mem, reply, lin=lin, mode=modes[lin]), "mode": lin, "mode_name": modes[lin]["name"],
+                "spec_rule": rule["code"], "overlay_id": out["id"], "source": "trace_lab", "skill": slug, "doc": doc_name,
+                "what": f"{title}: {str(reply.get('text') or '')[:900]}", "rationale": str(reply.get("why") or "")[:1000],
+                "predicted": _predicted(reply, codes), "setting": _settings_now()})
+        except Exception as exc:  # noqa: BLE001 - the change stands; only its entry in the memory is missing
+            log.warning("agent.memory_not_written", change=out.get("id"), error=str(exc)[:200])
     # The new draft replaces this mode's earlier changes to the same document that are still waiting or under test
     # (10 Nov 2026): two wordings of one rule under test at once is two experiments in one rerun.
-    if out.get("id"):
+    if out.get("id") and supersede:
         try:
             seen = await changes(m, authorization=authorization)
             for c in seen["proposed"] + seen["testing"]:
@@ -578,7 +752,8 @@ async def draft_fix(m: labelling.Member, lineage_id: str, *, authorization: str 
         except Exception as exc:  # noqa: BLE001 - the old change stays for a person to reject
             log.warning("agent.supersede_failed", error=str(exc)[:200])
     return {"id": out.get("id"), "skill": slug, "doc": doc_name, "path": f"skills/{slug}/{doc_name}.md", "section": section,
-            "why": reply.get("why"), "companions": companions}
+            "why": reply.get("why"), "companions": companions, "problem": (filed or {}).get("problem"),
+            "predicted": _predicted(reply, codes) if filed else []}
 
 
 # ── 3. the approved spec, the changes under test, live, and the export ─────────────────────────
@@ -608,8 +783,9 @@ def _change_out(o: dict[str, Any]) -> dict[str, Any]:
             "at": o.get("created_at"), "decided_by": o.get("reviewed_by"), "decided_at": o.get("reviewed_at")}
 
 
-async def changes(m: labelling.Member, *, authorization: str | None) -> dict[str, Any]:
-    """The instruction changes this loop made: waiting for a decision, under test, and live."""
+async def changes(m: labelling.Member, *, authorization: str | None, with_memory: bool = False) -> dict[str, Any]:
+    """The instruction changes this loop made: waiting for a decision, under test, and live. `with_memory`: each with
+    what the improvement memory holds for it - its problem, what it is expected to fix, its tests, earlier attempts."""
     runs.require_taxonomist(m)
     rows = (await _deepagents("GET", "/overlays", authorization)).get("overlays") or []
     every = [_change_out(o) for o in rows if o.get("skill") == "spec" or "trace_lab" in json.dumps(o.get("evidence") or {})]
@@ -618,6 +794,10 @@ async def changes(m: labelling.Member, *, authorization: str | None) -> dict[str
     for c in mine:
         c["companions"] = [{"id": x["id"], "path": x["path"], "status": x["status"]}
                            for x in every if x.get("companion_of") == c["id"]]
+    if with_memory:
+        mem = await _memory(authorization)
+        for c in mine:
+            c["memory"] = _memory_of(mem, c["id"])
     return {"proposed": [c for c in mine if c["status"] == "proposed"],
             "testing": [c for c in mine if c["status"] == "testing"],
             "live": [c for c in mine if c["status"] == "active"]}
@@ -669,6 +849,14 @@ async def make_live(m: labelling.Member, overlay_id: str, *, authorization: str 
     """A person confirms a change that passed its tests: every agent reads it from now on, with no rebuild."""
     runs.require_taxonomist(m)
     companions = await _companions_of(m, overlay_id, authorization)
+    # The mode's last test goes on record before the decision, in case its reruns stopped short of the last question.
+    try:
+        seen = await changes(m, authorization=authorization)
+        mode = next((c.get("mode") for c in seen["testing"] if c["id"] == overlay_id), None)
+        if mode:
+            await record_test(m, await _mode_last_test(m, mode), authorization=authorization)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("agent.last_test_not_filed", change=overlay_id, error=str(exc)[:200])
     out = await _deepagents("POST", f"/overlays/{overlay_id}/live", authorization)
     for x in companions:
         if x["status"] == "testing":

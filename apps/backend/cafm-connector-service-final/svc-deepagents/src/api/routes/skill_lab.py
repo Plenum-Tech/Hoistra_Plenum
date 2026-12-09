@@ -8,6 +8,10 @@
     POST /api/skill-lab/proposals/{id}/approve       the rewrite becomes what the agents read
     POST /api/skill-lab/proposals/{id}/reject
     POST /api/skill-lab/docs/{skill}/{doc}/revert    back to the shipped file
+    GET  /api/skill-lab/memory                       the improvement memory: every problem, change and test
+    POST /api/skill-lab/memory/attempts              write down a change before it is tested
+    POST /api/skill-lab/memory/observations          write down one test of a change
+    POST /api/skill-lab/memory/problems/{code}/merge two entries are one problem
 
 Admins only: a run spends model money on replays and an approval changes what every agent reads.
 A superadmin working inside another company names it as on every other route.
@@ -20,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ...agents import skill_lab
-from ...services import skill_overlays
+from ...services import harness_memory, skill_overlays
 from ...services.principal import Principal, current_principal
 
 router = APIRouter(prefix="/api/skill-lab", tags=["Skill lab"])
@@ -160,6 +164,7 @@ async def approve(overlay_id: str, principal: Principal = Depends(current_princi
     out = await skill_overlays.review(overlay_id, approve=True, by=principal.email)
     if not out:
         raise HTTPException(status_code=404, detail="No proposal waiting with that id")
+    await harness_memory.record_decision(overlay_id, accepted=True, by=principal.email)
     return {"ok": True, **out}
 
 
@@ -169,6 +174,7 @@ async def reject(overlay_id: str, principal: Principal = Depends(current_princip
     out = await skill_overlays.review(overlay_id, approve=False, by=principal.email)
     if not out:
         raise HTTPException(status_code=404, detail="No proposal waiting with that id")
+    await harness_memory.record_decision(overlay_id, accepted=False, by=principal.email)
     return {"ok": True, **out}
 
 
@@ -228,6 +234,7 @@ async def live_overlay(overlay_id: str, principal: Principal = Depends(current_p
     out = await skill_overlays.go_live(overlay_id, by=principal.email)
     if not out:
         raise HTTPException(status_code=404, detail="No change under test with that id")
+    await harness_memory.record_decision(overlay_id, accepted=True, by=principal.email)
     return {"ok": True, **out}
 
 
@@ -237,6 +244,7 @@ async def drop_overlay(overlay_id: str, principal: Principal = Depends(current_p
     out = await skill_overlays.drop(overlay_id, by=principal.email)
     if not out:
         raise HTTPException(status_code=404, detail="No proposal or change under test with that id")
+    await harness_memory.record_decision(overlay_id, accepted=False, by=principal.email)
     return {"ok": True, **out}
 
 
@@ -245,3 +253,89 @@ async def export_live(principal: Principal = Depends(current_principal)) -> dict
     """The live instruction documents with their repo paths: what is committed once testing is complete."""
     _admin(principal)
     return {"ok": True, "files": await skill_overlays.export_active()}
+
+
+# ── the improvement memory (9 Dec 2026) ──────────────────────────────────────────────────────────
+# What each instruction change was for, what it was expected to fix, and what its tests showed
+# (services/harness_memory.py). Both labs write to it and read it before drafting; the person
+# deciding on a change reads the same record. Written here, in deepagents' own tables: Trace Lab
+# asks this API in the person's name, as it does for the changes themselves.
+
+class AttemptIn(BaseModel):
+    """A change, written down before it is tested."""
+
+    problem: str | None = Field(None, max_length=12)            # an entry already listed, by code: "P3"
+    problem_name: str | None = Field(None, max_length=400)      # else the cause, in one sentence
+    mode: str | None = Field(None, max_length=64)
+    mode_name: str | None = Field(None, max_length=120)
+    spec_rule: str | None = Field(None, max_length=24)
+    overlay_id: str | None = Field(None, max_length=64)
+    source: str = Field("manual", pattern="^(trace_lab|skill_lab|manual)$")
+    skill: str | None = Field(None, max_length=64)
+    doc: str | None = Field(None, max_length=82)
+    what: str | None = Field(None, max_length=4000)
+    rationale: str | None = Field(None, max_length=4000)
+    predicted: list[str] = Field(default_factory=list, max_length=200)
+    expects: str | None = Field(None, max_length=4000)
+    setting: dict[str, Any] | None = None
+
+
+class ObservationIn(BaseModel):
+    """One test of a change: each question's verdict and the setting it was measured in."""
+
+    overlay_id: str | None = Field(None, max_length=64)
+    attempt_id: str | None = Field(None, max_length=64)
+    run: str | None = Field(None, max_length=60)
+    results: dict[str, str] = Field(default_factory=dict)
+    lost: dict[str, list[str]] | None = None
+    metrics: dict[str, Any] | None = None
+    setting: dict[str, Any] | None = None
+
+
+class MergeIn(BaseModel):
+    into: str = Field(..., min_length=2, max_length=12)
+
+
+@router.get("/memory")
+async def memory(overlay_id: str | None = None,
+                 principal: Principal = Depends(current_principal)) -> dict[str, Any]:
+    """The whole record, and the same record as the text a proposer is given. With `overlay_id`, also the problem
+    that change belongs to and what was tried for it before: what the person deciding on it should see."""
+    _admin(principal)
+    mem = await harness_memory.load()
+    now = harness_memory.current_setting()
+    out: dict[str, Any] = {"ok": True, **mem, "setting": now, "guidance": harness_memory.GUIDANCE,
+                           "text": harness_memory.render(mem, now=now)}
+    if overlay_id:
+        out["change"] = harness_memory.for_overlay(mem, overlay_id)
+    return out
+
+
+@router.post("/memory/attempts")
+async def memory_attempt(body: AttemptIn, principal: Principal = Depends(current_principal)) -> dict[str, Any]:
+    _admin(principal)
+    if not (body.problem or (body.problem_name or "").strip()):
+        raise HTTPException(status_code=400, detail="Name the problem this change is for, or cite one by its code.")
+    out = await harness_memory.record_attempt(**body.model_dump(), by=principal.email)
+    if not out:
+        raise HTTPException(status_code=503, detail="The improvement memory is not available.")
+    return {"ok": True, **out}
+
+
+@router.post("/memory/observations")
+async def memory_observation(body: ObservationIn,
+                             principal: Principal = Depends(current_principal)) -> dict[str, Any]:
+    _admin(principal)
+    out = await harness_memory.record_observation(**body.model_dump(), by=principal.email)
+    if not out:
+        raise HTTPException(status_code=404, detail="No recorded change to file that test under, or nothing to record.")
+    return {"ok": True, **out}
+
+
+@router.post("/memory/problems/{code}/merge")
+async def memory_merge(code: str, body: MergeIn, principal: Principal = Depends(current_principal)) -> dict[str, Any]:
+    _admin(principal)
+    out = await harness_memory.merge(code, body.into)
+    if not out:
+        raise HTTPException(status_code=404, detail="Both must be open problems, named by code (P3).")
+    return {"ok": True, **out}

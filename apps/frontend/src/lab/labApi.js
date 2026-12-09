@@ -116,6 +116,11 @@ export const labApi = {
   // One click: a confirmed failure mode's rule goes into SPEC.md as a new approved version, under test (6 Nov 2026).
   addRule: (lineage) => call('POST', '/lab/modes/' + enc(lineage) + '/rule', { timeoutMs: 60000 }),
   changes: () => call('GET', '/lab/changes'),
+  // The round loop (9 Dec 2026): draft, test, keep only what is better, write it down, and go again. Start asks nothing
+  // and says what the loop may cost; each step is one draft, one re-asked question or one selection, so no request
+  // outlives the gateway. The state travels with the page.
+  improveStart: (lineage, body) => call('POST', '/lab/modes/' + enc(lineage) + '/improve', { body, timeoutMs: 60000 }),
+  improveStep: (state) => call('POST', '/lab/improve/step', { body: { state }, timeoutMs: 600000 }),
   approveChange: (id) => call('POST', '/lab/changes/' + enc(id) + '/approve'),
   rejectChange: (id) => call('POST', '/lab/changes/' + enc(id) + '/reject'),
   liveChange: (id) => call('POST', '/lab/changes/' + enc(id) + '/live'),

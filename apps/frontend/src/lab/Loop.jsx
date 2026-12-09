@@ -335,6 +335,87 @@ export function ExpectedForm({ code, rule, busy, onSave, onCancel, initial }) {
   );
 }
 
+// The round loop (9 Dec 2026): the agent drafts a change, the regression run's questions are asked again with it, it is
+// kept only when more questions pass and none that passed now fails, the result is written to the improvement memory,
+// and the next round's draft reads that. One step a request. Nothing it drafts is read by the agents people talk to:
+// the best change is left as a proposal for a person.
+export async function improveLoop(api, state, onProgress) {
+  let s = state;
+  for (let guard = 0; guard < 400 && s && s.phase !== 'done'; guard += 1) {
+    if (onProgress) onProgress(s);
+    const out = await api.improveStep(s);
+    s = (out && out.state) || null;
+  }
+  if (onProgress && s) onProgress(s);
+  return s;
+}
+
+const IMPROVE_PHASE = { draft: 'the agent is drafting a change', ask: 'asking the questions again', select: 'comparing with the best so far' };
+const IMPROVE_OUTCOME = {
+  all_pass: 'Every question passes with the best change.',
+  rounds_used: 'The rounds are used up.',
+  needs_code_change: 'The values still missing were never in the data the answers read: that is a code change, not an instruction change.'
+};
+
+export function improveText(s) {
+  if (!s) return '';
+  if (s.phase === 'done') {
+    return (IMPROVE_OUTCOME[s.outcome] || 'The loop finished.') + ' '
+      + (s.best ? 'The best change waits under Instruction changes; nothing is live.' : 'No change was better than the text as it is, so nothing was proposed.');
+  }
+  const asked = Object.keys(s.asked || {}).length;
+  return 'Round ' + s.round + ' of ' + s.rounds + ': ' + (IMPROVE_PHASE[s.phase] || s.phase)
+    + (s.phase === 'ask' ? ' (' + asked + ' of ' + s.questions + ')' : '');
+}
+
+export function improveAsk(s) {
+  if (!s) return '';
+  return 'Up to ' + s.rounds + (s.rounds === 1 ? ' round' : ' rounds') + ' on ' + s.run + ': ' + s.questions
+    + (s.questions === 1 ? ' question' : ' questions') + ' asked again each round, about $' + Number(s.usd_estimate || 0).toFixed(2)
+    + ' of model use at most. Nothing it drafts goes live.';
+}
+
+// What one test of a change showed, in a line: the run, how many pass, the models it ran on, and what still fails.
+export function testLine(t) {
+  const res = (t && t.results) || {};
+  const bad = Object.keys(res).filter((k) => res[k] === 'still_failing' || res[k] === 'regressed');
+  return [t.run, (t.passed === null || t.passed === undefined) ? '' : t.passed + ' of ' + t.total + ' pass',
+    t.chat_model ? 'chat model ' + t.chat_model : '', bad.length ? 'still failing: ' + bad.join(', ') : ''].filter(Boolean).join(' · ');
+}
+
+// The improvement memory for one change (9 Dec 2026): the problem it is for, the questions it was expected to fix,
+// written before any test, what its tests showed, and what was tried for the same problem before. The person deciding
+// reads the same record the agent read when it drafted.
+export function MemoryNote({ m }) {
+  if (!m) return null;
+  const tests = m.tests || [];
+  const earlier = m.earlier || [];
+  const verdict = (x) => (x.accepted === true ? 'made live' : x.accepted === false ? 'not accepted' : 'waiting');
+  const cut = (s, n) => { const t = String(s || '').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+  return (
+    <div className="lab-loop-memory" aria-label="Improvement memory for this change">
+      <p className="lab-small"><strong>{'Problem ' + m.problem}</strong>{' · ' + m.name}</p>
+      {(m.predicted || []).length ? <p className="lab-small">{'Expected to fix, said before any test: ' + m.predicted.join(', ')}</p> : null}
+      {tests.length ? (
+        <ul className="lab-loop-tests" aria-label="Tests of this change">{tests.map((t, i) => <li key={i} className="lab-small">{testLine(t)}</li>)}</ul>
+      ) : <p className="lab-small">{'Not tested yet.'}</p>}
+      {earlier.length ? (
+        <details>
+          <summary className="lab-small">{earlier.length + (earlier.length === 1 ? ' earlier attempt' : ' earlier attempts') + ' at this problem'}</summary>
+          <ul className="lab-loop-tests">
+            {earlier.map((x, i) => (
+              <li key={i} className="lab-small">
+                <code className="lab-loop-path">{x.path}</code>{' · ' + verdict(x) + (x.what ? ' · ' + cut(x.what, 160) : '')}
+                {(x.tests || []).length ? <ul>{x.tests.map((t, j) => <li key={j}>{testLine(t)}</li>)}</ul> : ' · never tested'}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 // Test the fix (6 Nov 2026): a fresh regression run of the mode's questions (with their expected answers as they are now),
 // asked again with the change under test, then compared. One click for what were three.
 export async function testFix(api, mode, opts) {
@@ -355,7 +436,7 @@ export async function testFix(api, mode, opts) {
 }
 
 export function ModeRow({ mode, canTaxonomy, canCurate, wide, companies, busy, rerunning, onCorrection, onRegression, onRerun, onCompare, onDraftFix,
-  onAddRule, onTestFix, onSaveExpected, onOpenQuestion, openExpected }) {
+  onAddRule, onTestFix, onSaveExpected, onOpenQuestion, openExpected, improving, onImprove, onImproveGo, onImproveCancel }) {
   const [form, setForm] = React.useState(null);
   const [expOpen, setExpOpen] = React.useState(null);
   const chips = stepChips(mode);
@@ -416,12 +497,37 @@ export function ModeRow({ mode, canTaxonomy, canCurate, wide, companies, busy, r
           <button type="button" className="lab-link" onClick={() => onDraftFix(mode)} disabled={busy || !rule}
             title={rule ? 'The agent drafts a change to an instruction document. It waits below for a person.' : 'Add this failure mode to the approved specification first'}>{'Agent: draft fix'}</button>
         ) : null}
+        {canTaxonomy && canCurate && !form && onImprove ? (
+          <button type="button" className="lab-link" onClick={() => onImprove(mode)}
+            disabled={busy || !!rerunning || !!improving || !rule || !(mode.regression_runs || []).length}
+            title={!rule ? 'Add this failure mode to the approved specification first'
+              : !(mode.regression_runs || []).length ? 'Make the regression run first: the loop tests each change on its questions'
+                : 'Draft, test, keep only what is better, and draft again from what the test showed. The best change waits below for a person.'}>{'Agent: improve in rounds'}</button>
+        ) : null}
         {canTaxonomy && !form ? <button type="button" className="lab-link" onClick={() => setForm('correction')} disabled={busy}>{'Record correction'}</button> : null}
         {canCurate && !form ? (
           <button type="button" className="lab-link" onClick={() => setForm('regression')} disabled={busy || !rule}
             title={rule ? undefined : 'Add this failure mode to the approved specification first'}>{'Make regression run'}</button>
         ) : null}
       </div>
+      {improving && improving.mode === mode.lineage_id ? (
+        <div className="lab-loop-improve">
+          {improving.pending ? (
+            <div className="lab-row">
+              <span className="lab-small">{improveAsk(improving.pending)}</span>
+              <button type="button" className="lab-btn lab-btn-sm" onClick={() => onImproveGo(mode)} disabled={busy}>{'Start'}</button>
+              <button type="button" className="lab-btn lab-btn-quiet lab-btn-sm" onClick={onImproveCancel} disabled={busy}>{'Cancel'}</button>
+            </div>
+          ) : <p className="lab-small" role="status">{improveText(improving.state)}</p>}
+          {((improving.state && improving.state.log) || []).length ? (
+            <ol className="lab-loop-tests" aria-label={'What the loop did for ' + mode.name}>
+              {improving.state.log.map((l, i) => <li key={i} className="lab-small">{'Round ' + l.round + ': ' + l.text}</li>)}
+            </ol>
+          ) : null}
+          {improving.state && improving.state.phase === 'done' ? (
+            <button type="button" className="lab-link" onClick={onImproveCancel}>{'Close'}</button>) : null}
+        </div>
+      ) : null}
       {form === 'correction' ? <CorrectionForm mode={mode} rule={rule} busy={busy} onCancel={() => setForm(null)}
         onSave={async (b) => { if (await onCorrection(b)) setForm(null); }} /> : null}
       {form === 'regression' ? <RegressionForm mode={mode} wide={wide} companies={companies} busy={busy} onCancel={() => setForm(null)}
@@ -488,6 +594,7 @@ export function ChangesPanel({ changes, busy, error, onApprove, onReject, onLive
                 {c.section ? <pre className="lab-loop-section">{c.section}</pre> : null}
                 {c.why ? <p className="lab-small">{'Why: ' + c.why}</p> : null}
                 {(c.questions || []).length ? <p className="lab-small">{'From ' + c.questions.join(', ')}</p> : null}
+                <MemoryNote m={c.memory} />
                 <p className="lab-small">{['Drafted by the agent', c.by ? 'for ' + c.by : '', c.at ? when(c.at) : ''].filter(Boolean).join(' · ')}</p>
                 <div className="lab-row">
                   <button type="button" className="lab-btn lab-btn-sm" disabled={busy} onClick={() => onApprove(c.id)}>{'Approve for testing'}</button>
@@ -506,6 +613,7 @@ export function ChangesPanel({ changes, busy, error, onApprove, onReject, onLive
               <li key={c.id} className="lab-loop-item">
                 <ChangeHead c={c} />
                 <p className="lab-small">{byLine('Approved', c.decided_by, c.decided_at) + ' · only the reruns in this lab read it'}</p>
+                <MemoryNote m={c.memory} />
                 <div className="lab-row">
                   <button type="button" className="lab-btn lab-btn-sm" disabled={busy} onClick={() => onLive(c.id)}>{'Make live'}</button>
                   <button type="button" className="lab-btn lab-btn-quiet lab-btn-sm" disabled={busy} onClick={() => onReject(c.id)}>{'Reject'}</button>
@@ -523,6 +631,7 @@ export function ChangesPanel({ changes, busy, error, onApprove, onReject, onLive
               <li key={c.id} className="lab-loop-item">
                 <ChangeHead c={c} />
                 <p className="lab-small">{byLine('Made live', c.decided_by, c.decided_at) + ' · every agent reads it'}</p>
+                <MemoryNote m={c.memory} />
               </li>
             ))}
           </ul>
@@ -617,7 +726,7 @@ export function companiesOf(runs) {
 }
 
 // The page itself, from what the service returned. Loop (below) reads the service and hands the actions back.
-export function LoopView({ me, run, loop, proposals, spec, draft, compare, changes, notice, busy, errors, rerunning, companies, on, next, openExpected }) {
+export function LoopView({ me, run, loop, proposals, spec, draft, compare, changes, notice, busy, errors, rerunning, companies, on, next, openExpected, improving }) {
   const wide = !!(me && me.all_companies);
   const curate = !!(me && (me.all_companies || me.manages));
   const errs = errors || {};
@@ -646,7 +755,8 @@ export function LoopView({ me, run, loop, proposals, spec, draft, compare, chang
             {modes.map((m) => <ModeRow key={m.lineage_id} mode={m} canTaxonomy={wide} canCurate={curate} wide={wide} companies={companies}
               busy={busy} rerunning={rerunning} onCorrection={on.correction} onRegression={on.regression} onRerun={on.rerun} onCompare={on.compare}
               onDraftFix={changes ? on.draftFix : null} onAddRule={on.addRule} onTestFix={on.testFix} onSaveExpected={on.saveExpected}
-              onOpenQuestion={on.openQuestion} openExpected={openExpected} />)}
+              onOpenQuestion={on.openQuestion} openExpected={openExpected} improving={improving}
+              onImprove={changes ? on.improve : null} onImproveGo={on.improveGo} onImproveCancel={on.improveCancel} />)}
           </ul>
         )}
       </Section>
@@ -681,6 +791,7 @@ export default function Loop({ me, runs, run, onOpenQuestion }) {
   const [errors, setErrors] = React.useState({});
   const [rerunning, setRerunning] = React.useState(null);
   const [changes, setChanges] = React.useState(null);
+  const [improving, setImproving] = React.useState(null);
   const [notice, setNotice] = React.useState('');
   // The "Next step" pop-up, the failure mode the steps are about, and the question whose expected answer form is open.
   const [next, setNext] = React.useState(null);
@@ -796,6 +907,37 @@ export default function Loop({ me, runs, run, onOpenQuestion }) {
       setFocus(mode.lineage_id);
       show('fix_drafted', out);
     }),
+    // The round loop: the first click says what it will run on and what it may cost and asks nothing; Start runs it.
+    improve: async (mode) => {
+      err('agent', '');
+      setFocus(mode.lineage_id);
+      try {
+        const out = await labApi.improveStart(mode.lineage_id, { rounds: 3 });
+        setImproving({ mode: mode.lineage_id, pending: out.state, state: null });
+      } catch (e) {
+        err('agent', 'Could not start the loop for ' + mode.name + ': ' + errText(e));
+      }
+    },
+    improveCancel: () => setImproving(null),
+    improveGo: async (mode) => {
+      const first = improving && improving.pending;
+      if (!first) return;
+      err('agent', '');
+      setBusy(true);
+      setImproving({ mode: mode.lineage_id, pending: null, state: first });
+      try {
+        const done = await improveLoop(labApi, first, (s) => setImproving({ mode: mode.lineage_id, pending: null, state: s }));
+        setImproving({ mode: mode.lineage_id, pending: null, state: done });
+        setNotice(mode.name + ': ' + improveText(done));
+        try { setCompare(await labApi.compare(first.run)); } catch (e) { /* the result is in the log above */ }
+        await load();
+      } catch (e) {
+        err('agent', 'The loop for ' + mode.name + ' stopped: ' + errText(e) + ' What it had tested is on record; start it again to go on.');
+        await load();
+      } finally {
+        setBusy(false);
+      }
+    },
     approveChange: (id) => act('changes', async () => {
       const out = await labApi.approveChange(id);
       setNotice((out && out.path ? out.path + ' is' : 'The change is') + ' under test. Test the fix next.');
@@ -842,7 +984,7 @@ export default function Loop({ me, runs, run, onOpenQuestion }) {
   };
   return (
     <LoopView me={me} run={run} loop={loop} proposals={proposals} spec={spec} draft={draft} compare={compare} changes={changes} notice={notice}
-      busy={busy} errors={errors} next={next} openExpected={openExpected}
+      busy={busy} errors={errors} next={next} openExpected={openExpected} improving={improving}
       rerunning={rerunning} companies={companiesOf(runs)} on={on} />
   );
 }

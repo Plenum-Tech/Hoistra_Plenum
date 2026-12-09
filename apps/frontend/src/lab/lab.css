@@ -304,6 +304,8 @@
 .lab-loop-expected { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.45; }
 .lab-loop-sub { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--color-neutral-400); }
 .lab-loop-path { font-size: 13px; overflow-wrap: anywhere; }
+.lab-loop-memory, .lab-loop-improve { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-left: 3px solid var(--color-divider); }
+.lab-loop-tests { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 .lab-loop-section { margin: 0; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; border-left: 3px solid var(--color-divider); background: transparent; }
 .lab-loop-notice { margin: 0; }
 .lab-loop-ok { color: var(--st-ok); border-color: var(--st-ok); background: var(--st-ok-bg); }

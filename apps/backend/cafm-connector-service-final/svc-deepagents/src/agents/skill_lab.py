@@ -42,7 +42,7 @@ from sqlalchemy import text
 
 from .. import database
 from ..config import settings
-from ..services import skill_overlays
+from ..services import harness_memory, skill_overlays
 from . import context_budget, llm_cost, replay_guard
 
 log = structlog.get_logger(__name__)
@@ -378,18 +378,22 @@ why, and results cut automatically because the agent did not compact in time.
 Rewrite the document so the agent loses fewer facts and keeps its context smaller. Keep what works.
 Change only what the evidence points at. Write general rules - no company, building, vendor or figure
 from the evidence. Keep it under 450 words, plain and direct. Return the full new text in "document"
-(no front matter) and one or two sentences in "rationale".
+(no front matter) and one or two sentences in "rationale". In "problem" give the code of the problem in the
+improvement memory this rewrite addresses (P3), or, when none listed explains the evidence, one sentence
+naming the cause in the instructions. In "expects" say in one sentence what the rewrite should change in
+the measurements.
 
 CURRENT TEXT
 {current}
 
 EVIDENCE
-{evidence}"""
+{evidence}{memory}"""
 
 _PROPOSE_SCHEMA = {
     "type": "object",
-    "properties": {"document": {"type": "string"}, "rationale": {"type": "string"}},
-    "required": ["document", "rationale"], "additionalProperties": False,
+    "properties": {"document": {"type": "string"}, "rationale": {"type": "string"},
+                   "problem": {"type": "string"}, "expects": {"type": "string"}},
+    "required": ["document", "rationale", "problem", "expects"], "additionalProperties": False,
 }
 
 
@@ -419,11 +423,49 @@ def evidence_text(rows: list[dict[str, Any]], variant: str = "current", limit: i
     return "\n".join(lines) or "- no losses or failures recorded on this sample"
 
 
-async def propose(current: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
+async def propose(current: str, rows: list[dict[str, Any]], memory: str = "") -> dict[str, Any]:
+    """`memory` is the improvement memory as text (services/harness_memory.py): what earlier rewrites were for and
+    what their measurements showed, so this one does not repeat a direction that was measured and lost."""
+    block = f"\n\n{memory}\n\n{harness_memory.GUIDANCE}" if memory else ""
     return await _ask_json(
         "You write precise operating instructions for AI agents.",
-        PROPOSE_PROMPT.format(current=current, evidence=evidence_text(rows)),
+        PROPOSE_PROMPT.format(current=current, evidence=evidence_text(rows), memory=block),
         _PROPOSE_SCHEMA, role="skill_lab_proposer", env_model="SKILL_LAB_PROPOSER_MODEL", max_tokens=3000)
+
+
+def measured(current: dict[str, Any], proposed: dict[str, Any], verdict: str) -> dict[str, Any]:
+    """What a held-out measurement says of a rewrite, as the improvement memory keeps it. Pure."""
+    keep = ("questions", "score", "input_tokens", "peak_prompt_tokens", "usd", "errors")
+    return {"verdict": verdict, "current": {k: current.get(k) for k in keep},
+            "proposed": {k: proposed.get(k) for k in keep}}
+
+
+async def _remember(*, skill: str, doc: str, proposal: dict[str, Any], run_id: str, overlay_id: str | None,
+                    passed_rule: bool, metrics: dict[str, Any], by: str | None) -> None:
+    """File a measured rewrite in the improvement memory whether or not it won: a rewrite that measured worse is what
+    the next proposer most needs to see. Never fails a run."""
+    try:
+        cited = str(proposal.get("problem") or "").strip()
+        is_code = harness_memory.seq_of(cited) is not None
+        made = await harness_memory.record_attempt(
+            problem=cited if is_code else None,
+            # A code that names no entry falls back to this document's standing problem, never to an entry called "P9".
+            problem_name=(cited if cited and not is_code else f"{skill}/{doc} loses facts or lets the context grow"),
+            overlay_id=overlay_id, source="skill_lab", skill=skill, doc=doc,
+            what=f"Rewrote {skill}/{doc}.md", rationale=str(proposal.get("rationale") or ""),
+            expects=str(proposal.get("expects") or ""), by=by or "skill-lab")
+        if not made:
+            return
+        await harness_memory.record_observation(attempt_id=made["attempt_id"], run=f"skill-lab {run_id[:8]}",
+                                                metrics=metrics, by="skill-lab")
+        if not passed_rule and not overlay_id:
+            # Not proposed at all: the measurement turned it down, and no person will be asked.
+            async with database.AsyncSessionLocal() as s:
+                await s.execute(text(f"UPDATE {harness_memory.ATTEMPTS} SET accepted = false, decided_by = 'skill-lab rule', "
+                                     "decided_at = now() WHERE id = CAST(:a AS uuid)"), {"a": made["attempt_id"]})
+                await s.commit()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("skill_lab.memory_failed", run_id=run_id, error=str(exc)[:200])
 
 
 # ── runs ─────────────────────────────────────────────────────────────────────────────────
@@ -478,7 +520,12 @@ async def _run(orchestrator, run_id: str, kind: str, sample: int, org: str, skil
                                error=f"need questions in both splits (train {len(train)}, held-out {len(held)})")
                 return
             train_rows = await _measure(orchestrator, train, run_id=run_id, variants={"current": None}, ctx=ctx)
-            proposal = await propose(current, train_rows)
+            try:
+                memory = harness_memory.render(await harness_memory.load())
+            except Exception as exc:  # noqa: BLE001 - a proposal without the memory, not a failed run
+                log.warning("skill_lab.memory_unreadable", run_id=run_id, error=str(exc)[:200])
+                memory = ""
+            proposal = await propose(current, train_rows, memory)
             new_text = str(proposal.get("document") or "").strip()
             if not new_text or new_text == current.strip():
                 await _set_run(run_id, status="done", finished=True,
@@ -496,6 +543,8 @@ async def _run(orchestrator, run_id: str, kind: str, sample: int, org: str, skil
                                                    evidence={"verdict": why, "held_out": summary["held_out"],
                                                              "rationale": proposal.get("rationale")},
                                                    run_id=run_id, by="skill-lab")
+            await _remember(skill=skill, doc=doc, proposal=proposal, run_id=run_id, overlay_id=pid, passed_rule=ok,
+                            metrics=measured(cur, prop, why), by=getattr(ctx.get("principal"), "email", None))
             await _set_run(run_id, status="done", finished=True, summary=summary, **({"proposal_id": pid} if pid else {}))
         except Exception as exc:  # noqa: BLE001
             log.warning("skill_lab.run_failed", run_id=run_id, error=str(exc)[:300])

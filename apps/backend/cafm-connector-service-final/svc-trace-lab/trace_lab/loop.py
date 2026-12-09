@@ -793,7 +793,8 @@ class NotSafe(RuntimeError):
 
 
 async def rerun(m: labelling.Member, code: str, *, start: int = 0, count: int = RERUN_MAX,
-                authorization: str | None = None) -> dict[str, Any]:
+                authorization: str | None = None,
+                extra: dict[tuple[str, str], str] | None = None) -> dict[str, Any]:
     """Ask a regression run's questions again, a few per request (each is a real chat turn and costs money). Each new
     answer is kept in Trace Lab's evidence and linked to its question beside the answer it is compared with."""
     from . import capture, orchestrator_host, scenario_store
@@ -825,6 +826,10 @@ async def rerun(m: labelling.Member, code: str, *, start: int = 0, count: int = 
     from . import agent as _agent
 
     candidate = await _agent.under_test()
+    if extra:
+        # A round loop's candidate (improve.py, 9 Dec 2026): text nobody has approved for testing, read by this
+        # rerun only, over whatever is under test for the same document. It never reaches the store's testing state.
+        candidate = {**(candidate or {}), **extra}
     results = []
     for q in batch:
         sid = f"regression-{uuid.uuid4().hex[:12]}"
@@ -856,8 +861,16 @@ async def rerun(m: labelling.Member, code: str, *, start: int = 0, count: int = 
         finally:
             orchestrator_host.release_session(sid)
     nxt = start + len(batch)
+    filed: list[str] = []
+    if nxt >= len(qs) and not extra:
+        # The last question has been asked: the run's result is filed in the improvement memory under the change it
+        # tested, with the models it ran on (9 Dec 2026). Before this a result existed only while Compare was open.
+        try:
+            filed = await _agent.record_test(m, await compare(m, code), authorization=authorization)
+        except Exception as exc:  # noqa: BLE001 - the answers are saved; only the memory entry is missing
+            log.warning("loop.test_not_filed", run=code, error=str(exc)[:200])
     return {"asked": len(batch), "next_start": nxt if nxt < len(qs) else None, "total": len(qs), "results": results,
-            "under_test": sorted(f"skills/{k[0]}/{k[1]}.md" for k in (candidate or {}))}
+            "under_test": sorted(f"skills/{k[0]}/{k[1]}.md" for k in (candidate or {})), "filed_under": filed}
 
 
 def _items(expected: dict[str, Any] | None) -> list[dict[str, Any]]:
