@@ -102,6 +102,15 @@ const readBranch = (b, node) => {
   return { n: 0, counted: false };
 };
 
+// The fields a building's record still lacks, as the server names them (completeness_missing),
+// put in words. A key with no word of its own is read with its underscores as spaces.
+const MISSING_WORDS = { gfa_sqm: "floor area", energy_profile: "energy profile", eui: "EUI", floors: "floor count",
+  primary_use: "use", use_mix: "use split", country_code: "country", region: "region", city: "city", year_built: "year built" };
+export function missingText(keys) {
+  const words = (keys || []).map((k) => MISSING_WORDS[k] || String(k).replace(/_/g, " "));
+  return words.length ? "Not yet on the record: " + words.join(", ") + "." : "";
+}
+
 export const buildingsGraphMethods = {
 
   // Opening a building fetches its children. The counts on the row draw the tree
@@ -110,7 +119,7 @@ export const buildingsGraphMethods = {
   bgToggle(id) {
     const opening = this.state.bgOpen !== id;
     this.setState((p) => ({ bgOpen: p.bgOpen === id ? null : id }));
-    if (opening) this.bgLoad(id);
+    if (opening) { this.bgLoad(id); this.bpLoad(id); }
   },
 
   async bgLoad(id) {
@@ -324,10 +333,7 @@ export const buildingsGraphMethods = {
           });
         }
         if (b.missing && b.missing.length) {
-          notes.push({
-            tone: "var(--color-neutral-500)",
-            text: "Not yet on the record: " + b.missing.join(", ") + "."
-          });
+          notes.push({ tone: "var(--color-neutral-500)", text: missingText(b.missing) });
         }
         return {
           branches: branches,

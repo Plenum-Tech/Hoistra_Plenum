@@ -403,7 +403,7 @@ export const coreMethods = {
     if (s.view === "vp") return "Vendors";
     if (s.view === "module" && MODULES[s.module]) return MODULES[s.module].name;
     if (s.view === "report") { const c = flattenCards(s.reports).find((x) => x.id === s.reportKey); return c ? c.name : "Reports"; }
-    if (s.view === "buildings") return "Buildings";
+    if (s.view === "buildings" || s.view === "bld") return "Buildings";
     if (s.view === "hg") return "Compliance Graph";
     if (s.view === "vh") return "Hoist vendors";
     if (s.view === "insp") return "Inspection reports";

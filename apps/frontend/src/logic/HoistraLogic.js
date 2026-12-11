@@ -46,6 +46,8 @@ import { OX_DEFAULTS, orgExportMethods } from './orgExport.js';
 import { DR_DEFAULTS, dataResetMethods } from './dataReset.js';
 import { VDL_DEFAULTS, vendorDeleteMethods } from './vendorDelete.js';
 import { buildingsGraphMethods } from './buildingsGraph.js';
+import { buildingPropertyMethods } from './buildingProperty.js';
+import { buildingPageMethods } from './buildingPage.js';
 import { AUTH_DEFAULTS, authMethods, canAdmin } from './auth.js';
 import { usersMethods } from './users.js';
 import { auditMethods } from './auditTrail.js';
@@ -393,7 +395,7 @@ export class HoistraLogic extends Controller {
       && !instanceShowsModule(instanceReports(st), "Compliance");
     // Opening Buildings or Home re-reads a buildings register older than a minute
     // (buildingsLive.js bldIfStale), so what was hoisted or ingested elsewhere shows up.
-    if (prev.view !== this.state.view && (this.state.view === "buildings" || this.state.view === "home")
+    if (prev.view !== this.state.view && (this.state.view === "buildings" || this.state.view === "bld" || this.state.view === "home")
       && typeof this.bldIfStale === "function") this.bldIfStale();
     // The backend answers from the active space's modules only, and can only do that if it is
     // told which space this is. Set here rather than at each switch so a restored session, a
@@ -423,7 +425,7 @@ export class HoistraLogic extends Controller {
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
+Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, buildingPageMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

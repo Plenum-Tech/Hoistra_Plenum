@@ -57,7 +57,8 @@ def as_(p):
 
 @pytest.mark.parametrize("path", [
     "/api/energy/buildings", f"/api/energy/buildings/{MINE}/graph",
-    f"/api/energy/buildings/{MINE}/meter-summary", "/api/compliance/certificates",
+    f"/api/energy/buildings/{MINE}/meter-summary", f"/api/energy/buildings/{MINE}/property",
+    "/api/compliance/certificates",
     "/api/contract-performance/contracts", "/api/contract-performance/invoices",
     "/api/approvals", "/api/energy/meters",
 ])
@@ -71,6 +72,7 @@ def test_every_domain_route_needs_a_token(client, path):
     f"/api/energy/buildings/{THEIRS}/graph",
     f"/api/energy/buildings/{THEIRS}/meter-summary",
     f"/api/energy/buildings/{THEIRS}/cost-drivers",
+    f"/api/energy/buildings/{THEIRS}/property",
     f"/api/contract-performance/invoices?building_id={THEIRS}",
 ])
 def test_a_user_cannot_read_a_building_they_are_not_allocated(client, path):

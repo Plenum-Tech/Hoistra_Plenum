@@ -18,6 +18,7 @@ import Integrations from './screens/Integrations.jsx';
 import ConnectModal from './components/shell/ConnectModal.jsx';
 import PasswordModal from './components/shell/PasswordModal.jsx';
 import Buildings from './screens/Buildings.jsx';
+import BuildingPage from './screens/BuildingPage.jsx';
 import Users from './screens/Users.jsx';
 import Crons from './screens/Crons.jsx';
 import Memories from './screens/Memories.jsx';
@@ -89,6 +90,7 @@ export default function App() {
       {vals.intModalOn ? <ConnectModal vals={vals} /> : null}
       {vals.pwOpen ? <PasswordModal vals={vals} /> : null}
       {vals.isBuildings ? <Buildings vals={vals} /> : null}
+      {vals.isBuilding ? <BuildingPage vals={vals} /> : null}
       {vals.isUsers ? <Users vals={vals} /> : null}
       {vals.isCrons ? <Crons vals={vals} /> : null}
       {vals.isMemories ? <Memories vals={vals} /> : null}

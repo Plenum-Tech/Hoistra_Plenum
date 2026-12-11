@@ -71,7 +71,8 @@ _own((B,), _E,
      "POST /buildings", "PATCH /buildings/{building_id}", "DELETE /buildings/{building_id}",
      "POST /buildings/backfill-from-sites", "GET /buildings/next-code",
      "POST /buildings/link-locations", "POST /sites/uuid-migration", "GET /graph/shape",
-     "GET /graph/tables", "GET /buildings/{building_id}/graph", "GET /buildings/{site_id}",
+     "GET /graph/tables", "GET /buildings/{building_id}/graph",
+     "GET /buildings/{building_id}/property", "GET /buildings/{site_id}",
      "DELETE /documents/{document_id}")
 # A building's energy profile is the building's fact and the energy register's input.
 _own((B, E), _E, "POST /buildings/profile")

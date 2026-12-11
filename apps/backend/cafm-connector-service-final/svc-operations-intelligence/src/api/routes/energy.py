@@ -16,6 +16,7 @@ from ...db import get_session
 from ...engines.energy import anomalies as anom_svc
 from ...engines.energy import anomaly_rollup as rollup_svc
 from ...engines.energy import buildings as bld_svc
+from ...engines.energy import building_property as bld_property
 from ...engines.energy import hoist_score as hoist_svc
 from ...engines.energy import building_backfill as bld_backfill
 from ...engines.energy import sites_uuid_migration as sites_uuid
@@ -868,6 +869,31 @@ async def building_graph(
     # Certificates, contracts, work orders, meters and assets hang off the building here, and
     # each branch is its own page's register.
     return page_filter.building_tree(out, access.pages_of(s))
+
+
+@router.get("/buildings/{building_id}/property")
+async def building_property_records(
+    building_id: str,
+    organization_id: UUID | None = Query(None),
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """The building's property records for the Buildings page tabs (10 Dec 2026).
+
+    Leasing (units, leases, floorplans, arrears), finance (budget against actual, payables,
+    debt, insurance, tax, valuation, ownership), projects, staff and affordable-housing
+    compliance - one building, the asking company, reads only. Access is checked before any
+    query, exactly as the graph route does.
+    """
+    bid = await _building_or_404(session, s, building_id)
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"ok": False, "error": "Say which company: organization_id is required.",
+                    "reason": "organization_required"},
+        )
+    return await bld_property.building_property(session, str(bid), str(org))
 
 
 @router.get("/buildings/{building_id}/cost-drivers")

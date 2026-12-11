@@ -763,6 +763,7 @@ export const renderValsMethods = {
       hoistScoreNote: hmScore ? hm.score.note : homeUnread,
 
       isBuildings: s.signedIn && s.view === "buildings",
+      isBuilding: s.signedIn && s.view === "bld",
       useLegend: Object.keys(USE_TINT).map((k) => ({ label: k, color: USE_TINT[k].color, hatch: USE_TINT[k].hatch || "none" })),
 
       gCols: [],
@@ -2155,6 +2156,8 @@ export const renderValsMethods = {
       ...this.oxVals(),
       ...this.drVals(),
       ...this.bgVals(),
+      ...this.bpVals(),
+      ...this.bdVals(),
 
       navWidth: s.navOpen ? "248px" : "52px",
       // The navigator is always 248px and is shown down to its 52px rail by clipping, not by
@@ -3106,7 +3109,7 @@ export const renderValsMethods = {
         { label: "Maintenance", icon: "ph-wrench", key: "ops", count: spm.byKey.ops.count === null ? "" : spm.byKey.ops.badge.split(" ")[0] }
       ].map((n) => {
         const active = (s.view === "module" && s.module === n.key)
-          || (s.view === "buildings" && n.key === "buildings_user")
+          || ((s.view === "buildings" || s.view === "bld") && n.key === "buildings_user")
           || (s.view === "cc" && n.key === "compliance")
           || ((s.view === "vp" || s.view === "vh") && n.key === "vendors");
         return {

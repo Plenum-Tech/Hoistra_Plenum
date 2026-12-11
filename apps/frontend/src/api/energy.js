@@ -79,6 +79,8 @@ export const energyApi = {
   graphShape: () => apiFetch(B, '/api/energy/graph/shape', { timeoutMs: 20000 }),
   graphTables: () => apiFetch(B, '/api/energy/graph/tables', { timeoutMs: 20000 }),
   buildingGraph: (buildingId) => apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/graph', { timeoutMs: 20000 }),
+  // The building's property records for the Buildings page tabs (logic/buildingProperty.js).
+  buildingProperty: (buildingId) => apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/property', { query: withOrg(), timeoutMs: 20000 }),
   // Which plant is driving spend on this building, ranked by billed-vs-contracted gap.
   costDrivers: (buildingId, limit) =>
     apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/cost-drivers', { query: { limit: limit || 25 }, timeoutMs: 20000 }),

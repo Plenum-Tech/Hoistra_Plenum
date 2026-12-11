@@ -28,6 +28,7 @@ import { ownSessions } from './sessions.js';
 const PAGES = [
   ['home', ''],
   ['buildings', 'buildings'],
+  ['bld', 'building'],
   ['cc', 'compliance'],
   ['vp', 'vendors'],
   ['vh', 'hoist-vendors'],
@@ -54,7 +55,7 @@ const SLUG_OF_MODULE = { assets: 'assets', ops: 'maintenance', energy: 'energy',
 const MODULE_OF_SLUG = Object.fromEntries(Object.entries(SLUG_OF_MODULE).map(([m, s]) => [s, m]));
 
 const TITLE_OF_VIEW = {
-  buildings: 'Buildings', cc: 'Compliance', vp: 'Vendors', vh: 'Hoist vendors', hg: 'Compliance Graph',
+  buildings: 'Buildings', bld: 'Buildings', cc: 'Compliance', vp: 'Vendors', vh: 'Hoist vendors', hg: 'Compliance Graph',
   insp: 'Inspection reports', sessions: 'Sessions', users: 'Users & access', integ: 'Integrations',
   audit: 'Audit trail', crons: 'Hoist Crons', traces: 'Traces', skilllab: 'Skill lab', memories: 'Memories',
   chat: 'Orchestrator', space: 'Spaces', report: 'Reports', answer: 'Query'
@@ -64,7 +65,7 @@ const TITLE_OF_MODULE = { assets: 'Assets', ops: 'Maintenance', energy: 'Energy'
 // The keys of state that make a place. A change to any of them is a move. The question on an
 // answer page is not one: it stays out of the address, the history and the server's access log
 // (27 Nov 2026 review) - the page is named, the words asked are not.
-export const PLACE_KEYS = ['view', 'module', 'sessionId', 'spaceKey', 'reportKey'];
+export const PLACE_KEYS = ['view', 'module', 'sessionId', 'spaceKey', 'reportKey', 'buildingKey'];
 
 // The Admin-view pages: only an account that can administer stands on one, and in Admin view
 // (integrations.js navAdmin). Those with a list of their own open through their opener, which
@@ -74,7 +75,7 @@ const ADMIN_OPENER = { crons: 'cpOpen', memories: 'mpOpen', traces: 'tpOpen', sk
 
 // The page a view or a module is, as the instances name them (instances.js PAGE_REPORT): a page
 // the instance in view does not hold is not opened by a link, as its navigator does not list it.
-const PAGE_OF_VIEW = { cc: 'Compliance', hg: 'Compliance Graph', vp: 'Vendors', vh: 'Hoist vendors', insp: 'Inspection reports', buildings: 'Buildings' };
+const PAGE_OF_VIEW = { cc: 'Compliance', hg: 'Compliance Graph', vp: 'Vendors', vh: 'Hoist vendors', insp: 'Inspection reports', buildings: 'Buildings', bld: 'Buildings' };
 const PAGE_OF_MODULE = { compliance: 'Compliance', energy: 'Energy', assets: 'Assets', ops: 'Maintenance', vendors: 'Vendors' };
 
 // Whether this account, as things stand, may be taken to the place an address names.
@@ -101,6 +102,11 @@ export function placeFor(state) {
     if (s.view === 'chat' && s.sessionId) q.set('session', String(s.sessionId));
     if (s.view === 'space' && s.spaceKey) q.set('space', String(s.spaceKey));
     if (s.view === 'report' && s.reportKey) q.set('report', String(s.reportKey));
+    // A building's own page (10 Dec 2026): named by its code, which is what the screen shows.
+    if (s.view === 'bld') {
+      if (!s.buildingKey) return '?page=buildings';
+      q.set('id', String(s.buildingKey));
+    }
   }
   const out = q.toString();
   return out ? '?' + out : '';
@@ -118,12 +124,17 @@ export function stateFor(search) {
   if (view === 'chat' && q.get('session')) out.sessionId = q.get('session');
   if (view === 'space' && q.get('space')) out.spaceKey = q.get('space');
   if (view === 'report' && q.get('report')) out.reportKey = q.get('report');
+  if (view === 'bld') {
+    if (!q.get('id')) return { view: 'buildings' };
+    out.buildingKey = q.get('id');
+  }
   return out;
 }
 
 export function titleFor(state) {
   const s = state || {};
   const label = s.view === 'module' ? TITLE_OF_MODULE[s.module] : TITLE_OF_VIEW[s.view];
+  if (s.view === 'bld' && s.buildingKey) return s.buildingKey + ' · ' + label + ' · Hoistra';
   return label ? label + ' · Hoistra' : 'Hoistra';
 }
 

@@ -144,7 +144,7 @@ export function sessionVisible(account, rec) {
 }
 
 // ── the view a page lives on ──────────────────────────────────────────────────────────
-const VIEW_PAGE = { cc: 'compliance', hg: 'compliance', vp: 'vendors', vh: 'vendors', buildings: 'buildings', insp: 'ops' };
+const VIEW_PAGE = { cc: 'compliance', hg: 'compliance', vp: 'vendors', vh: 'vendors', buildings: 'buildings', bld: 'buildings', insp: 'ops' };
 const MODULE_PAGE = { compliance: 'compliance', energy: 'energy', assets: 'assets', ops: 'ops', vendors: 'vendors' };
 
 // The page that owns a view, or null for one that belongs to everyone (Home, chat, sessions,
@@ -225,7 +225,7 @@ const OPS_RULES = [
   // The question bar answers the Energy page's questions and the Assets page's.
   [/^\/api\/energy\/ask(\/|$)/, ['energy', 'assets']],
   [/^\/api\/energy\/(condition\/|assets\/)/, ['assets']],
-  [/^\/api\/energy\/(graph\/|buildings\/[^/]+\/graph$)/, ['buildings']],
+  [/^\/api\/energy\/(graph\/|buildings\/[^/]+\/(graph|property)$)/, ['buildings']],
   // Which plant drives a building's spend is the asset register's, wherever it is shown.
   [/^\/api\/energy\/buildings\/[^/]+\/cost-drivers$/, ['assets']]
 ];
