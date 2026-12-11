@@ -6,6 +6,10 @@ DROP TABLE IF EXISTS plenum_cafm.tenants CASCADE;
 -- The deployed energy_meters names a meter's end use in description (HVAC, Lighting, Whole building);
 -- db/01_schema.sql does not have the column.
 ALTER TABLE plenum_cafm.energy_meters ADD COLUMN IF NOT EXISTS description text;
+-- asset_warranties as the 4 Dec 2026 load left it on the deployed database (us-pm-data/06_warranties.sql).
+ALTER TABLE plenum_cafm.asset_warranties ADD COLUMN IF NOT EXISTS organization_id uuid,
+    ADD COLUMN IF NOT EXISTS building_id uuid, ADD COLUMN IF NOT EXISTS warranty_type varchar(40),
+    ADD COLUMN IF NOT EXISTS data_batch text;
 --
 -- PostgreSQL database dump
 --

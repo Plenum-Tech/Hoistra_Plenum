@@ -284,3 +284,23 @@ async def test_every_property_register_lands_linked(parity_db, monkeypatch, tmp_
         assert (await _fetch(sql))[0][0] == 1, name
     # Computed by the database, not sent: billed 5000 - received 3000.
     assert (await _fetch("SELECT balance::text FROM plenum_cafm.subsidy_receivables"))[0][0] == "2000.00"
+
+
+async def test_warranties_link_to_their_asset_and_are_not_added_twice(parity_db, monkeypatch, tmp_path):
+    # 11 Dec 2026: an Asset Warranties sheet uploaded twice doubled the Maintenance page's warranty
+    # schedule, and its asset_code became a column of asset_warranties.
+    sc = {"seed": SEED, "routing": {"Asset Warranties": "asset_warranties"}, "building": B101,
+          "tables": {"Asset Warranties": [
+              {"asset_code": "A-1", "warranty_type": "manufacturer", "provider": "RoofCo",
+               "start_date": "2020-01-01", "expiry_date": "2030-01-01"},
+              {"asset_code": "A-1", "warranty_type": "extended", "provider": "RoofCo",
+               "start_date": "2030-01-02", "expiry_date": "2032-01-01"},
+          ]}}
+    py, _go = await _parity(sc, monkeypatch, tmp_path, runs=2)
+    assert not py[0]["row_errors"], py[0]["row_errors"]
+    rows = await _fetch(f"SELECT w.warranty_type, a.asset_code, w.building_id::text FROM plenum_cafm.asset_warranties w "
+                        f"JOIN plenum_cafm.assets a ON a.id = w.asset_id ORDER BY 1")
+    assert rows == [("extended", "A-1", B101), ("manufacturer", "A-1", B101)]
+    cols = {r[0] for r in await _fetch("SELECT column_name FROM information_schema.columns WHERE table_schema = "
+                                       "'plenum_cafm' AND table_name = 'asset_warranties'")}
+    assert "asset_code" not in cols

@@ -183,6 +183,9 @@ _KNOWN_CORE_TABLES = frozenset({
     "building_kpi_snapshots", "energy_tariff_history", "energy_supply_contracts", "usage_expectations",
     "affordable_programs", "agency_inspections", "inspection_deficiencies", "tenant_recertifications",
     "subsidy_receivables",
+    # Warranties (11 Dec 2026): read by the Maintenance page's warranty schedule; a sheet's asset_code
+    # is what asset_id is resolved from, not a column of a warranty.
+    "asset_warranties",
 })
 
 
@@ -1897,6 +1900,8 @@ _NATURAL_KEYS: dict[str, tuple[tuple[str, ...], ...]] = {
     "property_valuations": (("building_id", "valuation_date"),),
     "building_profiles": (("building_id",),),
     "energy_supply_contracts": (("building_id", "utility"),),
+    # A warranty is its asset and its kind and term: uploaded twice, the schedule doubled (11 Dec 2026).
+    "asset_warranties": (("asset_id", "?warranty_type", "?expiry_date"),),
 }
 
 
@@ -2250,6 +2255,7 @@ _CORE_PARENTS: dict[str, tuple[str, ...]] = {
     "capex_project_assets": ("capex_projects", "assets"),
     "energy_tariff_history": ("energy_meters",),
     "usage_expectations": ("energy_meters", "assets"),
+    "asset_warranties": ("assets",),
 }
 
 
