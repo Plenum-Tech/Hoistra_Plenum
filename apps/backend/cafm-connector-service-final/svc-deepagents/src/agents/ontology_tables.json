@@ -1,4 +1,9 @@
 {
+ "acquisition_assessments": {
+  "answers": "What assessments were made of the land before purchase? | What was the remaining roof lifespan at the date of purchase? | What did the purchase reports recommend?",
+  "grain": "one report commissioned before a building was bought",
+  "purpose": "Reports from before the purchase, one row per report: property condition (roof, structure, building systems, facade), environmental and land assessments, survey, flood zone and seismic risk. List the rows to answer; the facts are in finding, remaining_useful_life_years (as at the assessment date, set on the roof report) and recommended_action. document_id is empty until the report file is uploaded. notes records the context of the finding."
+ },
  "activity_actions": {
   "answers": "What actions are pending resolution or overdue across our activities? | Who chose which option for a specific activity decision, and when was it resolved?",
   "grain": "one action or decision point logged within an activity workflow",
@@ -28,6 +33,21 @@
   "answers": "",
   "grain": "",
   "purpose": "Old activity-log schema: one step within a logged run."
+ },
+ "affordable_inspection_rules": {
+  "answers": "What are affordable housing inspection timelines?",
+  "grain": "one affordable housing program's inspection rule",
+  "purpose": "How often affordable housing programs inspect a property, by program."
+ },
+ "affordable_programs": {
+  "answers": "Which affordable housing program covers this building?",
+  "grain": "one affordable housing program on a building",
+  "purpose": "The affordable housing program a building is under and the agency that oversees it. Empty until an affordable building is loaded."
+ },
+ "agency_inspections": {
+  "answers": "When was the last agency inspection and what was the score? | When is the next inspection due?",
+  "grain": "one inspection of a building by a housing agency",
+  "purpose": "Inspections by a housing agency: date, score, result and when the next is due. Empty until an affordable building is loaded. inspection_category says which inspection it is (for example Annual property or Follow-up)."
  },
  "agent_activity_log": {
   "answers": "Why did an agent fail to answer a compliance question, and what was the error? | How long did it take the compliance agent to respond to a user query?",
@@ -154,6 +174,11 @@
   "grain": "one bill-of-materials group defined by an organization",
   "purpose": "This table defines logical groupings of parts and assemblies used to organize spare parts inventory and equipment maintenance kits."
  },
+ "budget_actuals": {
+  "answers": "What is budget against actual year to date and by quarter? | What are the largest unfavourable and favourable variances and why? | What are the largest and smallest expenditure areas? | What is the NOI? | Which maintenance lines are under or over budget? | How does budget performance compare across buildings?",
+  "grain": "one building, one month, one account line",
+  "purpose": "Budget against actual for each building, month and account line, with the variance, whether it is favourable, and a note explaining a large variance. actual_amount is empty for a month that is not closed. actual_source names the records the actual was added up from: work orders, vendor contracts, utility bills, the tenant ledger, timesheets, insurance policies, the tax bill, loans or capital projects. period_months says how many months a row covers from period_month: 1 (or empty) is a month, 3 is a quarter, 2 is a two-month period such as October-November; a year to date figure is the sum of the rows."
+ },
  "building_country_packs": {
   "answers": "Which compliance pack version is active at this site? | What country's regulations apply to a given site?",
   "grain": "one compliance pack activated for one site in one country.",
@@ -164,10 +189,20 @@
   "grain": "One building's energy performance benchmarks and operating assumptions.",
   "purpose": "This table stores industry-standard energy consumption benchmarks (TM46 electricity and gas) for each building, along with the gross internal area and operational assumptions used to calculate them."
  },
+ "building_profiles": {
+  "answers": "Which region is each building in? | Who owns this building and when was it bought? | What is the rentable area and unit count of each building?",
+  "grain": "one building",
+  "purpose": "Where each building is (city, state, region), who owns it, when it was bought and for how much, and its rentable area and number of units. Use it to compare buildings by region and for ownership and purchase questions."
+ },
  "building_sections": {
   "answers": "What are all the sub-metered zones in this building and their sizes? | What is the energy benchmark (reference EUI) for the server room or car park in this building?",
   "grain": "one metered zone within a building, with its own energy intensity benchmark",
   "purpose": "Zones within a building (plant room, tenant floor, common area), each with its floor area and reference EUI."
+ },
+ "building_violations": {
+  "answers": "How does closing building violations compare across buildings? | Which violations are open? | How long do violations take to close?",
+  "grain": "one violation issued against a building",
+  "purpose": "Violations issued by a city or state agency: when issued, category, how serious, open or closed, date closed, penalty, and the equipment concerned."
  },
  "buildings": {
   "answers": "What buildings do we own or manage, and what are their names and codes? | How many floors and what gross area does each building have?",
@@ -178,6 +213,16 @@
   "answers": "What vendor column names does our schema mapper recognize for the 'make' field? | How many canonical fields were in the registry as of a specific date?",
   "grain": "one version of the canonical field-mapping registry that normalizes vendor column names across ingested data sources",
   "purpose": "This table tracks the evolution of the schema mapper's canonical registry—a lookup that translates incoming vendor-specific column names (e.g., 'manufacturer', 'xmanufacturer', 'herst') into standardized facility management fields (e.g., 'make')."
+ },
+ "capex_project_assets": {
+  "answers": "Which equipment is being replaced by a capital project? | Which project covers this asset?",
+  "grain": "one asset covered by one capital project",
+  "purpose": "Which assets each capital project replaces or upgrades."
+ },
+ "capex_projects": {
+  "answers": "Which capital projects are on track and which are behind? | What is the reforecast for each project? | Which projects are over budget?",
+  "grain": "one capital project on a building",
+  "purpose": "Capital projects: budget, spend to date, forecast at completion, percent complete and planned against forecast completion. schedule_status says whether a project is on track, behind or at risk. forecast_variance is forecast at completion minus budget. expected_annual_noi_benefit is the yearly NOI improvement the project is expected to bring."
  },
  "charge_departments": {
   "answers": "What cost centers or charge codes does our organization use? | Which department should this maintenance work be billed to?",
@@ -279,6 +324,11 @@
   "grain": "",
   "purpose": "The legally responsible person or organisation for a building's compliance duties (for example the Responsible Person for fire safety). Empty."
  },
+ "employees": {
+  "answers": "What is the total staff number? | What is the employee turnover rate, overall and by category? | How many employees per unit? | Who left this year?",
+  "grain": "one employee",
+  "purpose": "Building staff on the owner's payroll (not vendor technicians): role, category, pay type, hire date and, if they left, termination date and reason. Headcount is the employees in post. Turnover is leavers in a period against average headcount."
+ },
  "energy_anomalies": {
   "answers": "What energy anomalies have been detected in my building this month? | Which meter is showing a baseline drift, and how much excess kWh is it consuming?",
   "grain": "one energy anomaly detected on one meter, asset, or building during one time window",
@@ -303,6 +353,16 @@
   "answers": "What energy recommendations have been generated for a specific building? | Which assets have the lowest condition scores and need repair or replacement?",
   "grain": "one energy efficiency or maintenance recommendation for a building or asset",
   "purpose": "This table stores energy-related recommendations generated for buildings and assets, including efficiency improvements, repair or replacement actions, and their associated costs and condition metrics."
+ },
+ "energy_supply_contracts": {
+  "answers": "Who supplies this building's electricity and gas, and on what terms?",
+  "grain": "one building and utility",
+  "purpose": "How each building buys electricity and gas: a signed retail supply contract with an agreed yearly escalation, or the regulated utility tariff. The same facts are carried on energy_tariff_history."
+ },
+ "energy_tariff_history": {
+  "answers": "By what percentage did the cost per unit of energy increase year on year? | Do the increases match the energy contracts that were signed? | What is the current price per kWh?",
+  "grain": "one price period of one main meter",
+  "purpose": "Price per kWh for each building's main electricity and gas meter over time, with the year-on-year change, the supplier, whether supply is under a signed contract or the regulated tariff (supply_arrangement), and the yearly escalation the contract agreed. The row with no end date is the current price. agreed_escalation_pct_per_year is empty on a regulated tariff."
  },
  "equipment": {
   "answers": "What equipment is installed at a specific asset or building? | Who manufactures the equipment we have, and what model is it?",
@@ -339,6 +399,11 @@
   "grain": "one FM report submission from one vendor to one organization",
   "purpose": "Tracks the freshness and timeliness of facilities management reports submitted by vendors. Records when each vendor last submitted a report to an organization, what date the data covers, and any notes about the submission."
  },
+ "gl_accounts": {
+  "answers": "What budget lines are there? | Which accounts count toward NOI?",
+  "grain": "one account line of the property budget",
+  "purpose": "The chart of accounts for the property budget: account code, name, category (income, operating expense, debt service, capital) and group. Net operating income is income accounts minus operating expense accounts."
+ },
  "ingestion_audit_events": {
   "answers": "What documents were ingested or reassigned on a given date? | Who approved or rejected a document ingestion, and when?",
   "grain": "one audit event from a document ingestion or migration workflow",
@@ -359,6 +424,11 @@
   "grain": "one validation decision on a document during ingestion, with extracted claims and building assignment",
   "purpose": "This table records the results of automated and manual validation checks performed on documents as they are ingested into the system."
  },
+ "inspection_deficiencies": {
+  "answers": "What percentage of reported inspection deficiencies have been completed? | Which deficiencies are still outstanding, by category?",
+  "grain": "one deficiency reported by an agency inspection",
+  "purpose": "Deficiencies reported by an agency inspection: category, severity, outstanding or completed, and the dates. Empty until an affordable building is loaded. unit_code names the unit a deficiency was found in when no unit record exists."
+ },
  "inspection_read_runs": {
   "answers": "When did the inspection reports last get re-read and processed? | How many inspection reports were successfully parsed in the most recent run?",
   "grain": "One execution of the inspection report re-read process, capturing its timing and aggregate findings.",
@@ -368,6 +438,16 @@
   "answers": "What inspections have been performed on asset HVAC-301, and what did the inspector find? | Which inspections identified high-risk conditions that require corrective action?",
   "grain": "one inspection event performed on one asset on one date",
   "purpose": "This table records the results of individual inspections—routine checks, load tests, and condition assessments—performed on building assets by inspectors. It captures what was found, the risk level, and whether a recommendation was issued and later converted into a work order."
+ },
+ "insurance_claims": {
+  "answers": "What insurance claims have been made, for how much, and what was received? | Which claims are still open?",
+  "grain": "one insurance claim",
+  "purpose": "Past insurance claims on a building: date of loss, what happened, the amount requested, the amount received and the status."
+ },
+ "insurance_policies": {
+  "answers": "What are the insurance renewal deadlines? | Which policies are in force and what are their limits? | Which policy has lapsed?",
+  "grain": "one term of one insurance policy on a building",
+  "purpose": "Insurance the owner holds on a building: property, general liability, umbrella, equipment breakdown, terrorism, flood, earthquake, windstorm. Each row is one policy term with its limit, premium and dates; expiration_date is the renewal deadline. These are not the contractors' insurance certificates, which are compliance certificates."
  },
  "inventory_transactions": {
   "answers": "What is the complete history of movements for a specific part? | How much did we spend on a particular part over time?",
@@ -384,15 +464,35 @@
   "grain": "one line item on a vendor invoice, matched to a work order and flagged for discrepancies",
   "purpose": "Invoice line items, checked against contract rates."
  },
+ "invoice_payments": {
+  "answers": "How many invoices are unpaid? | What is the value of unpaid invoices? | Which budget lines will the unpaid invoices be charged to? | Which invoices are overdue or on hold?",
+  "grain": "one vendor invoice",
+  "purpose": "Accounts payable status of each vendor invoice: invoice date, due date, paid or unpaid, the stage it is at (paid, awaiting payment, on hold for disputed lines, overdue) and the budget account it is charged to. It is the same invoice as in the invoices view, joined on invoice_verification_id."
+ },
  "invoice_verifications": {
   "answers": "Which invoices from this vendor have labour rate overages or cost discrepancies? | How many line items on this invoice are flagged for review, and what are the total financial deltas?",
   "grain": "one invoice submitted by a vendor, analyzed for compliance against contracted rates and work orders",
   "purpose": "This table records the results of automated verification checks run on vendor invoices, comparing claimed labour rates, parts costs, and hours against contracted terms and completed work orders."
  },
  "leases": {
-  "answers": "",
-  "grain": "",
-  "purpose": "Lease agreements on a building or space: tenant, dates, rent. Empty."
+  "answers": "How many leases expire each month, quarter or year? | What is the renewal rate by month? | Who is moving in or moving out this month or next? | What is the lease trade-out (new rent against the rent it replaced) by unit type? | What renewal rent has been proposed?",
+  "grain": "one lease of one unit to one tenant",
+  "purpose": "Lease agreements: unit, tenant, start and end dates, monthly base rent, move-in and move-out dates, whether it is a renewal, the rent of the lease it replaced, and where a renewal stands. status is active, expired or future. An expired lease says renewed or not renewed; an active lease near its end says not started, renewal offered, in negotiation or notice to vacate."
+ },
+ "loan_insurance_requirements": {
+  "answers": "Is any insurance cover required by a loan agreement not active? | Which required cover is below the lender's minimum?",
+  "grain": "one type of insurance cover a loan agreement requires",
+  "purpose": "The insurance cover each loan agreement requires, the policy that answers it and whether it is met. not active means no policy of that type is in force; below minimum means a policy is in force with a limit under the required amount."
+ },
+ "loans": {
+  "answers": "What are the debt service amounts, interest rates, due dates and remaining balances? | Which loan matures soonest?",
+  "grain": "one loan secured on a building",
+  "purpose": "Debt on a building: lender, original amount, interest rate, monthly payment (debt service), next payment date, remaining balance and maturity."
+ },
+ "local_law_requirements": {
+  "answers": "What local compliance requirements apply in this city? | What does this local law require and when is it due?",
+  "grain": "one city or state rule",
+  "purpose": "City and state rules a building must file under: energy benchmarking, emissions, energy audits, facade and gas piping inspections. Who it applies to, how often and when it is due. scheme matches regulatory_filings.scheme, where each building's own filings and due dates are kept."
  },
  "locations": {
   "answers": "What buildings and floors do we have at a given site? | What is the geographic address and timezone for a location?",
@@ -494,6 +594,11 @@
   "grain": "one tenant or customer organization in the CAFM system",
   "purpose": "This table records the top-level organizations (tenants) that use the CAFM platform. Each organization is a separate customer or business unit with its own assets, accounts, and activity records. It serves as the root entity that all accounts, assets, approvals, and audit logs are scoped to."
  },
+ "ownership_transfers": {
+  "answers": "What was the chain of ownership? | Who is the current owner and what was paid?",
+  "grain": "one change of owner of a building",
+  "purpose": "The chain of ownership of a building: each transfer from one owning entity to the next in date order, ending with the current owner."
+ },
  "permissions": {
   "answers": "What permissions exist in the system? | What is the description or purpose of a specific permission?",
   "grain": "one permission that can be assigned to roles",
@@ -538,6 +643,16 @@
   "answers": "What prompt and schema does the ingestion agent use to extract data from lease documents? | Which document extraction templates are currently active in production?",
   "grain": "one prompt template configuration for extracting data from a specific document type using a specific agent",
   "purpose": "This table stores the LLM prompts and extraction schemas used by the document ingestion service to parse and extract structured data from uploaded documents."
+ },
+ "property_tax_assessments": {
+  "answers": "What are the tax appeal due dates? | Which appeals have been filed and what was saved? | What is the annual property tax?",
+  "grain": "one building and tax year",
+  "purpose": "Property tax by building and tax year: assessed value, annual tax, the appeal deadline with the rule it comes from, and where the appeal stands. appeal_deadline is empty where the authority has not published the date. notice_date is when the assessment notice arrived."
+ },
+ "property_valuations": {
+  "answers": "What is the current market value of this building? | How has the value changed? | What cap rate was used?",
+  "grain": "one valuation of a building at one date",
+  "purpose": "Appraised market value of a building by date, with the cap rate and NOI the appraiser used and the value per square foot. The latest date is the current value on record. notes records the basis of the valuation figures."
  },
  "purchase_order_line_items": {
   "answers": "What items are on a specific purchase order? | What is the total value of a purchase order line item (quantity × unit price)?",
@@ -729,6 +844,16 @@
   "grain": "one spare part type stocked by the organization",
   "purpose": "This table maintains the master inventory of replacement parts available for maintenance and repair work. It records the part's identity, cost, current stock level, reorder thresholds, and the supplier relationship."
  },
+ "staff_shifts": {
+  "answers": "What is the maintenance staff schedule this week? | Who is on shift on this date?",
+  "grain": "one employee on one date",
+  "purpose": "The staff rota: who is scheduled on which date and hours. Filter the date to a week for that week's schedule; the employee's category separates maintenance (Engineering) from other staff."
+ },
+ "subsidy_receivables": {
+  "answers": "What percentage of subsidies has not yet been received from subsidy agencies?",
+  "grain": "one subsidy billing to an agency for one month",
+  "purpose": "Subsidy billed to an agency and what has been received. Empty until an affordable building is loaded. potential_rental_income and earned_rental_income are the period's potential and actually earned rent for the building."
+ },
  "task_groups": {
   "answers": "What task groups has our organization defined? | What tasks are included in a specific task group?",
   "grain": "one named collection of related maintenance or work tasks defined by an organization",
@@ -744,10 +869,25 @@
   "grain": "one technician assigned to a base location within an organization",
   "purpose": "This table maintains the roster of technicians available for work order assignment, including their skills, availability, performance metrics, and cost."
  },
+ "tenant_ledger": {
+  "answers": "What is the current rent delinquency? | What share of delinquency is base rent and what share is CAM, tax or other charges? | Which CAM, tax, insurance and percentage rent payments are unpaid? | Is delinquency related to unit size or unit type?",
+  "grain": "one charge billed to a tenant: one lease, month and charge type",
+  "purpose": "What each tenant was billed and what they paid, by month and charge type (base rent, CAM, real estate tax, insurance, percentage rent). balance is what is still owed. Delinquency is a balance above zero on a charge whose due date has passed."
+ },
+ "tenant_recertifications": {
+  "answers": "Which recertifications are due, complete or pending?",
+  "grain": "one household recertification",
+  "purpose": "Income recertification due dates for affordable units, pending or complete. Empty until an affordable building is loaded. unit_code names the unit being recertified when no unit record exists."
+ },
  "tenants": {
-  "answers": "",
-  "grain": "",
-  "purpose": "Occupier organisations in a building. Empty."
+  "answers": "Who are the tenants of this building? | Which tenant occupies this unit?",
+  "grain": "one tenant (occupier) of a building",
+  "purpose": "The tenants that lease units in a building: name, type, industry and contact. A tenant here is a building's occupier, not the company that uses Hoistra."
+ },
+ "timesheets": {
+  "answers": "What is staff overtime per week, month, quarter or year to date? | What are the average employee hours per month and which months are highest? | Where is overtime concentrated? | Where are there staffing inefficiencies?",
+  "grain": "one hourly employee and one week",
+  "purpose": "Hours worked per hourly employee per week, split into regular and overtime hours with the pay for each. Salaried staff have no timesheets."
  },
  "udr_canonical_column": {
   "answers": "What datatype should column X in table Y be? | What are the valid values or format for a specific canonical column?",
@@ -814,6 +954,11 @@
   "grain": "",
   "purpose": "UDR: the result of a saved script's test run. Empty."
  },
+ "units": {
+  "answers": "What is the occupancy rate of each building? | Which units are vacant or down? | Which units are over 1,000 square feet? | Which units have a balcony? | Are floorplans on file for every unit? | What percentage of rental income is potential rent income?",
+  "grain": "one lettable unit: an office suite, a retail unit or an apartment",
+  "purpose": "The lettable units of a building (office suites, retail units, apartments) with their floor, area, status (occupied, vacant, down) and market rent. Occupancy and vacancy rates come from status and area. Potential rent is the market rent of every unit added up, whether let or not. Not a unit of measure: nothing here is about a unit of energy or cost per unit. Bedrooms, bathrooms, balcony and the affordable flag apply to residential units. floorplan_document_id is empty until a floorplan file is uploaded. floorplan_id names the unit's floorplan type in floorplans."
+ },
  "user_buildings": {
   "answers": "Which buildings can a specific user access? | Who has access to a particular building?",
   "grain": "one user's access grant to one building",
@@ -833,6 +978,11 @@
   "answers": "Who are all the active users in my organization, and what are their job roles? | Which users have not yet verified their email or activated their account?",
   "grain": "one user account in the CAFM system, belonging to one organization",
   "purpose": "Records all user accounts across the platform, including their identity, contact details, job role, and access permissions. Tracks authentication state (email verification, login history, account locks) and platform privileges (superadmin/admin/user)."
+ },
+ "utility_bills": {
+  "answers": "What did electricity and gas cost each month? | How does this month's bill compare with the same month last year?",
+  "grain": "one main meter and one month",
+  "purpose": "Monthly utility bill per main electricity or gas meter: kWh, price per kWh and cost. consumption_basis says whether the kWh equals the half-hourly meter readings for that month or is the utility's invoiced figure from before the interval data begins."
  },
  "vendor_contacts": {
   "answers": "Who is the primary contact at this vendor? | What is the phone number or email for vendor X's representative?",
@@ -963,5 +1113,30 @@
   "answers": "",
   "grain": "",
   "purpose": "One row per migration run: whether the workbook's extra sheets (contract terms, invoice lines, telemetry) were applied after the migration, and with what counts."
+ },
+ "building_kpi_snapshots": {
+  "purpose": "A building's headline figures on one date: capacity and how much of it is occupied (in units or square feet, see capacity_unit), compliance items due and how many are compliant, building violations opened and closed, NOI (net operating income) budget and actual year to date, and the annual expense and utility budgets. A count of violations here is a count, not a list of violation records.",
+  "grain": "one building on one as-of date",
+  "answers": "What is each building's occupancy? | How many compliance items are due and how many are compliant? | How many violations were opened and closed? | Is NOI ahead of or behind budget year to date? | What are the annual expense and utility budgets?"
+ },
+ "floorplans": {
+  "purpose": "The floorplan types of a residential building (for example A1, B1, C1): interior area in square feet, whether the type has a balcony, and the specification text. Each unit names its floorplan through units.floorplan_id.",
+  "grain": "one floorplan type in a building",
+  "answers": "Which floorplans does a building have? | What is the interior area of each floorplan? | Which floorplans have a balcony? | How many units use each floorplan?"
+ },
+ "usage_expectations": {
+  "purpose": "Expected against actual electricity use in kWh: for an energy meter in a month (period_month set, meter_id set, with the contract rate per kWh), or for a piece of equipment (asset_id set, no month). Actual above expected is over-consumption.",
+  "grain": "one meter in one month, or one piece of equipment",
+  "answers": "Which meters used more electricity than expected? | How far over expected was HVAC last month? | Which equipment runs above its expected kWh? | What was the contract rate per kWh?"
+ },
+ "staff_overtime_snapshots": {
+  "purpose": "Overtime hours per employee on one as-of date: this week, December month to date, Q4 to date and year to date.",
+  "grain": "one employee on one as-of date",
+  "answers": "Who has worked the most overtime this year? | How much overtime has each employee worked this quarter? | How much overtime was worked this week?"
+ },
+ "staff_monthly_summaries": {
+  "purpose": "A building's staff per month: regular and overtime hours, headcount at the start and end of the month, separations (staff who left), and the average technician headcount and technician separations. Turnover is separations over average headcount.",
+  "grain": "one building in one month",
+  "answers": "How many overtime hours were worked each month? | What is staff turnover this year? | How many technicians left? | How has headcount changed month by month?"
  }
 }

@@ -218,6 +218,14 @@ turn_page_engines: ContextVar[frozenset[str]] = ContextVar("turn_page_engines", 
 #: 17, and the judge blocked a correct answer over the conflict it had created.
 turn_catalogue_via_task: ContextVar[bool] = ContextVar("turn_catalogue_via_task", default=False)
 
+#: True when the records agent runs beside a page engine because the question needs property records
+#: the page engine does not read (phase2_intents.records_alongside). Then task("udr") is scoped in code
+#: to the building the question names, else every building of the company holding the register
+#: (meta_tools.RECORDS_ALONGSIDE_SCOPE), and the final writer leads with those figures
+#: (final_answer.RECORDS_ALONGSIDE_LEAD). 11 Dec 2026: the udr sub-agent handed the question to the
+#: records engine and the writer kept only the page engine's company-wide table.
+turn_records_alongside: ContextVar[bool] = ContextVar("turn_records_alongside", default=False)
+
 #: The sub-agent whose graph is running on this task, set by the task runner for the life of
 #: the run; None in the general loop.
 active_subagent: ContextVar[str | None] = ContextVar("active_subagent", default=None)

@@ -1,10 +1,11 @@
 ---
 name: udr-database-query
 agent: udr
-description: Answers any question about data held in the plenum_cafm database when no specialist engine owns it — assets, locations, sites, vendors, spare parts, users, readings, inventory, purchase orders, categories — including questions that need two or more tables joined. Owns the ASSET REGISTER itself: an asset or piece of equipment (lift, boiler, AHU, chiller, pump, generator) by name or code, its condition grade, criticality, age, design life and replacement value, and assets listed by building or condition. Who maintains it and its job history are wo_engine's. Owns the BUILDING REGISTER too: a building by name or building ID, its country, state, use, floors, floor area, sections and spaces — "how many floors in X", "what is the floor area of X", "where is X" are this agent's, including a building added a moment ago. The default skill for "how many", "list", "show me", "which", "who", and any cross-table lookup.
+description: Answers any question about data held in the plenum_cafm database when no specialist engine owns it — assets, locations, sites, vendors, spare parts, users, readings, inventory, purchase orders, categories — including questions that need two or more tables joined. Owns the ASSET REGISTER itself: an asset or piece of equipment (lift, boiler, AHU, chiller, pump, generator) by name or code, its condition grade, criticality, age, design life and replacement value, and assets listed by building or condition. Who maintains it and its job history are wo_engine's. Owns the BUILDING REGISTER too: a building by name or building ID, its country, state, use, floors, floor area, sections and spaces — "how many floors in X", "what is the floor area of X", "where is X" are this agent's, including a building added a moment ago. The default skill for "how many", "list", "show me", "which", "who", and any cross-table lookup. Also holds the OWNER'S PROPERTY RECORDS, which no other agent has: lettable units and whether each is occupied, vacant or down; tenants and leases with their expiry, renewal, move-in and move-out dates and rent; the tenant ledger of rent, CAM, tax and insurance charges and what is unpaid or delinquent; budget against actual by account line with variances and NOI; whether a vendor invoice is paid (an unpaid invoice, an overdue invoice); the insurance policies the owner holds on a building, their renewal dates and claims; loans, debt service and the insurance a loan requires; property tax and appeal dates; the chain of ownership, purchase reports and valuation; building violations; staff, their rota, hours, overtime and turnover; capital projects and whether they are behind; utility bills and the price per kWh over time; floorplans and the stacking plan; affordable-housing agency inspections, deficiencies, recertifications, subsidy and rent realisation; each building's snapshot for comparing occupancy, compliance attainment, violation closure and NOI across properties; the equipment log of warranties, inspection dates, installation permits, deficiencies, useful life and expected against actual energy use; and how long each work order took to close. Use for "lease", "tenant", "rent", "delinquency", "vacant unit", "budget", "variance", "NOI", "loan", "debt service", "insurance policy", "insurance claim", "property tax", "ownership", "valuation", "violation", "staff schedule", "overtime", "capital project", "unpaid invoice", "utility bill".
 references:
   - buildings
   - assets
+  - property-records
 naming_triggers:
   - asset
   - assets
@@ -120,6 +121,21 @@ Confirm both against `get_schema()` before you filter on them.
 ---
 
 ## 2. Your tools
+
+**Property records come first (10 Dec 2026).** For the property registers, do not start with
+`answer_from_records`: run the recipe SQL with `udr_execute_select`. The records engine joins through links these
+records may not carry (rent owed with no lease) and answered "nothing unpaid" for $8,100 owed. A question about
+payables, leases, rent owed, budget, staff, insurance, loans, tax, valuation, the equipment log or affordable
+housing is answered for the building it names, or - when it names none - for every building of the company that
+holds that register, one line per building and the total (see "Property records - how to answer the stakeholder
+questions"). A question that groups by period, counts in a date window, or asks for a rate, share, median,
+variance or year-to-date figure goes straight to `udr_execute_select` with the recipe's SQL, with dates written as
+literals or from `CURRENT_DATE`: the records engine counts rows and read "renewal" as the lease's renewal flag
+(0 rows). Only a plain total, count or list goes to `answer_from_records` (or any question, when
+`udr_execute_select` is not among your tools). **Never ask which building or portfolio** for these registers:
+answer as above and name the buildings in the first line - asked "How many renewal are expiring each
+month/quarter/year?", an earlier answer named one building and then asked instead of answering. In these
+records a renewal with no certificate or contract named is a lease renewal.
 
 **Order: `answer_from_records` first.** "Which vendors work at Aire Mill Court", "which assets
 at B-304", "how many open work orders at X" are records-engine questions even though they join
@@ -263,3 +279,31 @@ pull your half, name the other half plainly, and let the orchestrator combine th
   `GROUP BY` — quoted as returned. Measured 17 Sep 2026: the same 47-row result was reported as
   "44", "44" and "39" unidentified rows on three runs; the true count, 38, was one COUNT away.
   The sentence and the table must agree: seven zero-stock rows in the table is "7 stock-outs".
+
+## The owner's property records (added 4 Dec 2026)
+
+Leases, tenants, rent and what is owed, budgets, loans, the owner's insurance, staff, capital projects,
+property tax, ownership, valuations, violations, utility bills and invoice payment status each have a
+register. `answer_from_records` knows them; ask it first, in the user's words.
+
+- **Money is added up for you.** Ask for the total ("total past-due balance by tenant at the
+  building", "budget, actual and variance by account group year to date"). The engine returns exact sums and
+  counts per group. Never add up rows from a listing: a listing shows the first page only.
+- **Budget questions** ("above budget", "below budget", "variance", "largest expenditure areas", "NOI")
+  are answered from the budget records: one row per building, month and account line, with a note on each
+  large variance. NOI is income lines minus operating expense lines; debt service and capital are below it.
+- **A property here is a building.** Compare "across properties" by building, and by region through the
+  building profile.
+- **Percentages, rates and correlations** are worked out from the totals and counts returned: say the
+  figures you divided. With four buildings or a handful of units, say that a pattern is not a proven link.
+
+Since 10 Dec 2026 the residential, floorplan, affordable-housing, equipment-log and end-use-meter records
+are held too, for the buildings that have them: the recipes are in "Property records — how to answer the
+stakeholder questions" below, and they come before any general rule here.
+
+Not on record - say so plainly, and do not substitute another kind of record:
+
+- Bedrooms and residents' names: units carry no bedroom count and residents may not be named; count units.
+- Architectural floorplan drawings: the floorplans held are specifications.
+- Market data from outside the platform: a valuation is the indication on record, not a market comparison.
+- An asset inspection or a certificate is not an agency housing inspection: those are `agency_inspections`.

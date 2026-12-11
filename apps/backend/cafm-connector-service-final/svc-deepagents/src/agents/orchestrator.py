@@ -51,6 +51,7 @@ from ..config import (
 )
 from ..llm_factory import create_chat_model, friendly_openai_error, token_limit_kwargs
 from ..http_client import turn_catalogue_via_task as _turn_catalogue_via_task
+from ..http_client import turn_records_alongside as _turn_records_alongside
 from ..http_client import turn_page_engines as _turn_page_engines
 from contextvars import ContextVar as _ContextVar
 
@@ -162,7 +163,7 @@ from .session_workspace import (
     work_request_confidence_band,
     append_pending_batch,
 )
-from .phase2_intents import Phase2AgentId, resolve_phase2_engine
+from .phase2_intents import Phase2AgentId, names_property_records, records_alongside, resolve_phase2_engine
 from .agent_router import as_phase2_engine, is_support_session, select_agent
 from .compliance_facts import compute_pack_facts
 from .compliance_router import compliance_skill_path_enabled
@@ -4479,6 +4480,11 @@ class DeepAgentOrchestrator:
             return None, cls._routing_note(routing, carry_engine=True)
         if engine is not None and also and engine != "compliance":
             return None, cls._routing_note(routing, carry_engine=True)
+        # Compliance keeps its direct pipeline, except where the records agent answers alongside it
+        # (phase2_intents.records_alongside, 11 Dec 2026): the equipment log's inspection dates,
+        # permits and deficiencies are the records agent's, and the direct pipeline would drop them.
+        if engine == "compliance" and "udr" in also and records_alongside(msg_l or ""):
+            return None, cls._routing_note(routing, carry_engine=True)
         if engine is not None:
             return engine, None
         return None, cls._routing_note(routing)
@@ -4542,7 +4548,25 @@ class DeepAgentOrchestrator:
         if followup or (prev_block and thread_scope.continues(user_message)):
             out.update(kind="followup", context=joined + prev_block, previous_answer=prev_answer[-6000:],
                        router_context=joined + "PREVIOUS QUESTION: " + str((prev or {}).get("question") or "")[:300])
+        elif prev_block:
+            # Any wording (Hussain, 11 Dec 2026): the phrases above are only the fast path. After an
+            # answer the router always reads the turn before, first so it is never cut, and says whether
+            # this message depends on it; _promote_followup then makes the turn a follow-up.
+            out.update(router_context=("PREVIOUS QUESTION: " + str((prev or {}).get("question") or "")[:300]
+                                       + "\nPREVIOUS ANSWER (start): " + prev_answer[:300]
+                                       + (("\n\n" + joined.strip()) if joined.strip() else "")),
+                       followup_context=joined + prev_block, followup_answer=prev_answer[-6000:])
         return out
+
+    @staticmethod
+    def _promote_followup(step: dict[str, Any], routing: dict[str, Any] | None) -> dict[str, Any]:
+        """The conversation step after the router read it: a turn the router says depends on the
+        previous one becomes a follow-up - the agent gets the previous turn and it is never asked
+        back (11 Dec 2026). Anything else is returned unchanged."""
+        if step.get("kind") != "route" or not (routing or {}).get("followup") or not step.get("followup_context"):
+            return step
+        return {**step, "kind": "followup", "context": step["followup_context"],
+                "previous_answer": step.get("followup_answer")}
 
     _CONTINUE = {"agent": None, "also": [], "source": "conversation",
                  "reason": "a follow-up to the previous answer; the orchestrator carries the conversation"}
@@ -4727,6 +4751,9 @@ class DeepAgentOrchestrator:
         # udr named beside page engines: the database half is real and runs inside task("udr");
         # the general loop itself still may not read tables on this turn (catalogue_closed()).
         _turn_catalogue_via_task.set("udr" in named)
+        # The records agent beside a page engine for a sample building's records (11 Dec 2026):
+        # task("udr") is scoped to that building and the final writer leads with its figures.
+        _turn_records_alongside.set(bool((routing or {}).get("records_alongside")) and "udr" in named)
         return owners
 
     @staticmethod
@@ -4765,6 +4792,14 @@ class DeepAgentOrchestrator:
             lines.append(
                 "The question also touches: " + ", ".join(f"`{a}`" for a in also)
                 + " — spawn one task() each in the same turn and merge the results yourself."
+            )
+        if (routing or {}).get("records_alongside") and "udr" in also:
+            # 11 Dec 2026: with both run, the answer led with the page engine's company-wide figures
+            # and dropped the sample building's - the hours each Harbor Hospital job took, its PPM dates.
+            lines.append(
+                "Lead the answer with the `udr` task's figures: they are for the building the question "
+                "names, else for each building that holds these records (it names them). Then give the page "
+                "engine's view as a second, labelled part. Never drop either."
             )
         owners = [a for a in (agent, *also) if as_phase2_engine(a) is not None]
         if owners and "udr" not in (agent, *also):
@@ -5644,6 +5679,22 @@ class DeepAgentOrchestrator:
         if _NAMES_WORK_ORDERS.search(msg):
             log.info("orchestrator.compliance.preflight_stood_down", session_id=session_id,
                      reason="names work orders")
+            return None
+        # Nor does a question about the owner's property records (4 Dec 2026): a lease expires and
+        # an insurance policy has coverage, and "How many leases expire in 2027, by month?" was
+        # answered from the certificate register that it held no leases. They have registers of
+        # their own, which the record-question engine reads.
+        if names_property_records(msg):
+            log.info("orchestrator.compliance.preflight_stood_down", session_id=session_id,
+                     reason="names property records")
+            return None
+        # Nor one the records agent answers beside compliance (11 Dec 2026): "Generate a report of
+        # equipment that require inspection certificates" was answered here from the register alone,
+        # before the router ran - the equipment log (the chiller's inspection is only there) never
+        # reached it. The router sends it to compliance with udr alongside (_decide_dispatch).
+        if records_alongside(msg):
+            log.info("orchestrator.compliance.preflight_stood_down", session_id=session_id,
+                     reason="records alongside")
             return None
         # This shortcut fires on loose patterns ("which vendor …"), which also match
         # contract-performance and energy questions ("which vendor has SLA completion
@@ -7242,7 +7293,8 @@ class DeepAgentOrchestrator:
         return await final_step.write(question, str(draft or ""), results=results, drafts=drafts,
                                         llm=self._planner_llm, first=first if on_delta is not None else None,
                                         previous=_turn_previous.get(), scope=thread_scope.describe(ws) if ws else "",
-                                        shown=shown)
+                                        shown=shown,
+                                        lead=final_step.RECORDS_ALONGSIDE_LEAD if _turn_records_alongside.get() else "")
 
     #: The prose zones of an analyst's card. Once the orchestrator has written the answer they are
     #: its draft, not what the user reads; the data zones (KPIs, certificates, actions) stay.
@@ -8836,6 +8888,8 @@ class DeepAgentOrchestrator:
                            "reason": "the previous answer asked for this; continuing that conversation"}
             else:
                 routing = await select_agent(user_message, step["router_context"])
+                step = self._promote_followup(step, routing)
+                extra_context = step["context"]
             # The question belongs to a module this space does not have. Nothing runs and no
             # register is read: the point of a space is that its data is its own (spaces.py).
             _outside = (routing or {}).get("out_of_module")
@@ -9383,6 +9437,9 @@ class DeepAgentOrchestrator:
                 routing = {"clarify": True, "reason": None}
             else:
                 routing = await select_agent(user_message, step["router_context"])
+                step = self._promote_followup(step, routing)
+                extra_context = step["context"]
+                _turn_previous.set(step.get("previous_answer") or None)
             # The question belongs to a module this space does not have. Nothing runs and no
             # register is read: the point of a space is that its data is its own (spaces.py).
             _outside = (routing or {}).get("out_of_module")

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from ..config import settings
 from ..core.exceptions import (
@@ -169,6 +169,62 @@ def _serialize(value: Any) -> Any:
 
 def _serialize_row(row: dict) -> dict:
     return {k: _serialize(v) for k, v in row.items()}
+
+
+#: An ISO date, or an ISO timestamp with an optional zone (11 Dec 2026, coerce_date_params).
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ISO_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$")
+
+
+def unique_column_names(keys: list[Any]) -> list[str]:
+    """Result column names with every repeat numbered: sum, sum_2, sum_3 (11 Dec 2026).
+
+    A caller's SELECT often has two unnamed aggregates - `sum(budget_amount), sum(actual_amount)` -
+    and Postgres names both "sum". The row was built as a dict keyed by name, so the second value
+    overwrote the first and the chat answered budget-against-actual with the actuals only."""
+    taken = {str(k) for k in keys}
+    seen: dict[str, int] = {}
+    out: list[str] = []
+    for k in keys:
+        name = str(k)
+        if name in seen:
+            n = seen[name]
+            while True:
+                n += 1
+                candidate = f"{name}_{n}"
+                if candidate not in taken:
+                    break
+            seen[name] = n
+            taken.add(candidate)
+            name = candidate
+        else:
+            seen[name] = 1
+        out.append(name)
+    return out
+
+
+def coerce_date_params(params: dict[str, Any] | None) -> dict[str, Any]:
+    """Parameters with every ISO date string as a date and every ISO timestamp as a datetime.
+
+    A caller's parameters arrive as JSON, so a date is text. asyncpg will not bind text to a date
+    column ("'str' object has no attribute 'toordinal'"), and `l.end_date >= :start` with
+    start='2026-12-01' failed with a 500 (11 Dec 2026). Anything else is left exactly as sent."""
+    out: dict[str, Any] = {}
+    for key, value in (params or {}).items():
+        if isinstance(value, str) and _ISO_DATE.match(value):
+            try:
+                out[key] = date.fromisoformat(value)
+                continue
+            except ValueError:
+                pass
+        if isinstance(value, str) and _ISO_TIMESTAMP.match(value):
+            try:
+                out[key] = datetime.fromisoformat(value.replace("Z", "+00:00").replace(" ", "T", 1))
+                continue
+            except ValueError:
+                pass
+        out[key] = value
+    return out
 
 
 class DatabaseService:
@@ -619,9 +675,24 @@ class DatabaseService:
             redirected=scoped_sql != sql,
             param_count=len(params) if params else 0,
         )
-        result = await self._db.execute(text(scoped_sql), params or {})
+        sent = params or {}
+        bound = coerce_date_params(sent)
+        if bound == sent:
+            result = await self._db.execute(text(scoped_sql), sent)
+        else:
+            # Dates bound as dates; inside a savepoint, so a query that wanted the text can run
+            # again with the strings as sent (a varchar compared with a date-shaped code).
+            try:
+                async with self._db.begin_nested():
+                    result = await self._db.execute(text(scoped_sql), bound)
+            except DBAPIError as exc:
+                log.info("db.execute_select.dates_as_text", error=str(exc)[:160])
+                result = await self._db.execute(text(scoped_sql), sent)
         rows = result.fetchmany(settings.max_query_rows)
-        serialized = [_serialize_row(dict(r._mapping)) for r in rows]
+        keys = getattr(result, "keys", None)
+        names = unique_column_names(list(keys())) if callable(keys) else None
+        serialized = [_serialize_row(dict(zip(names, tuple(r))) if names is not None else dict(r._mapping))
+                      for r in rows]
         log.info(
             "db.execute_select.done",
             rows_returned=len(serialized),

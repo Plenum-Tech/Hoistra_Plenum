@@ -62,6 +62,16 @@ _ELLIPTICAL = re.compile(r"^\s*(?:and\s+|so\s+)?(?:what about|how about|same for
                          r"for (?:each|every) (?:one|of them)|(?:now|then) (?:show|list|tell))\b", re.I)
 MAX_ELLIPTICAL_WORDS = 14
 
+#: A short instruction that points at what was just answered without "those"/"them" (11 Dec 2026):
+#: "list all of the records" after an answer that "covers 5 unpaid invoice records" was read as a new
+#: question naming no area and answered with the area cards. The records, the details, the breakdown,
+#: "behind it" - each is the last answer's.
+_LAST_ANSWER = re.compile(
+    r"\b(?:the (?:records|rows|items|entries|details|results|breakdown|full list|underlying (?:data|records|rows))|"
+    r"behind (?:it|that|this)|break (?:it|that|this) down|itemi[sz]e (?:it|that|this))\b", re.I)
+_BARE_ASK = re.compile(r"^\s*(?:please\s+|can you\s+|now\s+)?(?:list|show|give|display|break|expand|itemi[sz]e)\b", re.I)
+MAX_INSTRUCTION_WORDS = 8
+
 
 def continues(question: str) -> bool:
     """Whether a question continues the thread, so it reads inside the thread's working set without
@@ -80,6 +90,8 @@ def continues(question: str) -> bool:
     from .domain_chooser import refers_back
 
     if refers_back(q):
+        return True
+    if len(q.split()) <= MAX_INSTRUCTION_WORDS and _BARE_ASK.search(q) and _LAST_ANSWER.search(q):
         return True
     return bool(_ELLIPTICAL.search(q)) and len(q.split()) <= MAX_ELLIPTICAL_WORDS
 

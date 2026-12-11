@@ -84,8 +84,29 @@ AREAS = {
                 "cost_variance_alerts", "vendor_contacts", "contract_documents"],
     "Energy": ["energy_meters", "meter_readings", "energy_anomalies", "chiller_performance_readings",
                "chiller_design_specs", "eui_snapshots", "weather_degree_days", "building_energy_profiles",
-               "energy_recommendations", "meters"],
+               "energy_recommendations", "meters", "utility_bills", "energy_tariff_history",
+               "usage_expectations"],
+    # Property-management records (4 Dec 2026). Left off on purpose: energy_supply_contracts, whose name
+    # would take `contract_id` from vendor_contracts (work orders, planned visits and SLA parameters are
+    # linked through it); its terms are carried on energy_tariff_history, and it stays reachable through
+    # the table catalogue. invoice_payments repeats invoice_ref: see NOT_A_SHARED_CODE.
+    "Leasing": ["building_profiles", "units", "tenants", "leases", "tenant_ledger", "floorplans",
+                "building_kpi_snapshots"],
+    "Ownership": ["ownership_transfers", "acquisition_assessments", "property_valuations",
+                  "property_tax_assessments", "building_violations", "local_law_requirements"],
+    "Finance": ["gl_accounts", "budget_actuals", "invoice_payments", "insurance_policies", "insurance_claims",
+                "loans", "loan_insurance_requirements", "capex_projects", "capex_project_assets"],
+    "Staff": ["employees", "timesheets", "staff_shifts", "staff_overtime_snapshots",
+              "staff_monthly_summaries"],
+    "Affordable housing": ["affordable_programs", "agency_inspections", "inspection_deficiencies",
+                           "tenant_recertifications", "subsidy_receivables", "affordable_inspection_rules"],
 }
+#: Columns that repeat another table's code without being what that code points at. The builder links
+#: two tables through the codes they share and gives the link to one owner; invoice_payments.invoice_ref
+#: repeats the invoice's reference, and with the payment record listed every invoice line was linked to
+#: the payment instead of the invoice (found by building the ontology before and after, 4 Dec 2026).
+#: The payment record reaches its invoice through invoice_verification_id.
+NOT_A_SHARED_CODE = frozenset({("invoice_payments", "invoice_ref")})
 EXCLUDE = ["users", "auth_*", "organizations", "user_buildings", "invitations", "audit_logs", "migration_*",
            "workbook_extras_runs", "canonical_registry", "report_card*", "reports", "saved_spaces",
            "platform_usage_events", "ops_email_log", "ops_audit_log", "activity_actions", "checkpoint*", "rag_*",
@@ -102,6 +123,8 @@ CONCEPT_NAMES = {
     "energy_anomalies": "EnergyAnomaly", "ppm_visits": "PPMVisit", "maintenance_plans": "MaintenancePlan",
     "vendor_contracts": "VendorContract", "compliance_certificates": "ComplianceCertificate",
     "work_orders": "WorkOrder", "approvals_queue_items": "ApprovalItem", "vendor_wo_scores": "VendorWorkOrderScore",
+    # not "Unit": asked for "the cost per unit of energy", the model planned against the lettable units
+    "units": "LettableUnit",
 }
 SYNONYMS = {
     "sites": ["site", "property", "campus", "tower"],
@@ -118,11 +141,55 @@ SYNONYMS = {
     "vendor_contracts": ["contract", "service contract", "sla contract"],
     "technicians": ["technician", "engineer", "operative"],
     "inspections": ["inspection", "load test", "condition check", "condition grade", "service report"],
+    "building_profiles": ["region", "purchase price", "purchase date", "owning entity", "rentable area"],
+    "units": ["lettable unit", "rentable unit", "suite", "apartment", "floorplan", "stacking plan", "occupancy",
+              "vacancy", "vacant unit"],
+    "tenants": ["tenant", "occupier", "resident"],
+    "leases": ["lease", "tenancy", "rent roll", "renewal", "lease expiry", "move in", "move out", "trade-out"],
+    "tenant_ledger": ["delinquency", "arrears", "unpaid rent", "rent charge", "receivable", "cam",
+                      "percentage rent", "past due"],
+    "budget_actuals": ["budget", "actual", "variance", "noi", "net operating income", "expenditure",
+                       "operating expense", "budget against actual", "underbudget", "overbudget",
+                       "under budget", "over budget"],
+    "gl_accounts": ["budget line", "account line", "chart of accounts"],
+    "invoice_payments": ["unpaid invoice", "invoice payment", "accounts payable", "overdue invoice",
+                         "invoice on hold"],
+    "insurance_policies": ["insurance policy", "property insurance", "insurance renewal", "coverage"],
+    "insurance_claims": ["insurance claim", "claim"],
+    "loans": ["loan", "mortgage", "debt", "debt service", "lender"],
+    "loan_insurance_requirements": ["required coverage", "loan insurance requirement", "lender requirement"],
+    "property_tax_assessments": ["property tax", "tax appeal", "tax assessment", "tax protest"],
+    "ownership_transfers": ["ownership", "chain of ownership", "owner", "deed"],
+    "acquisition_assessments": ["condition assessment", "environmental assessment", "land assessment",
+                                "roof lifespan", "purchase report"],
+    "property_valuations": ["valuation", "appraisal", "market value", "cap rate"],
+    "building_violations": ["violation", "building violation", "code violation"],
+    "local_law_requirements": ["local law", "local compliance requirement", "benchmarking law"],
+    "capex_projects": ["capex", "capital project", "capital expenditure", "reforecast"],
+    "employees": ["employee", "staff", "headcount", "turnover", "payroll"],
+    "timesheets": ["timesheet", "overtime", "hours worked", "employee hours"],
+    "staff_shifts": ["shift", "rota", "roster", "staff schedule"],
+    "utility_bills": ["utility bill", "energy bill", "energy cost"],
+    "energy_tariff_history": ["tariff", "price per kwh", "cost per unit of energy", "energy price"],
+    "agency_inspections": ["agency inspection", "housing inspection"],
+    "inspection_deficiencies": ["deficiency", "inspection deficiency"],
+    "tenant_recertifications": ["recertification"],
+    "subsidy_receivables": ["subsidy"],
+    # The 10 Dec 2026 synthetic property load (B-751..B-754).
+    "floorplans": ["floor plan", "floorplan type", "unit layout"],
+    "building_kpi_snapshots": ["portfolio snapshot", "kpi snapshot", "noi budget", "compliance due",
+                               "violations opened"],
+    "usage_expectations": ["expected consumption", "expected kwh", "over-consumption"],
+    "staff_overtime_snapshots": ["overtime to date", "overtime year to date"],
+    "staff_monthly_summaries": ["staff turnover", "monthly overtime", "headcount by month"],
 }
 BLOCKED_VALUES_RE = r"block|suspend|on[\s_-]?hold|\bhold\b|\bheld\b|fail|non[\s_-]?compl|reject|revok|invalid|withdrawn|quarantin"
-BUILDER_VERSION = "9-svc1"          # bump when build logic changes -> cached ontology is rebuilt
+BUILDER_VERSION = "11-svc1"         # bump when build logic changes -> cached ontology is rebuilt
 #: 8 (3 Nov 2026): "lapsed" / "expired" on a certificate table read the expiry date too.
 #: 9 (3 Nov 2026): 8 dropped the "overdue" state from work orders; an ontology cached by 8 is rebuilt.
+#: 10 (4 Dec 2026): a declared foreign key named like the company column (leases.tenant_id) is a link
+#:    when the table it points at is a company's own record (fk_is_link); a column named in
+#:    NOT_A_SHARED_CODE no longer owns a shared-code link.
 ORG_COLUMN_RE = re.compile(r"^(organization|organisation|org|tenant|company|account|workspace)_id$", re.I)
 STATE_COL_RE = re.compile(r"(status|stage)$|_state$", re.I)
 STATE_LIKE_COL_RE = re.compile(r"(status|stage|result|outcome)$|_state$", re.I)
@@ -242,6 +309,19 @@ def singular(name):
 
 def snake(camel_name):
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", camel_name).lower()
+
+
+def fk_is_link(column, target_columns) -> bool:
+    """Whether a declared foreign key is a link between records, given the columns of the table it
+    points at.
+
+    Every foreign key is, except the company column itself (organization_id -> organizations), which
+    scopes a row rather than relating it to anything. A column merely NAMED like one still links when
+    its target is a company's own record: leases.tenant_id points at tenants, the building's
+    occupiers, and tenants carries a company column of its own. A register of companies does not."""
+    if not ORG_COLUMN_RE.match(column):
+        return True
+    return any(ORG_COLUMN_RE.match(c) and c != column for c in target_columns)
 
 
 def matches_any(name, patterns):
@@ -470,7 +550,7 @@ async def build_ontology(session, schema=BASE_SCHEMA):
 
     for t in area_of:
         for c, rt, rc in cat[t]["fks"]:
-            if rt in area_of and not ORG_COLUMN_RE.match(c):
+            if rt in area_of and fk_is_link(c, cat[rt]["columns"]):
                 links[(t, c)] = (rt, rc, "foreign key")
     for t in area_of:
         for c in cat[t]["columns"]:
@@ -488,7 +568,7 @@ async def build_ontology(session, schema=BASE_SCHEMA):
     code_cols = {}
     for t in area_of:
         for c, is_code in prof_info[t]["code_like"].items():
-            if is_code and (t, c) not in links and not ORG_COLUMN_RE.match(c):
+            if is_code and (t, c) not in links and not ORG_COLUMN_RE.match(c) and (t, c) not in NOT_A_SHARED_CODE:
                 code_cols[(t, c)] = set(await prof.distinct_sample(t, c))
     best = {}
     keys = sorted(code_cols)
@@ -1591,7 +1671,8 @@ PLAN_SCHEMA = """{
   "constraints": [{"concept": C, "match": "name or code or null", "via": [relation names] or [], "states": [], "filters": []}],
   "include":     [{"name": "short_label", "concept": C, "via": [..] or [], "states": [], "filters": [],
                    "sort": {"attribute": A, "dir": "asc" | "desc"} or null, "limit": N}],
-  "aggregate":   null | {"count_by": [{"concept": C, "attribute": A}]}
+  "aggregate":   null | {"count_by": [{"concept": C, "attribute": A, "by": "month" | "quarter" | "year" (a date only; optional)}],
+                         "sum": [{"concept": the focus concept, "attribute": a numeric attribute of it}]}
 }
 F = {"attribute": A, "op": "eq|ne|in|not_in|lt|lte|gt|gte|between|within|contains|is_null", "value": V}"""
 
@@ -1618,6 +1699,28 @@ PLAN_GUIDE = """How to plan:
   and a rolling window of any length, counted from today: next_<N>_days or last_<N>_days
   ("due in the next 60 days" = within next_60_days; "raised in the last 14 days" = within last_14_days).
   "How many raised last month and how many are closed" = the work orders raised within last_month, counted by status.
+- For a TOTAL, an amount, a value or an average of a number (rent owed, invoice value, budget, actual,
+  variance, hours, pay) put the focus record's numeric attribute(s) under aggregate "sum": the engine returns
+  the exact total and the record count for each count_by group, or one grand total when there is no count_by.
+  Never list rows for the answer to add up. For the "highest", "largest", "smallest" or "top" of an amount,
+  sum it counted by the thing being ranked (the account, the tenant, the building): the groups come back
+  largest total first. Budget against actual = the budget records with sum of
+  budget_amount, actual_amount and variance_amount, counted by what it is compared across (account_name,
+  account_group, category, period_month, or the building's name).
+- Leases, lettable units, the tenant ledger, budget lines, loans, insurance policies, staff, capital projects,
+  violations, property tax and valuations are recorded per BUILDING. In a question about them a "property" is
+  the Building concept (its profile holds the region) - never Site.
+- The "space type" or "unit type" of something that is let is the lettable unit's unit_type, not the Space
+  concept. "Per unit of energy" or "cost per unit" names a measure (kWh): it never means a lettable unit.
+- To count or total by calendar month, quarter or year ("each month", "per quarter", "by year"), put the
+  date attribute in count_by with "by": "month", "quarter" or "year" - never count by the bare date, which
+  gives one group per day. "Renewal rate each month" = the leases counted by end_date "by": "month" and by
+  renewal_status.
+- "Staffing inefficiencies" = the timesheets with sum of overtime_hours (and hours_worked) counted by the
+  employee or the building: the largest overtime first. Not a list of shifts.
+- "Above budget", "below budget", "over" or "under budget" and "variance" are read from the budget records
+  (variance_amount, variance_is_favorable), filtered by account_group or account_name - never by comparing
+  two attributes of a work order with each other.
 - Use only concept, attribute, state and relation names that exist in the ontology.
 
 Illustrative examples (concept/relation names may differ - always use the names listed in the ontology above):
@@ -1660,6 +1763,91 @@ def _concept_words(onto) -> dict[str, str]:
     return out
 
 
+_PER_UNIT_RE = re.compile(r"\bper unit\b", re.IGNORECASE)
+
+#: Records asked about that this deployment does not hold. An empty table is not a concept, so the
+#: planner cannot see that it exists and is empty: it plans against whatever is nearest, and "what
+#: percentage of subsidies has not been received" came back as a count of purchase reports. Each rule
+#: stops applying by itself once its table has rows. (words in the question, the table, what to say)
+NOT_ON_RECORD = [
+    (re.compile(r"\bsubsid", re.IGNORECASE), "subsidy_receivables",
+     "Not on record: no subsidy billing or receipts are held for any building you can see, because no "
+     "affordable-housing program is loaded. There is nothing to work a percentage from. Say so plainly and "
+     "do not answer from another kind of record."),
+    (re.compile(r"\brecertification", re.IGNORECASE), "tenant_recertifications",
+     "Not on record: no household recertifications are held for any building you can see, because no "
+     "affordable-housing program is loaded. A certificate renewal is a different thing and is not the answer."),
+    (re.compile(r"\binspection deficienc", re.IGNORECASE), "inspection_deficiencies",
+     "Not on record: no agency housing inspections or their deficiencies are held for any building you can "
+     "see. An asset condition inspection or a certificate defect is a different record: do not present "
+     "either as a housing inspection deficiency."),
+]
+
+
+_UNNAMED_PLACE = re.compile(r"^\s*(?:this|the|our|my|that)\s+(?:property|properties|building|buildings|site|portfolio)\s*$",
+                            re.IGNORECASE)
+
+
+def drop_unnamed_places(plan) -> list[str]:
+    """"This property" names no building. Matched as a name it was not found, and "What is the current
+    market value of this property?" came back "Could not find 'this property'" (4 Dec 2026). With no
+    building named, the answer covers every building the caller can see (a thread's building is
+    carried in before this, by answer_from_records)."""
+    dropped = []
+    for node in [plan["focus"]] + list(plan["constraints"]):
+        m = node.get("match")
+        if isinstance(m, str) and _UNNAMED_PLACE.match(m):
+            dropped.append(m.strip())
+            node["match"] = None
+    if not dropped:
+        return []
+    return ["No building was named ('" + "', '".join(dropped) + "'): the answer covers every building you "
+            "can see. Say so, and give the figures building by building."]
+
+
+def per_unit_rate(onto, plan, question: str | None):
+    """A plan that reads "per unit" as a breakdown by lettable unit, made a rate.
+
+    "How many employees per unit?" was planned as the employees restricted to the lettable units and
+    counted by unit: every suite came back with the same 46 beside it (4 Dec 2026). The focus is
+    counted per building instead, and the plan returned here counts the lettable units per building,
+    so the answer can divide one by the other. None when the plan is not that."""
+    if not _PER_UNIT_RE.search(question or "") or "Building" not in onto.concepts:
+        return None
+    if onto.concepts[plan["focus"]["concept"]].table == "units":
+        return None
+    units = [c for c in plan["constraints"] if onto.concepts.get(c["concept"]) is not None
+             and onto.concepts[c["concept"]].table == "units"]
+    if not units:
+        return None
+    unit_names = {c["concept"] for c in units}
+    building = next((c for c in plan["constraints"] if c["concept"] == "Building"), None)
+    plan["constraints"] = [c for c in plan["constraints"] if c["concept"] not in unit_names]
+    if building is None:
+        building = {"concept": "Building", "match": None, "via": [], "states": [], "filters": []}
+        plan["constraints"].append(building)
+    by_building = [{"concept": "Building", "attribute": onto.concepts["Building"].label}]
+    agg = dict(plan.get("aggregate") or {})
+    kept = [g for g in agg.get("count_by") or [] if g.get("concept") not in unit_names]
+    agg["count_by"] = kept or by_building
+    plan["aggregate"] = agg
+    unit = next(iter(unit_names))
+    return normalise_plan({
+        "question_type": "count",
+        "focus": {"concept": unit, "match": None, "states": [], "filters": []},
+        "constraints": [{"concept": "Building", "match": building.get("match"), "via": [], "states": [], "filters": []}],
+        "include": [], "aggregate": {"count_by": by_building}})
+
+
+def not_on_record(onto, question: str | None) -> str | None:
+    """What to say when the question is about records this deployment does not hold, else None."""
+    held = {c.table for c in onto.concepts.values()}
+    for words, table, said in NOT_ON_RECORD:
+        if table not in held and words.search(question or ""):
+            return said
+    return None
+
+
 def ensure_grouping(onto, plan, question: str) -> list[str]:
     """Turn a ranking or a breakdown into a count grouped by the concept it ranks.
 
@@ -1700,9 +1888,14 @@ def ensure_grouping(onto, plan, question: str) -> list[str]:
     if target is None or target not in onto.concepts:
         return []
     c = onto.concepts[target]
+    # "Per unit" is a rate - employees per unit, cost per unit of energy - not a breakdown by lettable
+    # unit: grouped, every suite was listed with the same 46 employees beside it (4 Dec 2026).
+    if c.table == "units" and _PER_UNIT_RE.search(question or ""):
+        return []
     if target != focus and not any(cn["concept"] == target for cn in plan["constraints"]):
         plan["constraints"].append(normalise_node({"concept": target}))
-    plan["aggregate"] = {"count_by": [{"concept": target, "attribute": c.label}]}
+    kept = {"sum": plan["aggregate"]["sum"]} if (plan.get("aggregate") or {}).get("sum") else {}
+    plan["aggregate"] = {"count_by": [{"concept": target, "attribute": c.label}], **kept}
     plan["question_type"] = "count"
     return ["Counted " + focus + " records by " + target + " (" + c.label + "), largest first."]
 
@@ -1788,10 +1981,34 @@ def validate_plan(onto, plan):
                 errors.append("aggregate: count_by concept " + str(g.get("concept"))
                               + " must be the focus or a constraint (add it as a constraint with match null)")
             elif g.get("concept") in onto.concepts:
+                gc = onto.concepts[g["concept"]]
                 try:
-                    onto.concepts[g["concept"]].col(g.get("attribute"))
+                    gcol = gc.col(g.get("attribute"))
                 except OntologyError as e:
                     errors.append("aggregate: " + str(e))
+                    continue
+                if g.get("by") is not None:
+                    if g["by"] not in DATE_BUCKETS:
+                        errors.append("aggregate: count_by 'by' must be one of " + ", ".join(DATE_BUCKETS)
+                                      + ", not " + repr(g["by"]))
+                    elif (getattr(onto, "col_types", None) or {}).get((gc.table, gcol)) not in DATE_TYPES:
+                        errors.append("aggregate: count_by " + gc.name + "." + str(g.get("attribute"))
+                                      + " is not a date - only a date can be counted by " + str(g["by"]))
+        # Only the focus record's own number is added up: each record once, whatever it joins to.
+        for sm in agg.get("sum") or []:
+            if sm.get("concept") != focus_name:
+                errors.append("aggregate: sum concept " + str(sm.get("concept")) + " must be the focus ("
+                              + str(focus_name) + "): only the focus record's own number can be added up")
+            elif focus_name in onto.concepts:
+                fc = onto.concepts[focus_name]
+                try:
+                    col = fc.col(sm.get("attribute"))
+                except OntologyError as e:
+                    errors.append("aggregate: " + str(e))
+                    continue
+                if (getattr(onto, "col_types", None) or {}).get((fc.table, col)) not in NUMERIC_TYPES:
+                    errors.append("aggregate: sum attribute " + fc.name + "." + str(sm.get("attribute"))
+                                  + " is not a number - only a numeric attribute can be added up")
     return errors
 
 
@@ -2719,21 +2936,62 @@ def build_main(onto, plan, p: Params):
     return qb, where, node_alias, paths_used
 
 
+#: The calendar periods a date can be counted by (4 Dec 2026).
+DATE_BUCKETS = ("month", "quarter", "year")
+
+
+def group_expr(onto, node_alias, g) -> tuple[str, str]:
+    """The SQL for one count_by group and the name its column comes back under. A date counted "by"
+    a month, quarter or year is cut to the first day of it: counted by the bare date, "renewals expiring
+    each month" came back as 74 groups, one per day."""
+    c = onto.concepts[g["concept"]]
+    expr = qi(node_alias[c.name]) + "." + qi(c.col(g["attribute"]))
+    name = c.name + "." + g["attribute"]
+    if g.get("by") in DATE_BUCKETS:
+        expr = "date_trunc('" + g["by"] + "', " + expr + ")::date"
+        name += "_" + g["by"]
+    return expr, name
+
+
 async def execute_plan(r: ScopedReader, onto, plan):
     focus = onto.concepts[plan["focus"]["concept"]]
     choose_include_rules(onto, plan)
     p = Params()
     qb, where, node_alias, paths_used = build_main(onto, plan, p)
 
+    if plan["aggregate"] and plan["aggregate"].get("sum"):
+        # A total (4 Dec 2026). The inner query is each focus record once per group it falls in, so a
+        # record joined to several rows of something else is neither counted nor added twice.
+        groups = [group_expr(onto, node_alias, g) for g in plan["aggregate"].get("count_by") or []]
+        by_date = any(g.get("by") for g in plan["aggregate"].get("count_by") or [])
+        sums, seen = [], set()
+        for sm in plan["aggregate"]["sum"]:
+            col = focus.col(sm["attribute"])
+            if col not in seen:
+                seen.add(col)
+                sums.append(col)
+        inner = ("SELECT DISTINCT f." + qi(focus.key) + " AS __k"
+                 + "".join(", " + e + " AS " + qi("g" + str(i)) for i, (e, _) in enumerate(groups))
+                 + "".join(", f." + qi(col) + " AS " + qi("m" + str(i)) for i, col in enumerate(sums))
+                 + qb.from_clause() + where_sql(where))
+        sql = ("SELECT "
+               + "".join("x." + qi("g" + str(i)) + " AS " + qi(re.sub(r"\W", "_", n)) + ", " for i, (_, n) in enumerate(groups))
+               + "count(*) AS count"
+               + "".join(", sum(x." + qi("m" + str(i)) + ") AS " + qi("sum_" + col) for i, col in enumerate(sums))
+               + " FROM (" + inner + ") x"
+               + (" GROUP BY " + ", ".join("x." + qi("g" + str(i)) for i in range(len(groups))) if groups else "")
+               + (" ORDER BY 1" if by_date else " ORDER BY sum(x." + qi("m0") + ") DESC NULLS LAST") + " LIMIT 500")
+        rows = await r.fetch(sql, p, "aggregate")
+        return {"kind": "aggregate", "rows": rows, "paths": paths_used, "sums": sums}
+
     if plan["aggregate"] and plan["aggregate"].get("count_by"):
-        groups = []
-        for g in plan["aggregate"]["count_by"]:
-            c = onto.concepts[g["concept"]]
-            groups.append((qi(node_alias[c.name]) + "." + qi(c.col(g["attribute"])), c.name + "." + g["attribute"]))
+        groups = [group_expr(onto, node_alias, g) for g in plan["aggregate"]["count_by"]]
+        by_date = any(g.get("by") for g in plan["aggregate"]["count_by"])
         sql = ("SELECT " + ", ".join(e + " AS " + qi(re.sub(r"\W", "_", n)) for e, n in groups)
                + ", count(DISTINCT f." + qi(focus.key) + ") AS count"
                + qb.from_clause() + where_sql(where)
-               + " GROUP BY " + ", ".join(e for e, _ in groups) + " ORDER BY count DESC LIMIT 500")
+               + " GROUP BY " + ", ".join(e for e, _ in groups)
+               + (" ORDER BY 1" if by_date else " ORDER BY count DESC") + " LIMIT 500")
         rows = await r.fetch(sql, p, "aggregate")
         return {"kind": "aggregate", "rows": rows, "paths": paths_used}
 
@@ -3147,6 +3405,12 @@ def evidence(onto, question, plan, result, notes):
             notes = [*notes, AREA_NOTE]
         data = json.dumps(strip_nulls([r for r, _ in rows]), default=str)
         header = "Aggregated counts (" + str(len(result["rows"])) + " groups):"
+        if result.get("sums"):
+            header = "Aggregated counts and totals (" + str(len(result["rows"])) + " groups):"
+            notes = [*notes, "Totals are exact: each sum_<attribute> is that attribute added over every matching "
+                             + str(plan["focus"]["concept"]) + " record once (" + ", ".join(result["sums"])
+                             + "); count is how many records each total covers. An average is the total divided "
+                               "by the count."]
     else:
         converted = False
 
@@ -3716,8 +3980,18 @@ async def answer_question(question: str, principal=None, llm=_call_llm) -> dict:
     except NotAllowed as e:
         return {"ok": False, "error": "Nothing can be read: " + str(e) + "."}
     onto = await get_ontology()
+    absent = not_on_record(onto, question)
+    if absent:
+        return {"ok": True, "found": False, "question": question, "answer_hint": absent, "notes": [], "queries": []}
     plan, attempts = await plan_question(onto, question, llm=llm)
+    denominator = per_unit_rate(onto, plan, question)
     grouped = ensure_grouping(onto, plan, question)
+    if denominator is not None:
+        grouped.append("'Per unit' is a rate: the records are counted per building, and the lettable units "
+                       "per building are in per_unit_denominator. Divide one by the other, building by building.")
+    grouped.extend(drop_unnamed_places(plan))
+    if denominator is not None:
+        drop_unnamed_places(denominator)
     grouped.extend((attempts[-1] if attempts else {}).get("repaired") or [])
     grouped.extend(swap_empty_links(onto, plan))
     grouped.extend(apply_pinned(onto, plan, pinned_filters.get()))
@@ -3750,6 +4024,10 @@ async def answer_question(question: str, principal=None, llm=_call_llm) -> dict:
             raise OntologyError("Plan invalid after resolution: " + "; ".join(errors))
         result = await execute_plan(r, onto, plan)
         out = evidence(onto, question, plan, result, notes)
+        if denominator is not None:
+            denominator, _, missing = await resolve_plan(r, onto, denominator, question=question)
+            if not missing and not validate_plan(onto, denominator):
+                out["per_unit_denominator"] = (await execute_plan(r, onto, denominator)).get("rows")
         pending = await pending_context(r, onto, plan)
         if pending:
             out["pending"] = pending

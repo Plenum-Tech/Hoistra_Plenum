@@ -21,6 +21,7 @@ import os
 import tempfile
 import time
 from contextvars import ContextVar
+from datetime import date
 from typing import Any
 
 import structlog
@@ -738,6 +739,58 @@ async def write_todos(todos: list[str]) -> str:
     return f"Plan recorded ({len(todos)} steps):\n{numbered}"
 
 
+#: A prompt this many words or longer that opens the user's question is taken for that question cut short.
+_CUT_MIN_WORDS = 6
+
+
+def _whole_question(prompt: str) -> str:
+    """The user's whole question when `prompt` is only its first part; otherwise `prompt` unchanged.
+
+    11 Dec 2026 (turn-53981fec6f3e42c8): asked "What percentage of reported inspection deficiencies ...
+    have been completed? Include both details and summary by category.", the loop sent the sub-agent
+    only the first sentence, though the routing note says to pass the question unedited; the details
+    and the summary by category were never read. A prompt the loop wrote itself is left alone.
+    """
+    from . import trace as _trace
+
+    turn = _trace.current()
+    question = str(getattr(turn, "question", "") or "").strip() if turn is not None else ""
+    if not question:
+        return prompt
+
+    def norm(text: str) -> str:
+        return " ".join(text.lower().split())
+
+    cut, whole = norm(prompt), norm(question)
+    if len(cut.split()) >= _CUT_MIN_WORDS and len(whole) > len(cut) and whole.startswith(cut):
+        log.info("meta.task.whole_question", prompt_len=len(prompt), question_len=len(question))
+        return question
+    return prompt
+
+
+#: Added in code to task("udr") on a turn the records agent runs beside a page engine
+#: (http_client.turn_records_alongside). 11 Dec 2026: asked "Generate the preventive maintenance
+#: schedule", the udr sub-agent rewrote it as "... for all buildings" and gave it to the records engine,
+#: whose generic plan missed what only the recipes read (turn-02dab97aac114240). This half is the
+#: register's own reading, by its recipe in skills/udr/property-records.md: the building the question
+#: names, else every building of the asker's company that holds the register (Hussain, 11 Dec 2026:
+#: "all buildings" - the first version named the sample buildings, which no other company can see).
+RECORDS_ALONGSIDE_SCOPE = (
+    "\n\nScope of this task: answer it for the building the question names; when it names none, for every "
+    "building of the company that holds these records, one line per building - the other agent on this "
+    "turn gives the page's own view. Run that register's recipe from the property-records reference with "
+    "udr_execute_select and name the buildings in the first line. Do not hand this question to "
+    "answer_from_records."
+)
+
+
+def _dated(prompt: str, today: date | None = None) -> str:
+    """The records agent's task with today's date in front (11 Dec 2026). Its recipes count "this
+    month", "overdue" and "expired" from today; without the date it took one written in the records."""
+    d = today or date.today()
+    return f"Today is {d.isoformat()} ({d.strftime('%A')}).\n\n{prompt}"
+
+
 @tool
 async def task(agent: str, prompt: str) -> str:
     """Spawn a domain subagent to handle a focused piece of work independently.
@@ -772,6 +825,15 @@ async def task(agent: str, prompt: str) -> str:
         return json.dumps({
             "error": "Task runner not initialised. Call init_meta_tools() at startup."
         })
+    from ..http_client import turn_records_alongside as _turn_records_alongside
+
+    if agent == "udr":
+        # Only the records agent: a page engine given its own part of a two-part question must not be
+        # handed the other part as well.
+        prompt = _whole_question(prompt)
+        if _turn_records_alongside.get():
+            prompt = prompt.rstrip() + RECORDS_ALONGSIDE_SCOPE
+        prompt = _dated(prompt)
     log.info("meta.task", agent=agent, prompt_len=len(prompt))
     # What this sub-agent runs is traced under THIS call, not under whichever `task` opened last.
     from . import trace as _trace

@@ -27,7 +27,8 @@ import structlog
 from . import activity_log, spaces
 
 from ..config import DEFAULT_COMPLIANCE_SUMMARY_MODEL, settings
-from .phase2_intents import Phase2AgentId, certain_engine, resolve_phase2_engine
+from .phase2_intents import (Phase2AgentId, certain_engine, names_property_records, records_alongside,
+                             resolve_phase2_engine)
 from .skills import routable_skills
 from . import llm_cost
 
@@ -70,6 +71,16 @@ _PROMPT = (
     "What is being renewed decides it: a CONTRACT that ends, expires or comes up for renewal is a "
     "contract question (its dates are on the contract), never a compliance one; compliance renews "
     "certificates and accreditations.\n\n"
+    # 4 Dec 2026: "How many leases expire in 2027, by month?" was answered from the certificate
+    # register. The owner's property records have registers of their own, and udr reads them.
+    "The same goes for the owner's own property records, which udr holds: a lease that expires or "
+    "comes up for renewal, a tenant, rent and what is unpaid or delinquent, a lettable unit and "
+    "whether it is vacant, a budget line and its actual, a loan and its debt service, an insurance "
+    "policy the OWNER holds on a building with its renewal date, claims and the cover a loan "
+    "requires, property tax and its appeal dates, ownership, a valuation, a building violation, "
+    "staff with their rota, hours and overtime, a capital project, a utility bill or the price per "
+    "kWh, and whether a vendor invoice is paid. None of these is a certificate. A CONTRACTOR'S "
+    "insurance is: that one is compliance.\n\n"
     "Choose exactly one agent from the catalogue. List a second agent under also ONLY when "
     "the question cannot be answered in full without that agent's own data — two registers "
     "the answer must join. A question one agent answers completely has an empty also, even "
@@ -82,8 +93,17 @@ _PROMPT = (
     "other record does or does not exist; finding it is the agent's job. A question naming "
     "something CONTEXT does not mention goes to the agent whose register holds that kind of "
     "record, never to clarify.\n\n"
+    # 11 Dec 2026 (Hussain: any follow-up wording should work): "list all of the records" after an answer
+    # was not on the phrase list and was asked back which area. The router reads the turn before.
+    "CONTEXT may begin with PREVIOUS QUESTION and PREVIOUS ANSWER: the conversation so far. Set "
+    "followup true when the QUESTION cannot be understood without them - it points at what was just "
+    "answered (\"list all of the records\", \"why?\", \"sort them by vendor\", \"and for the other building?\", "
+    "\"break it down\", \"what about last year\") - and route it to the agent whose register answered "
+    "the previous question; never return clarify for a follow-up whose subject the previous turn "
+    "gives. Set followup false for a question that stands on its own, even in the same "
+    "conversation.\n\n"
     "Return JSON only: {\"agent\": \"<id or clarify>\", \"also\": [ids], "
-    "\"reason\": \"one short sentence\"}."
+    "\"reason\": \"one short sentence\", \"followup\": true|false}."
 )
 
 _SCHEMA = {
@@ -92,8 +112,9 @@ _SCHEMA = {
         "agent": {"type": "string"},
         "also": {"type": "array", "items": {"type": "string"}},
         "reason": {"type": "string"},
+        "followup": {"type": "boolean"},
     },
-    "required": ["agent", "also", "reason"],
+    "required": ["agent", "also", "reason", "followup"],
     "additionalProperties": False,
 }
 
@@ -128,6 +149,35 @@ def agent_for_question(question: str, llm_choice: str | None = None) -> str | No
 _BLOCKED = re.compile(r"\bblock(?:ed|s|ing)?\b", re.IGNORECASE)
 _VENDOR_WORD = re.compile(r"\b(?:vendors?|contractors?|suppliers?)\b", re.IGNORECASE)
 _CERT_WORD = re.compile(r"certificat|accredit|insur|lapse|expir|licen|renew", re.IGNORECASE)
+
+
+_WARRANTY_WORD = re.compile(r"\bwarrant(?:y|ies)\b", re.IGNORECASE)
+
+
+def property_records_agent(question: str | None, chosen: str | None, known: set[str]) -> str | None:
+    """The agent for a question about the owner's property records: the records agent (udr), whatever
+    was chosen, because which register holds a lease, a budget line or a loan is known from the words.
+
+    Asked the stakeholder questions on 4 Dec 2026 the model asked back on "How many renewal are expiring
+    each month/quarter/year?", sent the land assessments to the document reader and "which equipment
+    repairs are above budget" to the work-order engine. One exception: the warranty schedule is the
+    work-order engine's own read, so a warranty question it was given stays with it. A space that does
+    not have the records agent keeps the choice it was given."""
+    if "udr" not in known or not names_property_records(question):
+        return chosen
+    if chosen == "wo_engine" and _WARRANTY_WORD.search(question or ""):
+        return chosen
+    return "udr"
+
+
+def with_records_alongside(question: str | None, agent: str | None, also: list[str], known: set[str]) -> list[str]:
+    """`also` with the records agent added when a specialist answers a question whose facts only the
+    records agent reads (phase2_intents.records_alongside). Never added twice, never to itself, and
+    never in a space without the records agent."""
+    out = [a for a in also]
+    if agent and agent != "udr" and "udr" in known and "udr" not in out and records_alongside(question):
+        out.append("udr")
+    return out
 
 
 def _asks_blocked_vendors(question: str) -> bool:
@@ -249,14 +299,21 @@ async def select_agent(question: str, context_note: str | None = None,
     )
 
     agent = str(chosen.get("agent") or "").strip()
+    followup = bool(chosen.get("followup"))
     also = [str(a).strip() for a in (chosen.get("also") or []) if str(a).strip() in known]
     reason = str(chosen.get("reason") or "")[:200]
+
+    # The owner's property records are the records agent's (property_records_agent).
+    if property_records_agent(question, None if agent == "clarify" else agent, known) == "udr" and agent != "udr":
+        log.info("agent_router.property_records", was=agent)
+        reason = (reason + " | the owner's property records are the records agent's")[:200]
+        agent, also = "udr", [a for a in also if a != "udr"]
 
     if agent == "clarify":
         # The model could not place it. That is an answer, not a failure — the orchestrator
         # loop asks the user rather than a keyword table guessing on their behalf.
         log.info("agent_router.clarify", reason=reason)
-        return {"agent": None, "also": also, "reason": reason, "source": "llm", "clarify": True}
+        return {"agent": None, "also": also, "reason": reason, "source": "llm", "clarify": True, "followup": followup}
     if agent not in known:
         log.warning("agent_router.unknown_agent", named=agent, known=sorted(known))
         eng = resolve_phase2_engine(user_message=question, context_note=context_note)
@@ -271,9 +328,15 @@ async def select_agent(question: str, context_note: str | None = None,
     gated = _out_of_module(space, agent, "llm")
     if gated:
         return gated
-    also = [a for a in also if spaces.allows(space, a)]
+    added = with_records_alongside(question, agent, also, known)
+    # Alongside whenever the question is one the rule names and udr runs beside the specialist -
+    # whoever put it there. 11 Dec 2026: the routing model had already named udr, so nothing was
+    # "added", the flag stayed False and the answer led with the company-wide figures.
+    alongside = agent != "udr" and "udr" in added and records_alongside(question)
+    also = [a for a in added if spaces.allows(space, a)]
     log.info("agent_router.selected", agent=agent, also=also, reason=reason)
-    return {"agent": agent, "also": also, "reason": reason, "source": "llm"}
+    return {"agent": agent, "also": also, "reason": reason, "source": "llm", "followup": followup,
+            "records_alongside": alongside and "udr" in also}
 
 
 def areas_after_override(agent: str, also: list[str], sure: str | None, known: set[str]) -> tuple[str, list[str]]:

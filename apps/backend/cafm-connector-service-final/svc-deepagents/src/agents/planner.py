@@ -89,6 +89,13 @@ def needs_plan(question: str, routing: dict[str, Any] | None = None) -> bool:
     router gave to more than one area. The second was never asked: a question the router read as
     "compliance, and also work orders" got a one-step plan unless its wording happened to match
     is_multi_part, and the loop was left to work the two areas out by itself."""
+    # The owner's property records and the shapes the records agent answers alongside a specialist
+    # are not planned (11 Dec 2026): a plan calls tools directly, so the records agent's recipes -
+    # which building, which register, which formula - never ran, and five of the property question
+    # bank's answers came back company-wide or empty.
+    from .phase2_intents import names_property_records, records_alongside
+    if names_property_records(question) or records_alongside(question):
+        return False
     if is_multi_part(question):
         return True
     r = routing or {}

@@ -3,6 +3,7 @@ Direct CRUD REST endpoints — no AI, no interpretation.
 These are intended for structured tool calls from the DeepAgents orchestrator
 when it already knows exactly what table/record it wants.
 """
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -76,8 +77,25 @@ def _http_error(exc: Exception) -> HTTPException:
     if isinstance(exc, (ColumnNotFoundError, RecordNotFoundError)):
         log.warning("route.not_found", exc_type=type(exc).__name__, detail=str(exc))
         return HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc))
+    # A query the database refused (a bad column, an ORDER BY a UNION cannot take) is the caller's
+    # to fix (11 Dec 2026): a 400 naming the database's reason in a plain sentence - never the SQL or
+    # a trace - lets the chat's records agent correct its SQL and run it again. As a 500 it read as
+    # "the service hit an error" and the question went unanswered.
+    from sqlalchemy.exc import DataError, NotSupportedError, ProgrammingError
+    if isinstance(exc, (ProgrammingError, NotSupportedError, DataError)):
+        reason = _database_reason(exc)
+        log.warning("route.query_refused", exc_type=type(exc).__name__, reason=reason)
+        return HTTPException(status.HTTP_400_BAD_REQUEST, detail=f"The database could not run this query: {reason}.")
     log.error("route.unexpected_error", exc_type=type(exc).__name__, detail=str(exc)[:300], exc_info=True)
     return HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
+def _database_reason(exc: Exception) -> str:
+    """The database's own first line, without the driver's class name or the statement."""
+    text = str(getattr(exc, "orig", None) or exc).strip().splitlines()[0] if str(getattr(exc, "orig", None) or exc).strip() else ""
+    text = re.sub(r"^<class '[^']+'>:\s*", "", text)
+    text = re.sub(r"^\([^)]*\)\s*", "", text)
+    return text.rstrip(".")[:200] or "the query is not valid"
 
 
 # ── Schema introspection ──────────────────────────────────────────────────────

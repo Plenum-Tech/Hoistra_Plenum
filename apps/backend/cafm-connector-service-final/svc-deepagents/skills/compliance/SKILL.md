@@ -173,3 +173,12 @@ Join keys out: `vendor_id` → `vendors.id`; `asset_id` → `assets.id`; `docume
 - Never list a row whose own status contradicts the filter the user asked for.
 - Never say "no vendors blocked" when the summary's `risk_dashboard.vendors_blocked > 0`.
 - Never ask for Fiix credentials — Fiix is for CMMS schema mapping, never for compliance data.
+
+## Plant whose inspection is on an equipment log (10 Dec 2026)
+
+Some buildings keep an equipment log on each asset (an inspection date, the installation permit and any inspection
+deficiency) beside the certificates in the register. A certificate exists only for plant with a certificate type
+(an emergency generator, a fire pump, an elevator); other plant, such as a chiller, may have its inspection on the
+log only. When the records agent reports alongside you, it reads the log. Report the certificates you hold; never
+call such plant uncertified or its inspection missing on the strength of the register alone. Comparing compliance
+attainment across properties uses each building's snapshot (compliant ÷ due), which the records agent holds.

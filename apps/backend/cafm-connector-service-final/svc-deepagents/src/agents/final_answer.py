@@ -101,7 +101,7 @@ LENS
 
 QUESTION
 {question}
-{scope}{shown}
+{scope}{shown}{lead}
 DRAFT (not evidence)
 {draft}
 
@@ -119,6 +119,19 @@ Do not repeat what the cards show: no table and no list of those rows, and no co
 references or day counts. Write the direct answer in one or two sentences - the count, and the items by
 name when there are five or fewer - then only what the cards do not show (a cause, a consequence, what
 to do next). If the cards show everything, the one or two sentences are the whole answer.
+"""
+
+#: When the records agent ran beside a page engine for a property-record
+#: question (http_client.turn_records_alongside, 11 Dec 2026). "What is the average work order completion
+#: time based on category?" was asked of Harbor Hospital's records: the records agent returned HVAC 36
+#: hours, plumbing 8, electrical 4, and the writer kept only the Work Orders engine's company-wide table,
+#: because "a lookup is a short answer ... one table" left it to pick one (turn-e82a840c2bf34d67).
+RECORDS_ALONGSIDE_LEAD = """
+WHICH PART LEADS: this question is about buildings' own property records - the building the question
+names, else each building of the company that holds them. The database rows read for those buildings answer
+it: lead with those figures, building by building, and name each building where a result gives its name.
+Then ONE line with the page view's headline figure, labelled with the scope it covers (company-wide, or the
+building) - no table and no list for it. Never drop the buildings' figures from the database rows.
 """
 
 STRICT_NOTE = """
@@ -189,7 +202,7 @@ def _results_text(results: dict[str, dict[str, Any]]) -> str:
 
 
 def _prompt(question: str, draft: str, drafts: list[str], results: dict[str, dict[str, Any]], scope: str = "",
-            shown: str = "") -> str:
+            shown: str = "", lead: str = "") -> str:
     texts = [d for d in [draft, *drafts] if d and d.strip()]
     joined = "\n\n---\n\n".join(texts)
     if len(joined) > DRAFT_CHARS:
@@ -198,7 +211,7 @@ def _prompt(question: str, draft: str, drafts: list[str], results: dict[str, dic
                                results=_results_text(results), states=ev.STATE_RULES,
                                forms=answer_spec.prompt_block(answer_spec.form_for(results), answer_spec.parts_of(question)),
                                scope=(f"\nSCOPE CARRIED FROM THE CONVERSATION (a hard filter): {scope}\n" if scope else ""),
-                               shown=SHOWN_NOTE.format(shown=shown) if shown else "")
+                               shown=SHOWN_NOTE.format(shown=shown) if shown else "", lead=lead or "")
 
 
 def _unwritten(results: dict[str, dict[str, Any]]) -> str:
@@ -226,7 +239,7 @@ def _score(answer: str, question: str, results: dict[str, dict[str, Any]]) -> tu
 
 async def write(question: str, draft: str, *, results: dict[str, dict[str, Any]], drafts: list[str] | None = None,
                 llm: Llm, first: Llm | None = None, previous: str | None = None,
-                scope: str = "", shown: str = "") -> tuple[str, dict[str, Any]]:
+                scope: str = "", shown: str = "", lead: str = "") -> tuple[str, dict[str, Any]]:
     """The answer the user reads, and a report of how it was written and checked.
 
     `first` writes the first version when given (the caller's streaming model call, so the chat
@@ -249,7 +262,7 @@ async def write(question: str, draft: str, *, results: dict[str, dict[str, Any]]
                               "form": answer_spec.form_for(results), "parts": answer_spec.parts_of(question)}
     rid = trace.on_step_open("final", "final answer", {"evidence": evidence, "failed": failed, "drafts": len(drafts),
                                                        "outcome": report["outcome"]})
-    prompt = _prompt(question, draft, drafts, results, scope, shown)
+    prompt = _prompt(question, draft, drafts, results, scope, shown, lead)
     try:
         answer = (await (first or llm)(SYSTEM, prompt, "final_answer")).strip()
         if not answer:

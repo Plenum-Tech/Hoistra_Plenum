@@ -280,3 +280,11 @@ A standalone facility issue unrelated to A/B/C still uses the two-phase flow abo
 - Never invent an approver, a WO code, or a scheduled date.
 - Never claim a transition happened before the tool confirmed it.
 - Never use `create_work_order` in chat — that is for programmatic bulk creation.
+
+## Jobs closed on dates without times (10 Dec 2026)
+
+Some buildings' jobs were opened and closed on dates without times, so a job closed the same day reads as 0 hours
+from its dates; the hours it took are written in its description ("hours to close 8"). When the records agent
+reports alongside you on a completion-time question, it reads those: give the counts, categories and status, and
+leave the hours to its answer rather than reporting 0. Planned visits that are not under a contract show in PPM
+health as "Unassigned"; that is expected.

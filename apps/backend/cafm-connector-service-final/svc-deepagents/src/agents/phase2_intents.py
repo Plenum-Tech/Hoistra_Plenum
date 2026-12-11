@@ -205,6 +205,118 @@ WO_CODE_WEIGHT = 2.0
 #: there, not guessing. Below it the question is genuinely open and the model's reading wins.
 CERTAIN_MARGIN = 1.0
 
+#: Records the owner keeps about the property itself, each with a register of its own since 4 Dec 2026
+#: (leases, tenant_ledger, budget_actuals, loans, insurance_policies, employees, capex_projects ...).
+#: None of them is any engine's: the record-question engine answers them. The words matter because
+#: the keyword table reads "expiry", "expired" and "renewal" as compliance, "invoice" as contract
+#: performance and "schedule" as work orders - and a lease expires, an invoice is unpaid, staff have
+#: a schedule. Asked "How many leases expire in 2027, by month?", chat answered from the certificate
+#: register that it held no leases.
+_PROPERTY_RECORDS = re.compile(
+    r"\b(?:leas(?:e|es|ed|ing)|tenants?|tenanc(?:y|ies)|rent|rents|rental|rent roll|delinquen\w*|arrears|"
+    r"renewal rates?|renewals? (?:are |is )?expiring|"
+    r"mov(?:e|es|ing)[- ]?(?:in|out)s?|stacking plan|floor ?plans?|vacan(?:t|cy|cies)|occupancy rates?|"
+    r"lettable units?|"
+    r"budget(?:s|ed)?|underbudget|overbudget|noi|net operating income|expenditures?|"
+    r"local laws?|local law requirements?|local compliance requirements?|"
+    r"cap[- ]?ex|capital projects?|reforecasts?|"
+    r"loans?|mortgages?|debt service|debt|lenders?|"
+    r"(?:property )?tax (?:appeals?|assessments?|protests?)|property tax(?:es)?|"
+    r"chain of ownership|ownership|owning entity|market value|valuations?|apprais(?:al|als|ed)|"
+    r"roof (?:lifespan|life)|prior to purchas?e|prior to purchace|date of purchase|condition of the land|"
+    r"(?:building )?violations?|"
+    r"employees?|staff|staffing|headcount|turnover|overtime|timesheets?|rotas?|rosters?|payroll|"
+    r"warrant(?:y|ies)|"
+    r"utility bills?|(?:price|cost) per (?:kwh|unit of energy)|tariff history|supply contracts?|energy contracts?|"
+    r"affordable housing|inspection deficienc(?:y|ies)|recertifications?|subsid(?:y|ies)|potential rent|"
+    # 10 Dec 2026, the property question bank: registers only the records agent reads.
+    r"(?:un)?favou?rable variances?|revenue sources?|(?:unit|building) upgrades?|improve the value|"
+    r"installation permits?|useful life|need(?:s)? replacement|replacement in the next|"
+    r"creating the most risk|value of (?:this|the) risk|compliance attainment|"
+    r"unpaid invoices?|overdue invoices?|invoices? (?:are |is )?(?:unpaid|overdue|on hold)|accounts payable|"
+    # 11 Dec 2026: new questions on the same registers, asked in other words (the routing model sent one
+    # of them to doc_rag). Residents, down units, CAM, payments behind, spend against plan, occupancy,
+    # the purchase and who owned it before, the porter's rota, the housing agency's inspection.
+    r"residents?|apartments?|units? (?:are |is )?down|down units?|cam|common area maintenance|"
+    r"behind on (?:rent|payments?)|past[- ]due (?:rent|balances?|amounts?)|"
+    r"invoices? (?:not (?:yet )?paid|outstanding|awaiting payment)|oldest invoices?|"
+    r"(?:spend|spending|expenses?|expense lines?|actuals?|costs?)(?:\W+\w+){0,5}?\W+"
+    r"(?:vs\.?|versus|against|compared? to|over|under) (?:the )?plan|"
+    r"(?:best|highest|lowest|worst|current|average) occupancy|occupancy (?:levels?|by)|"
+    r"acquisitions?|acquired|purchase price|(?:bought|purchased) (?:the|this) (?:building|property)|"
+    r"environmental (?:site )?assessments?|owned (?:the|this) (?:building|property)|(?:previous|prior) owners?|"
+    r"porters?|janitors?|agency inspections?|housing authority)\b",
+    re.IGNORECASE)
+#: The owner's own insurance on a building: a policy, its renewal, a claim, cover a loan requires.
+_OWNER_INSURANCE = re.compile(
+    r"\b(?:property insurance|insurance (?:polic(?:y|ies)|claims?|renewals?|coverage|cover|premiums?|deadlines?)|"
+    r"liability polic(?:y|ies)|flood (?:cover(?:age)?|insurance|polic(?:y|ies))|umbrella polic(?:y|ies))\b",
+    re.IGNORECASE)
+#: ... unless it is a contractor's, which is a certificate the compliance register holds.
+_VENDOR_WORDS = re.compile(r"\b(?:vendors?|contractors?|suppliers?|subcontractors?)\b", re.IGNORECASE)
+#: At the start of a word: a household "recertification" is not a certificate.
+_CERTIFICATE_WORDS = re.compile(r"\bcertificat|\baccredit", re.IGNORECASE)
+
+
+def names_property_records(message: str | None) -> bool:
+    """Whether the question names the owner's property records - a lease, a tenant's rent, a budget,
+    a loan, the owner's insurance, staff, a capital project, a tax appeal, ownership, a violation, a
+    warranty, a utility bill or an unpaid invoice - and not a certificate.
+
+    A question that names a certificate or an accreditation is the compliance register's whatever
+    else it mentions ("are any lease-related certificates expired?")."""
+    text = message or ""
+    if not text or _CERTIFICATE_WORDS.search(text):
+        return False
+    if _PROPERTY_RECORDS.search(text):
+        return True
+    return bool(_OWNER_INSURANCE.search(text)) and not _VENDOR_WORDS.search(text)
+
+
+#: Question shapes a specialist owns whose answer needs facts only the records agent reads (10 Dec 2026):
+#: the hours a job took to close and its category share, an equipment log's inspection date, permit and
+#: deficiency for plant with no certificate type, an end-use meter's expected kWh, planned-maintenance
+#: visits completed against pending, and the risks spread across insurance, budget and the portfolio.
+#: The specialist still answers; the records agent runs alongside it (Hussain's choice).
+_RECORDS_ALONGSIDE = re.compile(
+    r"\b(?:(?:work orders? )?completion time|percentage of (?:total |open |all )?work orders|"
+    r"work orders? (?:does|do) each category|prev\w*ntive maintenance schedule|"
+    r"inspection certificates?|installation permits?|equipment warrant(?:y|ies)|"
+    r"ineff?[ie]cien\w*|energy usage by category|usage by category|top risks?)\b",
+    re.IGNORECASE)
+
+
+#: The four sample buildings that carry a full set of property records (loaded 10 Dec 2026 in Plenum
+#: Technologies). Their equipment log, the hours each job took to close and their end-use meters are only
+#: in the records the records agent reads. Full names and codes only (11 Dec 2026): "Maple", "Cedar" and
+#: "Willow" alone are common building names, and another company's "Cedar Court" must keep its engine's
+#: answer. Elsewhere a match only adds the records agent, which reads the asker's own company.
+_SAMPLE_BUILDING = re.compile(
+    r"\b(?:b-75[1-4]|maple residential|cedar office|harbou?r hospital|willow affordable)\b",
+    re.IGNORECASE)
+#: A topic a page engine owns, where a sample building's answer also needs its records.
+_SHARED_TOPIC = re.compile(
+    r"\b(?:work ?orders?|jobs?|ppm|planned maintenance|prev\w*ntive maintenance|maintenance (?:schedule|visits?|tasks?)|"
+    r"inspections?|certificates?|permits?|warrant(?:y|ies)|deficienc(?:y|ies)|energy|electricity|kwh|usage|"
+    r"consumption|lighting|hvac|meters?|risks?|equipment|assets?|chillers?|generators?|pumps?|elevators?|lifts?|"
+    r"boilers?|replacement|useful life)\b",
+    re.IGNORECASE)
+
+
+def records_alongside(message: str | None) -> bool:
+    """Whether the records agent should run alongside the specialist chosen for this question.
+
+    The bank's phrasings (_RECORDS_ALONGSIDE), or - 11 Dec 2026, "whatever is asked" - a question that
+    names one of the sample buildings on a topic a page engine owns: "When does the chiller's inspection
+    expire at Harbor Hospital?" went to compliance alone, whose register holds no chiller certificate.
+    A question that names no building, or another one, is answered by its engine as asked."""
+    text = message or ""
+    if not text:
+        return False
+    if _RECORDS_ALONGSIDE.search(text):
+        return True
+    return bool(_SAMPLE_BUILDING.search(text) and _SHARED_TOPIC.search(text))
+
 
 def phase2_scores(message: str) -> dict:
     """Each engine's keyword score for this message. Empty when nothing matched."""
@@ -232,6 +344,8 @@ def certain_engine(message: str) -> "Phase2AgentId | None":
     "work order" and "SLA breach", not "how are things". A question with no keywords at all, or
     two engines close together, is not certain and nothing here overrides a reading of it.
     """
+    if names_property_records(message):
+        return None
     scores = phase2_scores(message)
     if not scores:
         return None
@@ -372,6 +486,11 @@ def resolve_phase2_engine(
     from_tools = engines_from_tool_calls(tool_calls)
     if from_tools:
         return from_tools[0]
+
+    # The owner's property records are no engine's (see _PROPERTY_RECORDS). Only the question is
+    # read for this: the page the user is on may mention tenants without the question being about them.
+    if names_property_records(user_message):
+        return None
 
     blob_parts = [
         user_message or "",

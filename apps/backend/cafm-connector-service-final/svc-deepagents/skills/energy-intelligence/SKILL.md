@@ -498,3 +498,10 @@ scope is the answer, not an obstacle.
 - Never present a condition score without its provenance.
 - Never state a cause the metering cannot support — building-level data infers, it does not
   attribute.
+
+## End-use sub-meters (10 Dec 2026)
+
+A building may have one meter per end use (its description names it: HVAC, Lighting, Pumps, Other) beside a
+whole-building meter, sometimes with one reading per month. Usage by category is the sub-meters' readings for the
+period; the whole-building meter is not a category. Expected kWh and the contract rate per kWh are in
+usage_expectations, which the records agent reports alongside you.
