@@ -136,10 +136,11 @@ class TestTheWriterUsesIt:
     def test_every_reference_column_is_resolved(self):
         src = self._source()
         assert "for _ref_col in REFERENCES:" in src
-        assert "_refs.resolve(_ref_col, _rh)" in src
+        assert "_refs.resolve(_ref_col, _rh, building=safe_row.get(\"building_id\"))" in src
 
     def test_a_column_the_table_has_not_got_is_skipped(self):
-        assert "if _ref_col not in db_cols:" in self._source()
+        # ... and one the reference does not apply to (reference_link.REFERENCE_TABLES, 11 Dec 2026).
+        assert "if _ref_col not in db_cols or not reference_applies(_ref_col, safe_table):" in self._source()
 
     def test_an_unresolved_reference_is_dropped_rather_than_written_as_a_name(self):
         src = self._source()
@@ -150,4 +151,52 @@ class TestTheWriterUsesIt:
         assert '"references": _refs.report(),' in src
 
     def test_the_four_columns_that_matter_are_covered(self):
-        assert set(rl.REFERENCES) == {"asset_id", "vendor_id", "contract_id", "part_id"}
+        assert {"asset_id", "vendor_id", "contract_id", "part_id"} <= set(rl.REFERENCES)
+        # They apply wherever the column is; none is held to a building.
+        for col in ("asset_id", "vendor_id", "contract_id", "part_id"):
+            assert col not in rl.REFERENCE_TABLES and col not in rl.WITHIN_BUILDING
+
+    def test_the_property_links_apply_only_where_they_mean_the_register(self):
+        # 11 Dec 2026: an owner's property records. work_orders.project_id is not a capital project,
+        # ingestion_documents.tenant_id not a lessee, asset_readings.unit_id not a flat, and
+        # meter_readings.meter_id keeps its own meter link.
+        assert rl.applies("project_id", "capex_project_assets") and not rl.applies("project_id", "work_orders")
+        assert rl.applies("tenant_id", "leases") and not rl.applies("tenant_id", "ingestion_documents")
+        assert rl.applies("unit_id", "tenant_ledger") and not rl.applies("unit_id", "asset_readings")
+        assert rl.applies("meter_id", "energy_tariff_history") and not rl.applies("meter_id", "meter_readings")
+        assert rl.applies("asset_id", "work_orders")
+        # Every new link names the tables it applies to.
+        assert set(rl.REFERENCES) - {"asset_id", "vendor_id", "contract_id", "part_id"} == set(rl.REFERENCE_TABLES)
+
+    def test_a_buildings_own_codes_are_looked_up_within_its_building(self):
+        import asyncio
+
+        seen = []
+
+        async def fetch(sql, params):
+            seen.append((sql, dict(params)))
+            return [("00000000-0000-4000-8000-000000000101",)]
+
+        r = rl.ReferenceResolver(fetch, "org-1")
+        assert asyncio.run(r.resolve("unit_id", "101", building="B-UUID")) == "00000000-0000-4000-8000-000000000101"
+        assert "building_id::text = :b" in seen[-1][0] and seen[-1][1]["b"] == "b-uuid"
+        asyncio.run(r.resolve("vendor_id", "Acme", building="B-UUID"))   # a company's vendor: not held to it
+        assert "building_id" not in seen[-1][0] and "b" not in seen[-1][1]
+        asyncio.run(r.resolve("unit_id", "101", building="OTHER"))       # another building: its own lookup
+        assert seen[-1][1]["b"] == "other" and len(seen) == 3
+
+
+class TestASkippedCodeStillLinks:
+    """11 Dec 2026: "skip" on the extra-fields step dropped unit_code from a lease sheet before the
+    writer could resolve unit_id from it; a required link then refused every row."""
+
+    def test_a_link_code_survives_skip_and_anything_else_is_skipped(self):
+        from src.graph.nodes.preprocess_node import keep_reference_hints
+
+        skip = {"Leases": {"unit_code", "Tenant Code", "notes"}, "WOs": {"Asset Code", "comment"},
+                "Readings": {"meter", "x"}}
+        routing = {"Leases": "leases", "WOs": "work_orders", "Readings": "meter_readings"}
+        kept = keep_reference_hints(skip, routing)
+        assert kept == {"Leases": {"notes"}, "WOs": {"comment"}, "Readings": {"meter", "x"}}
+        # A table the writer would add the column to keeps the person's skip.
+        assert keep_reference_hints({"Cash": {"unit_code"}}, {"Cash": "petty_cash"}) == {"Cash": {"unit_code"}}

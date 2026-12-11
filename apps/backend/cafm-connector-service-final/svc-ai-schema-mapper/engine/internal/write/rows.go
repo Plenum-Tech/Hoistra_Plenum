@@ -25,11 +25,11 @@ func truthyStr(v cell.Cell) string {
 type tableMemo struct {
 	section map[[2]string]bool
 	meter   map[string]bool
-	ref     map[[2]string]bool // value: the miss was two matches, not none
+	ref     map[[3]string]bool // value: the miss was two matches, not none
 }
 
 func newTableMemo() *tableMemo {
-	return &tableMemo{section: map[[2]string]bool{}, meter: map[string]bool{}, ref: map[[2]string]bool{}}
+	return &tableMemo{section: map[[2]string]bool{}, meter: map[string]bool{}, ref: map[[3]string]bool{}}
 }
 
 func memoKey(s string) string { return pystr.Lower(pystr.Strip(s)) }
@@ -66,8 +66,12 @@ func (w *writer) meterFind(ctx context.Context, m *tableMemo, hint string) strin
 
 // reference is ReferenceResolver.resolve. A remembered miss records the hint and, as in Python,
 // costs no read.
-func (w *writer) reference(ctx context.Context, m *tableMemo, column, hint string) string {
-	k := [2]string{column, memoKey(hint)}
+func (w *writer) reference(ctx context.Context, m *tableMemo, column, hint, building string) string {
+	bld := ""
+	if ref, ok := w.spec.Reference(column); ok && ref.WithinBuilding {
+		bld = memoKey(building)
+	}
+	k := [3]string{column, memoKey(hint), bld}
 	if k[1] == "" {
 		return ""
 	}
@@ -83,7 +87,7 @@ func (w *writer) reference(ctx context.Context, m *tableMemo, column, hint strin
 		return ""
 	}
 	before := len(w.res.RefAmbiguous)
-	id, ok := w.res.Reference(ctx, column, hint)
+	id, ok := w.res.Reference(ctx, column, hint, building)
 	if !ok {
 		m.ref[k] = len(w.res.RefAmbiguous) > before
 	}
@@ -158,7 +162,7 @@ func (w *writer) resolveRows(ctx context.Context, p *tablePlan) []*rules.Row {
 		}
 		for _, ref := range spec.References {
 			col := ref.Column
-			if !p.resolveCols[col] {
+			if !p.resolveCols[col] || !ref.AppliesTo(t) {
 				continue
 			}
 			if rules.LooksLikeUUID(safe.Get(col)) {
@@ -171,7 +175,7 @@ func (w *writer) resolveRows(ctx context.Context, p *tablePlan) []*rules.Row {
 			}
 			rid := ""
 			if rh, _ := rules.ReferenceHint(spec, col, raw); rh != "" {
-				rid = w.reference(ctx, memo, col, rh)
+				rid = w.reference(ctx, memo, col, rh, truthyStr(safe.Get("building_id")))
 			}
 			if rid != "" {
 				safe.Set(col, cell.Of(rid))
@@ -179,6 +183,7 @@ func (w *writer) resolveRows(ctx context.Context, p *tablePlan) []*rules.Row {
 				safe.Pop(col)
 			}
 		}
+		popGenerated(p, safe)
 		if t == "meter_readings" && !rules.LooksLikeUUID(safe.Get("meter_id")) {
 			mh, _ := rules.MeterHint(spec, raw)
 			mid, mbid := "", ""
@@ -243,4 +248,14 @@ func unlinkedMessage(table, mh, hint, mbid string) string {
 	}
 	return fmt.Sprintf("[Node 9] %s: no meter for this row, so meter_id is null and the row cannot be written — "+
 		"meter reference %s, building hint %s, resolved building %s. %s", table, r(mh), r(hint), r(mbid), why)
+}
+
+// popGenerated is write_node's db_generated_cols: a column the database computes (GENERATED ALWAYS
+// AS ... STORED) is never sent - a value for it fails the row (11 Dec 2026).
+func popGenerated(p *tablePlan, safe *rules.Row) {
+	for c, ci := range p.colInfo {
+		if ci != nil && ci.Generated {
+			safe.Pop(c)
+		}
+	}
 }

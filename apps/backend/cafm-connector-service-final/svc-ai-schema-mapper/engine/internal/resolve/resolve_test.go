@@ -176,13 +176,13 @@ func TestAnAmbiguousMeterIsNeverCreated(t *testing.T) {
 func TestAReferenceMissIsAskedAgainLater(t *testing.T) {
 	ctx, tx := setup(t)
 	s := New(tx, spec, org, "plenum_cafm", nil, nil)
-	if _, ok := s.Reference(ctx, "vendor_id", "Acme Ltd"); ok {
+	if _, ok := s.Reference(ctx, "vendor_id", "Acme Ltd", ""); ok {
 		t.Fatal("no vendor yet")
 	}
 	if _, err := tx.Exec(ctx, "INSERT INTO plenum_cafm.vendors (id, organization_id, vendor_name) VALUES ('00000000-0000-4000-8000-0000000c0001', '"+org+"', 'Acme Ltd')"); err != nil {
 		t.Fatal(err)
 	}
-	if id, ok := s.Reference(ctx, "vendor_id", "acme ltd"); !ok || id != "00000000-0000-4000-8000-0000000c0001" {
+	if id, ok := s.Reference(ctx, "vendor_id", "acme ltd", ""); !ok || id != "00000000-0000-4000-8000-0000000c0001" {
 		t.Fatalf("got %q %v", id, ok)
 	}
 	rep := s.ReferenceReport()
@@ -194,7 +194,7 @@ func TestAReferenceMissIsAskedAgainLater(t *testing.T) {
 func TestALookupErrorIsNoMatchAndTheTransactionSurvives(t *testing.T) {
 	ctx, tx := setup(t, "ALTER TABLE plenum_cafm.assets RENAME COLUMN inventory_code TO inventory_code_gone")
 	s := New(tx, spec, org, "plenum_cafm", nil, nil)
-	if _, ok := s.Reference(ctx, "asset_id", "A-1"); ok {
+	if _, ok := s.Reference(ctx, "asset_id", "A-1", ""); ok {
 		t.Fatal("a failing lookup must read as no match")
 	}
 	var n int

@@ -24,6 +24,7 @@ const (
 	pyDecimal
 	pyDatetime
 	pyDate
+	pyTime
 )
 
 // pyVal is the Python object write_node hands asyncpg for one parameter, reduced to what decides
@@ -52,6 +53,8 @@ func pyOf(v coerce.Value) pyVal {
 		return pyVal{k: pyDatetime, s: v.S, aware: true}
 	case coerce.Date:
 		return pyVal{k: pyDate, s: v.S}
+	case coerce.Time:
+		return pyVal{k: pyTime, s: v.S}
 	}
 	return pyVal{}
 }
@@ -87,6 +90,8 @@ func (p pyVal) typeName() string {
 		return "datetime"
 	case pyDate:
 		return "date"
+	case pyTime:
+		return "time"
 	}
 	return "NoneType"
 }
@@ -100,6 +105,8 @@ func (p pyVal) qualName() string {
 		return "datetime.datetime"
 	case pyDate:
 		return "datetime.date"
+	case pyTime:
+		return "datetime.time"
 	}
 	return p.typeName()
 }
@@ -123,6 +130,13 @@ func (p pyVal) repr() string {
 	case pyDate:
 		y, m, d := atoi(p.s[0:4]), atoi(p.s[5:7]), atoi(p.s[8:10])
 		return fmt.Sprintf("datetime.date(%d, %d, %d)", y, m, d)
+	case pyTime:
+		// repr(datetime.time(7, 0)) == "datetime.time(7, 0)"; a second is shown only when it is set.
+		h, mi, sec := atoi(p.s[0:2]), atoi(p.s[3:5]), atoi(p.s[6:8])
+		if sec != 0 {
+			return fmt.Sprintf("datetime.time(%d, %d, %d)", h, mi, sec)
+		}
+		return fmt.Sprintf("datetime.time(%d, %d)", h, mi)
 	}
 	return "None"
 }
@@ -294,6 +308,9 @@ func (p pyVal) encode(col *pgschema.Column) (any, string) {
 	case dt == "interval":
 		return nil, fmt.Sprintf("'%s' object has no attribute 'days'", p.qualName())
 	case dt == "time without time zone":
+		if p.k == pyTime {
+			return p.s, ""
+		}
 		return nil, fmt.Sprintf("'%s' object has no attribute 'hour'", p.qualName())
 	case dt == "time with time zone":
 		return nil, fmt.Sprintf("'%s' object has no attribute 'tzinfo'", p.qualName())

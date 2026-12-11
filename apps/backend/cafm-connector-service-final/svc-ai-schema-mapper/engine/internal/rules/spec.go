@@ -8,6 +8,26 @@ type Reference struct {
 	HintKeys     []string `json:"hint_keys"`
 	Table        string   `json:"table"`
 	MatchColumns []string `json:"match_columns"`
+	// Tables is reference_link.REFERENCE_TABLES[column]: the only destination tables whose column of
+	// this name points at Table; empty means every table that has it (11 Dec 2026).
+	Tables []string `json:"tables"`
+	// WithinBuilding is column in reference_link.WITHIN_BUILDING: a building's own codes (unit 101,
+	// employee S1) are looked up among the row's building when the row has one.
+	WithinBuilding bool `json:"within_building"`
+}
+
+// AppliesTo is reference_link.applies: whether table's column of this name points at r.Table.
+func (r Reference) AppliesTo(table string) bool {
+	if len(r.Tables) == 0 {
+		return true
+	}
+	t := strings.ToLower(table)
+	for _, x := range r.Tables {
+		if x == t {
+			return true
+		}
+	}
+	return false
 }
 
 // Spec is src/engine/rules_spec.write_rules(): the rule tables, read from the Python modules.

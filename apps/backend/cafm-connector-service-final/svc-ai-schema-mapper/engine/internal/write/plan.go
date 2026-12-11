@@ -160,11 +160,12 @@ func (w *writer) planRows(p *tablePlan) ([]*rules.Row, map[string]int, int) {
 			}
 		}
 		for _, ref := range spec.References {
-			if p.resolveCols[ref.Column] {
+			if p.resolveCols[ref.Column] && ref.AppliesTo(t) {
 				h, _ := rules.ReferenceHint(spec, ref.Column, raw)
 				take(safe, ref.Column, h)
 			}
 		}
+		popGenerated(p, safe)
 		if t == "meter_readings" && !rules.LooksLikeUUID(safe.Get("meter_id")) {
 			h, _ := rules.MeterHint(spec, raw)
 			safe.Pop("meter_id")
@@ -185,8 +186,8 @@ func (w *writer) resolvedLater(p *tablePlan, col string) bool {
 	case "building_id", "section_id", "floor_id", "meter_id":
 		return true
 	}
-	_, ok := w.spec.Reference(col)
-	return ok
+	ref, ok := w.spec.Reference(col)
+	return ok && ref.AppliesTo(p.dest)
 }
 
 // cannotWrite predicts why a row would fail: asyncpg refusing a value, Postgres rejecting one

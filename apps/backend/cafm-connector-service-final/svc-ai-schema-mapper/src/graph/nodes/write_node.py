@@ -16,6 +16,7 @@ import asyncio
 import logging
 from datetime import datetime
 from datetime import date as _date
+from datetime import time as _time
 from typing import Optional
 from uuid import UUID as _UUID
 import uuid
@@ -40,7 +41,7 @@ from .meter_link import (
     is_sub_meter_for, meter_aliases_from_run, meter_hint, pick_section,
     meter_type_for, section_hint, supply_numbers,
 )
-from .reference_link import LIVE_ROW, REFERENCES, ReferenceResolver, hint_for
+from .reference_link import LIVE_ROW, REFERENCES, ReferenceResolver, applies as reference_applies, hint_for
 from ...models.migration import MigrationJob
 from ...db import get_async_session_factory
 from ...engine.selection import uses_go
@@ -170,6 +171,18 @@ _KNOWN_CORE_TABLES = frozenset({
     "users", "technicians", "vendors", "asset_categories", "maintenance_plans",
     "scheduled_maintenance", "work_order_tasks", "work_order_comments",
     "asset_readings", "asset_documents", "inventory_transactions",
+    # An owner's property records (11 Dec 2026). Their shape is what the chat's recipes and the
+    # Buildings page read, so a sheet's extra columns are not added to them unless approved - a lease
+    # sheet's unit_code and tenant_code are what its unit_id and tenant_id are resolved FROM, not
+    # columns of a lease.
+    "units", "floorplans", "tenants", "leases", "tenant_ledger", "employees", "staff_shifts",
+    "timesheets", "staff_overtime_snapshots", "staff_monthly_summaries", "loans", "insurance_policies",
+    "insurance_claims", "loan_insurance_requirements", "capex_projects", "capex_project_assets",
+    "budget_actuals", "invoice_payments", "property_tax_assessments", "property_valuations",
+    "ownership_transfers", "acquisition_assessments", "building_violations", "building_profiles",
+    "building_kpi_snapshots", "energy_tariff_history", "energy_supply_contracts", "usage_expectations",
+    "affordable_programs", "agency_inspections", "inspection_deficiencies", "tenant_recertifications",
+    "subsidy_receivables",
 })
 
 
@@ -1553,6 +1566,9 @@ def _foreign_key_columns_from_error(exc: object) -> list[str]:
 # so it is surfaced to the user for re-mapping — instead of asyncpg rejecting the WHOLE
 # row and silently losing every column of it.
 _COERCE_TYPE_MISMATCH = object()
+
+#: A time of day as a sheet writes it: 7:00, 07:00 or 07:00:00.
+_TIME_OF_DAY = re.compile(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$")
 _NO_SYSTEM_DEFAULT = object()
 
 
@@ -1734,6 +1750,19 @@ def _coerce_value_for_db_type(value: object, db_type: str, *, max_len: int | Non
             except Exception:
                 return _COERCE_TYPE_MISMATCH
         return _COERCE_TYPE_MISMATCH
+    # A time of day (11 Dec 2026): a rota's "07:00" reached asyncpg as text, which it refuses for a
+    # time column, so every shift was lost. HH:MM or HH:MM:SS, as a sheet writes it; anything else
+    # is set aside like any other value the column cannot take. The engine's coerce.ForType agrees.
+    if t == "time without time zone":
+        if isinstance(value, _time):
+            return value
+        m = _TIME_OF_DAY.match(s or "")
+        if m:
+            try:
+                return _time(int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+            except ValueError:
+                return _COERCE_TYPE_MISMATCH
+        return _COERCE_TYPE_MISMATCH
 
     # ── json / jsonb: asyncpg wants serialised text ─────────────────────────────────────
     if "json" in t:
@@ -1832,6 +1861,42 @@ _NATURAL_KEYS: dict[str, tuple[tuple[str, ...], ...]] = {
     "asset_readings": (("asset_id", "reading_type", "recorded_at", "value"),),
     # One schedule code covers every asset on that schedule: a plan is the code AND its asset.
     "maintenance_plans": (("sm_code", "asset_id"),),
+    # An owner's property records (11 Dec 2026): a re-upload of the same register must not add it
+    # again. Codes that are a building's own are keyed with the building (resolved before this runs).
+    "units": (("building_id", "unit_code"),),
+    "tenants": (("building_id", "tenant_code"),),
+    "leases": (("building_id", "lease_ref"),),
+    "employees": (("building_id", "employee_code"),),
+    "floorplans": (("building_id", "floorplan_code"),),
+    "capex_projects": (("building_id", "project_code"),),
+    "affordable_programs": (("building_id", "program"),),
+    "loans": (("building_id", "loan_number"),),
+    "insurance_policies": (("building_id", "policy_number"),),
+    "insurance_claims": (("building_id", "claim_number"),),
+    "building_violations": (("building_id", "violation_number"),),
+    "tenant_ledger": (("building_id", "charge_ref"),),
+    "budget_actuals": (("building_id", "fiscal_year", "period_month", "account_code"),),
+    "property_tax_assessments": (("building_id", "tax_year"),),
+    "ownership_transfers": (("building_id", "sequence_no"),),
+    "building_kpi_snapshots": (("building_id", "as_of"),),
+    "staff_monthly_summaries": (("building_id", "month"),),
+    "staff_overtime_snapshots": (("employee_id", "as_of"),),
+    "staff_shifts": (("employee_id", "shift_date", "start_time"),),
+    "timesheets": (("employee_id", "week_start"),),
+    "loan_insurance_requirements": (("loan_id", "coverage_type"),),
+    "capex_project_assets": (("project_id", "asset_id"),),
+    "energy_tariff_history": (("meter_id", "effective_from"),),
+    "agency_inspections": (("building_id", "inspection_category", "next_inspection_due"),
+                           ("building_id", "inspection_category", "inspection_date")),
+    "inspection_deficiencies": (("building_id", "?unit_id", "category", "description"),),
+    "tenant_recertifications": (("building_id", "?unit_id", "due_date"),),
+    "subsidy_receivables": (("building_id", "period_month", "?program_id"),),
+    "usage_expectations": (("building_id", "period_month", "?meter_id", "?asset_id"),),
+    "acquisition_assessments": (("building_id", "assessment_type", "subject"),),
+    "invoice_payments": (("?building_id", "invoice_ref"),),
+    "property_valuations": (("building_id", "valuation_date"),),
+    "building_profiles": (("building_id",),),
+    "energy_supply_contracts": (("building_id", "utility"),),
 }
 
 
@@ -2168,6 +2233,23 @@ _CORE_PARENTS: dict[str, tuple[str, ...]] = {
     "spare_parts": ("vendors",),
     "compliance_certificates": ("buildings", "assets", "vendors"),
     "work_order_parts": ("work_orders", "spare_parts"),
+    # An owner's property records (11 Dec 2026): each written after what it names, so a rent ledger
+    # finds its unit and lease, a rota its employee, a requirement its loan and policy.
+    "units": ("buildings", "floorplans"),
+    "leases": ("buildings", "units", "tenants"),
+    "tenant_ledger": ("buildings", "units", "tenants", "leases"),
+    "tenant_recertifications": ("units", "leases", "affordable_programs"),
+    "inspection_deficiencies": ("units", "agency_inspections"),
+    "agency_inspections": ("affordable_programs",),
+    "subsidy_receivables": ("affordable_programs",),
+    "staff_shifts": ("employees",),
+    "timesheets": ("employees",),
+    "staff_overtime_snapshots": ("employees",),
+    "insurance_claims": ("insurance_policies", "assets"),
+    "loan_insurance_requirements": ("loans", "insurance_policies"),
+    "capex_project_assets": ("capex_projects", "assets"),
+    "energy_tariff_history": ("energy_meters",),
+    "usage_expectations": ("energy_meters", "assets"),
 }
 
 
@@ -2527,7 +2609,7 @@ async def _apply_records_with_schema_alignment(
                     text(
                         """
                         SELECT column_name, data_type, is_nullable, column_default, numeric_scale,
-                               character_maximum_length, udt_name
+                               character_maximum_length, udt_name, is_generated
                         FROM information_schema.columns
                         WHERE table_schema = :schema_name AND table_name = :table_name
                         """
@@ -2565,6 +2647,11 @@ async def _apply_records_with_schema_alignment(
                     if str(r[2]).upper() == "NO" and r[3] is None
                 }
                 db_cols = set(db_col_type_map.keys())
+                # Computed by the database (GENERATED ALWAYS AS ...): a value sent for one fails the
+                # whole row. tenant_ledger.balance is amount - amount_paid, budget_actuals
+                # .variance_amount actual - budget; a sheet carrying them lost every row (11 Dec 2026).
+                db_generated_cols = {str(r[0]) for r in _col_rows
+                                     if len(r) > 7 and str(r[7] or "").upper() == "ALWAYS"}
                 if db_cols:
                     logger.info(f"[Node 9]   {safe_table}: {len(db_cols)} DB columns found")
 
@@ -2751,7 +2838,7 @@ async def _apply_records_with_schema_alignment(
 
                     # Codes and names to ids, for whichever of these columns this table has.
                     for _ref_col in REFERENCES:
-                        if _ref_col not in db_cols:
+                        if _ref_col not in db_cols or not reference_applies(_ref_col, safe_table):
                             continue
                         if looks_like_uuid(safe_row.get(_ref_col)):
                             # An id the file carries is written as it stands — unless it names
@@ -2761,13 +2848,17 @@ async def _apply_records_with_schema_alignment(
                                 safe_row.pop(_ref_col, None)
                             continue
                         _rh = hint_for(_ref_col, row)
-                        _rid = await _refs.resolve(_ref_col, _rh) if _rh else None
+                        _rid = (await _refs.resolve(_ref_col, _rh, building=safe_row.get("building_id"))
+                                if _rh else None)
                         if _rid:
                             safe_row[_ref_col] = _rid
                         else:
                             # Absent rather than guessed. A name written into a uuid column
                             # fails the row; a wrong id is worse, because it succeeds.
                             safe_row.pop(_ref_col, None)
+
+                    for _gen_col in db_generated_cols:
+                        safe_row.pop(_gen_col, None)
 
                     # The meter link. A reading carries no building of its own; it reaches one
                     # through its meter, so resolving the meter is what places the reading.

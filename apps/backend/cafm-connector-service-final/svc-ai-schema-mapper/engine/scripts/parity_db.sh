@@ -23,6 +23,9 @@ case "${1:-up}" in
       for f in $(ls "$OPS"/*.sql | sort); do $SQL -d parity_template < "$f" >/dev/null 2>&1 || true; done
     done
     $SQL -d parity_template < "$(dirname "$0")/parity_extras.sql" >/dev/null
+    $SQL -d parity_template < "$(dirname "$0")/parity_property_tables.sql" >/dev/null 2>&1 || true
+    # The migration that reshapes them runs after they exist, as it does on the deployed database.
+    $SQL -d parity_template < "$OPS/property_records_codes_per_building.sql" >/dev/null
     missing=$($SQL -d parity_template -At -c "SELECT string_agg(t, ',') FROM unnest(ARRAY['organizations','sites','buildings','building_sections','floors','assets','work_orders','vendors','vendor_contracts','energy_meters','meter_readings','compliance_certificates','ppm_visits','spare_parts','resources','inspections']) t WHERE to_regclass('plenum_cafm.'||t) IS NULL")
     [ -z "$missing" ] || { echo "parity schema is missing: $missing" >&2; exit 1; }
     $SQL -d parity -c "CREATE DATABASE parity_run TEMPLATE parity_template" >/dev/null

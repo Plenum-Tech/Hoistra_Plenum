@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -30,10 +31,14 @@ const (
 	JSON
 	UUID
 	Raw
+	Time // a time of day, HH:MM:SS (11 Dec 2026)
 )
 
 var kindNames = [...]string{"null", "mismatch", "text", "interval", "int", "decimal", "bool", "timestamp",
-	"timestamptz", "date", "json", "uuid", "raw"}
+	"timestamptz", "date", "json", "uuid", "raw", "time"}
+
+// timeOfDay is write_node._TIME_OF_DAY: 7:00, 07:00 or 07:00:00.
+var timeOfDay = regexp.MustCompile(`^(\d{1,2}):(\d{2})(?::(\d{2}))?$`)
 
 func (k Kind) String() string { return kindNames[k] }
 
@@ -167,6 +172,25 @@ func ForType(v cell.Cell, dbType string) Value {
 			return mismatch
 		}
 		return Value{K: Date, S: fmt.Sprintf("%04d-%02d-%02d", y, m, d)}
+	case t == "time without time zone":
+		// datetime.time(h, m, s): hour 0-23, minute and second 0-59, else ValueError -> mismatch.
+		if !isStr {
+			return mismatch
+		}
+		g := timeOfDay.FindStringSubmatch(s)
+		if g == nil {
+			return mismatch
+		}
+		h, _ := strconv.Atoi(g[1])
+		mi, _ := strconv.Atoi(g[2])
+		sec := 0
+		if g[3] != "" {
+			sec, _ = strconv.Atoi(g[3])
+		}
+		if h > 23 || mi > 59 || sec > 59 {
+			return mismatch
+		}
+		return Value{K: Time, S: fmt.Sprintf("%02d:%02d:%02d", h, mi, sec)}
 	case strings.Contains(t, "json"):
 		if isStr {
 			return Value{K: JSON, S: v.S}

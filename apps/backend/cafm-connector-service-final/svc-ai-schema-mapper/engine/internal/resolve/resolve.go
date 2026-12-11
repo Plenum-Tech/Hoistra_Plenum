@@ -54,7 +54,7 @@ type Set struct {
 	sectionCache  map[sectionKey]string
 	floorCache    map[sectionKey]*string
 	meterCache    map[string]*string
-	refCache      map[[2]string]string
+	refCache      map[[3]string]string
 	linkCache     map[[2]string]bool
 	assetIDs      map[string]string
 	assetBldg     map[string]string
@@ -82,7 +82,7 @@ func New(tx Tx, spec *rules.Spec, org, schema string, siteNames map[string]strin
 		tx: tx, spec: spec, org: org, schema: schema, sites: siteNames, log: log,
 		buildingCache: map[string]*string{}, sectionCache: map[sectionKey]string{},
 		floorCache: map[sectionKey]*string{}, meterCache: map[string]*string{},
-		refCache: map[[2]string]string{}, assetIDs: map[string]string{}, assetBldg: map[string]string{},
+		refCache: map[[3]string]string{}, assetIDs: map[string]string{}, assetBldg: map[string]string{},
 		linkCache:     map[[2]string]bool{},
 		RefUnresolved: map[string]map[string]bool{},
 	}
@@ -535,12 +535,19 @@ func (s *Set) createMeter(ctx context.Context, m MeterSpec) string {
 
 // Reference is ReferenceResolver.resolve: only hits are cached (a miss may be written by a later
 // table), two matches resolve to nothing.
-func (s *Set) Reference(ctx context.Context, column, hint string) (string, bool) {
+//
+// building narrows the lookup to the row's building for a WithinBuilding reference (reference_link
+// BUILDING_CLAUSE); it is ignored for any other.
+func (s *Set) Reference(ctx context.Context, column, hint, building string) (string, bool) {
 	ref, ok := s.spec.Reference(column)
 	if !ok || hint == "" {
 		return "", false
 	}
-	ck := [2]string{column, key(hint)}
+	bld := ""
+	if ref.WithinBuilding {
+		bld = key(building)
+	}
+	ck := [3]string{column, key(hint), bld}
 	if ck[1] == "" {
 		return "", false
 	}
@@ -556,10 +563,14 @@ func (s *Set) Reference(ctx context.Context, column, hint string) (string, bool)
 	if lr := LiveRow(ref.Table); lr != "" {
 		live = "\n   AND " + lr
 	}
-	sql := fmt.Sprintf("\nSELECT id::text FROM %s.%s t\n WHERE organization_id::text = $1\n   AND (%s)%s\n LIMIT 2\n",
-		s.schema, ref.Table, strings.Join(parts, " OR "), live)
+	within, args := "", []any{s.org, ck[1]}
+	if bld != "" {
+		within, args = "\n   AND building_id::text = $3", append(args, bld)
+	}
+	sql := fmt.Sprintf("\nSELECT id::text FROM %s.%s t\n WHERE organization_id::text = $1%s\n   AND (%s)%s\n LIMIT 2\n",
+		s.schema, ref.Table, within, strings.Join(parts, " OR "), live)
 	s.RefReads++
-	ids := sortedSet(s.fetch(ctx, sql, s.org, ck[1]), 0)
+	ids := sortedSet(s.fetch(ctx, sql, args...), 0)
 	if len(ids) == 1 {
 		s.RefResolved++
 		s.refCache[ck] = ids[0]

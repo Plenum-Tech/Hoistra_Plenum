@@ -71,7 +71,83 @@ REFERENCES: dict[str, tuple[tuple[str, ...], str, tuple[str, ...]]] = {
         ("part_id", "part_code", "part_number", "part_name", "part"),
         "spare_parts", ("part_code", "part_name"),
     ),
+    # An owner's property records (11 Dec 2026). A rent ledger names its unit and its lease, a rota
+    # its employee, a loan's insurance requirement its loan and policy. Before these, an upload left
+    # every one of them empty - and where the column is required (tenant_ledger.unit_id,
+    # staff_shifts.employee_id, loan_insurance_requirements.loan_id, ...) refused every row.
+    "unit_id": (
+        ("unit_id", "unit_code", "unit_ref", "unit_number", "unit_no", "unit"),
+        "units", ("unit_code", "unit_name"),
+    ),
+    "tenant_id": (
+        ("tenant_id", "tenant_code", "tenant_ref", "tenant_name", "tenant"),
+        "tenants", ("tenant_code", "tenant_name"),
+    ),
+    "lease_id": (
+        ("lease_id", "lease_ref", "lease_code", "lease_number", "lease"),
+        "leases", ("lease_ref",),
+    ),
+    "employee_id": (
+        ("employee_id", "employee_code", "employee_number", "employee_no", "staff_code", "staff_id",
+         "employee"),
+        "employees", ("employee_code",),
+    ),
+    "loan_id": (
+        ("loan_id", "loan_number", "loan_ref", "loan_code", "loan"),
+        "loans", ("loan_number",),
+    ),
+    "policy_id": (
+        ("policy_id", "policy_number", "policy_ref", "policy_no", "policy"),
+        "insurance_policies", ("policy_number",),
+    ),
+    "project_id": (
+        ("project_id", "project_code", "project_ref", "project_name", "project"),
+        "capex_projects", ("project_code", "project_name"),
+    ),
+    "program_id": (
+        ("program_id", "program_code", "program_name", "program", "programme"),
+        "affordable_programs", ("program",),
+    ),
+    "floorplan_id": (
+        ("floorplan_id", "floorplan_code", "floor_plan_code", "floorplan", "floor_plan"),
+        "floorplans", ("floorplan_code",),
+    ),
+    "meter_id": (
+        ("meter_id", "meter_ref", "meter_code", "mpan", "mprn", "meter"),
+        "energy_meters", ("mpan", "mprn", "dcc_device_id", "description"),
+    ),
 }
+
+#: column -> the only destination tables whose column of that name points where REFERENCES says.
+#: A column absent here resolves on every table that has it. The same name means something else
+#: elsewhere: work_orders.project_id is not a capital project, ingestion_documents.tenant_id is not
+#: a lessee, asset_readings.unit_id is not a flat, and meter_readings.meter_id has its own meter
+#: link (meter_link.py), which this must never pre-empt.
+REFERENCE_TABLES: dict[str, frozenset[str]] = {
+    "unit_id": frozenset({"leases", "tenant_ledger", "tenant_recertifications", "inspection_deficiencies"}),
+    "tenant_id": frozenset({"leases", "tenant_ledger"}),
+    "lease_id": frozenset({"tenant_ledger", "tenant_recertifications"}),
+    "employee_id": frozenset({"staff_shifts", "timesheets", "staff_overtime_snapshots"}),
+    "loan_id": frozenset({"loan_insurance_requirements"}),
+    "policy_id": frozenset({"insurance_claims", "loan_insurance_requirements"}),
+    "project_id": frozenset({"capex_project_assets"}),
+    "program_id": frozenset({"agency_inspections", "subsidy_receivables", "tenant_recertifications"}),
+    "floorplan_id": frozenset({"units"}),
+    "meter_id": frozenset({"energy_tariff_history", "usage_expectations"}),
+}
+
+#: Columns whose codes are a building's own: every building has a unit 101, an employee S1, a
+#: "Whole building" meter. Looked up among the row's building only when the row has one, so a
+#: company with two buildings does not find two units called 101 and link neither.
+WITHIN_BUILDING: frozenset[str] = frozenset({
+    "unit_id", "tenant_id", "lease_id", "employee_id", "project_id", "program_id", "floorplan_id", "meter_id",
+})
+
+
+def applies(column: str, table: str) -> bool:
+    """Whether REFERENCES[column] is what ``table``'s column of that name points at."""
+    only = REFERENCE_TABLES.get(column)
+    return only is None or str(table or "").lower() in only
 
 #: table -> the predicate (on alias ``t``) a row must pass to be linked to or matched on.
 #:
@@ -87,10 +163,13 @@ LIVE_ROW: dict[str, str] = {
 
 LOOKUP_SQL = """
 SELECT id::text FROM {schema}.{table} t
- WHERE organization_id::text = :org
+ WHERE organization_id::text = :org{building}
    AND ({match}){live}
  LIMIT 2
 """
+
+#: The clause LOOKUP_SQL takes for a WITHIN_BUILDING column on a row that names its building.
+BUILDING_CLAUSE = "\n   AND building_id::text = :b"
 
 #: Does an id the file already carries name a row that may not be linked to? A count, so the
 #: answer is always one row: an empty answer can only mean the read itself failed.
@@ -128,8 +207,9 @@ class ReferenceResolver:
         self._fetch = fetch
         self._org = str(organization_id or "")
         self._schema = schema
-        self._cache: dict[tuple[str, str], str | None] = {}
-        self._misses: set[tuple[str, str]] = set()
+        #: (column, hint, building - "" unless the column is WITHIN_BUILDING) -> id
+        self._cache: dict[tuple[str, str, str], str | None] = {}
+        self._misses: set[tuple[str, str, str]] = set()
         self._table = ""
         self._linkable: dict[tuple[str, str], bool] = {}
         self.reads = 0
@@ -142,11 +222,13 @@ class ReferenceResolver:
         self._table = str(table or "")
         self._misses.clear()
 
-    async def resolve(self, column: str, hint: str | None) -> str | None:
+    async def resolve(self, column: str, hint: str | None, building: str | None = None) -> str | None:
         spec = REFERENCES.get(column)
         if not spec or not hint:
             return None
-        key = (column, str(hint).strip().lower())
+        # The row's building narrows the lookup only for a building's own codes (WITHIN_BUILDING).
+        bld = str(building or "").strip().lower() if column in WITHIN_BUILDING else ""
+        key = (column, str(hint).strip().lower(), bld)
         if not key[1]:
             return None
         if key in self._cache:
@@ -158,10 +240,14 @@ class ReferenceResolver:
         match = " OR ".join(f"lower(coalesce({c}::text, '')) = :k" for c in match_cols)
         match += " OR id::text = :k"
         live = f"\n   AND {LIVE_ROW[table]}" if table in LIVE_ROW else ""
+        params = {"org": self._org, "k": key[1]}
+        if bld:
+            params["b"] = bld
         self.reads += 1
         rows = await self._fetch(
-            LOOKUP_SQL.format(schema=self._schema, table=table, match=match, live=live),
-            {"org": self._org, "k": key[1]},
+            LOOKUP_SQL.format(schema=self._schema, table=table, match=match, live=live,
+                              building=BUILDING_CLAUSE if bld else ""),
+            params,
         )
         ids = sorted({str(r[0]) for r in rows if r and r[0]})
         if len(ids) == 1:

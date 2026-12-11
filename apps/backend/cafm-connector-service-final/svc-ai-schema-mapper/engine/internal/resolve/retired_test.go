@@ -115,7 +115,7 @@ func unresolved(s *Set) map[string][]string {
 func TestTheMarkedNameAnExportedHistorySheetCarriesFindsNoVendor(t *testing.T) {
 	g := &register{rows: []vendorRow{{id: retiredID, name: "Apex Mechanical Ltd (deleted)", status: "deleted"}}}
 	s := retiredSet(g)
-	if id, ok := s.Reference(context.Background(), "vendor_id", "Apex Mechanical Ltd (deleted)"); ok {
+	if id, ok := s.Reference(context.Background(), "vendor_id", "Apex Mechanical Ltd (deleted)", ""); ok {
 		t.Fatalf("linked new work to the retired vendor %s", id)
 	}
 	if got := unresolved(s); !reflect.DeepEqual(got, map[string][]string{"vendor_id": {"Apex Mechanical Ltd (deleted)"}}) {
@@ -130,7 +130,7 @@ func TestACodeOrALegacyIDOnARetiredRowFindsNothing(t *testing.T) {
 	}}
 	s := retiredSet(g)
 	for _, hint := range []string{"APX-01", "VEN-0042"} {
-		if id, ok := s.Reference(context.Background(), "vendor_id", hint); ok {
+		if id, ok := s.Reference(context.Background(), "vendor_id", hint, ""); ok {
 			t.Fatalf("%s linked to the retired vendor %s", hint, id)
 		}
 	}
@@ -142,7 +142,7 @@ func TestASupplierTakenOnAgainIsFoundRatherThanAmbiguous(t *testing.T) {
 		{id: liveID, name: "Apex Mechanical Ltd", status: "active"},
 	}}
 	s := retiredSet(g)
-	if id, ok := s.Reference(context.Background(), "vendor_id", "Apex Mechanical Ltd"); !ok || id != liveID {
+	if id, ok := s.Reference(context.Background(), "vendor_id", "Apex Mechanical Ltd", ""); !ok || id != liveID {
 		t.Fatalf("got %q %v, want the live vendor", id, ok)
 	}
 	if len(s.RefAmbiguous) != 0 {
@@ -154,7 +154,7 @@ func TestOnlyTheVendorLookupCarriesTheStatusFilter(t *testing.T) {
 	g := &register{}
 	s := retiredSet(g)
 	for _, col := range []string{"asset_id", "contract_id", "vendor_id"} {
-		s.Reference(context.Background(), col, "X-1")
+		s.Reference(context.Background(), col, "X-1", "")
 	}
 	var got []bool
 	for _, q := range g.sqls {

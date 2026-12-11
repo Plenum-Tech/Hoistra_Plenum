@@ -110,6 +110,27 @@ def _apply_column_dest_overrides(state: dict) -> dict:
     return renames
 
 
+def keep_reference_hints(skip_by_table: dict, routing: dict) -> dict:
+    """The skip sets without the columns a link is resolved from for that table's destination.
+
+    Only for a core register: the writer drops a column such a table does not have, so a kept code
+    is read for its link and never written. Any other table would gain it as a new column, which the
+    person said to skip."""
+    from .reference_link import REFERENCES, applies
+    from .write_node import _KNOWN_CORE_TABLES
+
+    out: dict[str, set] = {}
+    for table, fields in (skip_by_table or {}).items():
+        dest = str(routing.get(table, table) or "").lower()
+        hints = ({k for col, spec in REFERENCES.items() if applies(col, dest) for k in spec[0]}
+                 if dest in _KNOWN_CORE_TABLES else set())
+        kept = {f for f in fields
+                if re.sub(r"[^a-z0-9]+", "_", str(f).strip().lower()).strip("_") not in hints}
+        if kept:
+            out[table] = kept
+    return out
+
+
 async def preprocess_node(state: MigrationState) -> MigrationState:
     """
     Node 5: Clean and validate data before hierarchy detection — MULTI-TABLE.
@@ -268,6 +289,12 @@ async def preprocess_node(state: MigrationState) -> MigrationState:
                 src_field = entry.get("source_field", "")
                 if src_table and src_field:
                     skip_fields_by_table.setdefault(src_table, set()).add(src_field)
+
+        # A column that names a record the row links to (unit_code on a lease, employee_code on a shift,
+        # asset_code on a work order) is what the writer resolves the link FROM (reference_link): skipped
+        # as "not a column", it took the link with it and a required link refused every row (11 Dec 2026).
+        # It is kept for the writer, which never adds it as a column of a core register.
+        skip_fields_by_table = keep_reference_hints(skip_fields_by_table, state.get("table_routing") or {})
 
         if skip_fields_by_table:
             total_skips = sum(len(v) for v in skip_fields_by_table.values())

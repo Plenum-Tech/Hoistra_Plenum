@@ -88,12 +88,12 @@ func TestRetiredVendorLookupsRunOnPostgres(t *testing.T) {
 	spec := loadSpec(t)
 	s := resolve.New(tx, &spec, org, "plenum_cafm", nil, nil)
 	for _, hint := range []string{"Apex Mechanical Ltd", "APX-01", "Cole Electrical (deleted)", dbRetired} {
-		if id, ok := s.Reference(e.ctx, "vendor_id", hint); ok {
+		if id, ok := s.Reference(e.ctx, "vendor_id", hint, ""); ok {
 			t.Fatalf("%q linked to the retired vendor %s", hint, id)
 		}
 	}
 	for _, hint := range []string{"brook lifts", "BRK-01", strings.ToUpper(dbLive)} {
-		if id, ok := s.Reference(e.ctx, "vendor_id", hint); !ok || id != dbLive {
+		if id, ok := s.Reference(e.ctx, "vendor_id", hint, ""); !ok || id != dbLive {
 			t.Fatalf("%q: got %q %v, want the live vendor", hint, id, ok)
 		}
 	}
@@ -109,7 +109,7 @@ func TestRetiredVendorLookupsRunOnPostgres(t *testing.T) {
 		dbRetaken+"', '"+org+"', 'Apex Mechanical Ltd')"); err != nil {
 		t.Fatal(err)
 	}
-	if id, ok := s.Reference(e.ctx, "vendor_id", "Apex Mechanical Ltd"); !ok || id != dbRetaken || len(s.RefAmbiguous) != 0 {
+	if id, ok := s.Reference(e.ctx, "vendor_id", "Apex Mechanical Ltd", ""); !ok || id != dbRetaken || len(s.RefAmbiguous) != 0 {
 		t.Fatalf("got %q %v ambiguous %v, want the vendor taken on again", id, ok, s.RefAmbiguous)
 	}
 	if dup, err := w.keyLookup(e.ctx, tx, p, nameKey("Apex Mechanical Ltd")); err != nil || !dup {
@@ -139,7 +139,7 @@ func TestRetiredVendorSQLRunsWithoutAStatusColumn(t *testing.T) {
 	}
 	spec := loadSpec(t)
 	s := resolve.New(tx, &spec, org, "plenum_cafm", nil, nil)
-	if id, ok := s.Reference(e.ctx, "vendor_id", "APX-01"); !ok || id != dbRetired {
+	if id, ok := s.Reference(e.ctx, "vendor_id", "APX-01", ""); !ok || id != dbRetired {
 		t.Fatalf("Reference: %q %v", id, ok)
 	}
 	if !s.Linkable(e.ctx, "vendor_id", dbRetired) {

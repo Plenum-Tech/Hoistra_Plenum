@@ -35,6 +35,9 @@ type Column struct {
 	// foreign key constrains it, or an index expression/predicate, a generated column or a trigger uses it.
 	WidenBlocked bool
 	Identity     bool   // GENERATED … AS IDENTITY: like a serial, an omitted value draws from a sequence
+	// Generated: GENERATED ALWAYS AS (expr) STORED - computed by the database; a value sent for it fails
+	// the row, so the writer never sends one (write_node db_generated_cols, 11 Dec 2026).
+	Generated bool
 	Domain       string // information_schema domain_name: a domain may carry its own default
 	// DefaultUsesObject: the server records that the column's default uses a function, operator or
 	// sequence of the database's own (built-in functions are not recorded) — a call nothing can see
@@ -77,7 +80,7 @@ const columnsSQL = `
 SELECT c.table_name, c.column_name, c.data_type, c.udt_name, c.is_nullable, c.column_default,
        c.character_maximum_length, c.numeric_precision, c.numeric_scale,
        format_type(a.atttypid, a.atttypmod), format_type(a.atttypid, NULL), c.ordinal_position,
-       c.is_identity = 'YES', coalesce(c.domain_name::text, ''),
+       c.is_identity = 'YES', coalesce(c.domain_name::text, ''), c.is_generated = 'ALWAYS',
        EXISTS (SELECT 1 FROM pg_attrdef ad
                  JOIN pg_depend d ON d.classid = 'pg_attrdef'::regclass AND d.objid = ad.oid
                 WHERE ad.adrelid = t.oid AND ad.adnum = a.attnum
@@ -188,7 +191,7 @@ func Load(ctx context.Context, q Querier, schema string, tables []string) (map[s
 		var maxc, prec, scale *int32
 		var pos int32
 		if err := r.Scan(&tname, &c.Name, &c.DataType, &c.UDT, &nullable, &c.Default, &maxc, &prec, &scale,
-			&c.FormatType, &c.BaseType, &pos, &c.Identity, &c.Domain, &c.DefaultUsesObject); err != nil {
+			&c.FormatType, &c.BaseType, &pos, &c.Identity, &c.Domain, &c.Generated, &c.DefaultUsesObject); err != nil {
 			return err
 		}
 		c.Nullable = nullable == "YES"

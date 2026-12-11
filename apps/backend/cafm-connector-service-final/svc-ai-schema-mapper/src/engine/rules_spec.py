@@ -19,7 +19,11 @@ def write_rules() -> dict:
         "core_parents": {t: list(ps) for t, ps in wn._CORE_PARENTS.items()},
         # A list: REFERENCES' order is the order the writer resolves columns in.
         "references": [
-            {"column": col, "hint_keys": list(spec[0]), "table": spec[1], "match_columns": list(spec[2])}
+            {"column": col, "hint_keys": list(spec[0]), "table": spec[1], "match_columns": list(spec[2]),
+             # Where the reference applies (none = every table) and whether a building's own codes are
+             # looked up within the row's building (11 Dec 2026). The engine must know both fields: ship
+             # the engine and this module in one image.
+             "tables": sorted(rl.REFERENCE_TABLES.get(col, ())), "within_building": col in rl.WITHIN_BUILDING}
             for col, spec in rl.REFERENCES.items()
         ],
         "building_linked_tables": list(wn._BUILDING_LINKED_TABLES),
