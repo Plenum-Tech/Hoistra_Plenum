@@ -60,9 +60,16 @@ export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // Is this a request to schedule something, rather than a question? Deliberately narrow: a
 // question that merely mentions "daily" ("what is our daily consumption") is a question.
 const SCHEDULE_RE = /\b(cron|crons|schedul\w*|recurring|automat\w*)\b|\b(run|check|scan|ask|send|report)\b[^.?!]{0,80}\b(every|each|daily|hourly|nightly|weekly)\b/i;
+// A question about a schedule that exists ("What is the maintenance staff schedule this week?") is a
+// question: on 15 Dec 2026 it opened this form twice and was never sent to the orchestrator. It reads
+// as a question when it opens like one, uses "schedule" as a noun, and names nothing recurring.
+const ASKS_ABOUT_A_SCHEDULE = /^\s*(please\s+)?(what|which|who|whose|when|where|how|is|are|was|were|do|does|did|show|list|give|display|generate|provide|tell)\b[^.?!]*\bschedul(e|es|ed)\b/i;
+const NAMES_A_RECURRENCE = /\b(cron|crons|recurring|automat\w*|every|each|daily|hourly|nightly|weekly|monthly)\b/i;
+const SCHEDULE_AS_A_VERB = /\b(schedule|scheduling)\s+(a|an|it|me|one|some)\b|\b(can|could|would|will) you schedule\b|\bto schedule\b/i;
 export function isScheduleRequest(q) {
   const s = String(q || '');
   if (!SCHEDULE_RE.test(s)) return false;
+  if (ASKS_ABOUT_A_SCHEDULE.test(s) && !NAMES_A_RECURRENCE.test(s) && !SCHEDULE_AS_A_VERB.test(s)) return false;
   // "What is scheduled for tomorrow?" / "show the PPM schedule" are reads of a schedule.
   return !/\b(ppm|maintenance) schedule\b|\bwhat('s| is) scheduled\b|\bscheduled (visits?|work|ppm)\b/i.test(s);
 }

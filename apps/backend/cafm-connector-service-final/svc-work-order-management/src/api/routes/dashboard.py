@@ -45,10 +45,15 @@ async def get_dashboard_stats(session: AsyncSession = Depends(get_session),
     by_source:   dict[str, int] = {}
     created_today = 0
 
+    # A work order with no status, priority or source is counted under "Unknown". A None key
+    # fails DashboardStats (dict[str, int]) and the whole route answered 500: on hoistra_test
+    # every one of a company's 11,419 work orders has no source (found 14 Dec 2026).
     for wo in work_orders:
-        by_status[wo.status]     = by_status.get(wo.status, 0) + 1
-        by_priority[wo.priority] = by_priority.get(wo.priority, 0) + 1
-        by_source[wo.source]     = by_source.get(wo.source, 0) + 1
+        status, priority, source = (str(v) if v is not None and str(v).strip() else "Unknown"
+                                    for v in (wo.status, wo.priority, wo.source))
+        by_status[status]     = by_status.get(status, 0) + 1
+        by_priority[priority] = by_priority.get(priority, 0) + 1
+        by_source[source]     = by_source.get(source, 0) + 1
         if wo.created_at and hasattr(wo.created_at, "date") and wo.created_at.date() == today:
             created_today += 1
 
@@ -57,7 +62,7 @@ async def get_dashboard_stats(session: AsyncSession = Depends(get_session),
     try:
         asset_result = await session.execute(scope_select(select(Asset), principal, Asset.building_id))
         for asset in asset_result.scalars().all():
-            category = getattr(asset, "category", None) or getattr(asset, "asset_type", None) or "Unknown"
+            category = str(getattr(asset, "category", None) or getattr(asset, "asset_type", None) or "Unknown")
             assets_by_category[category] = assets_by_category.get(category, 0) + 1
     except Exception:
         pass  # non-critical; leave as empty dict if assets table unavailable

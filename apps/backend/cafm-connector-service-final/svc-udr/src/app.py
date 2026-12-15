@@ -17,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi import Depends
 
 from .core.logging import configure_logging, get_logger
-from .api.routes import agent, catalog, tables, runs, spaces
+from .api.routes import agent, catalog, property_records, tables, runs, spaces
 from .services.principal import current_principal, require_admin, require_reader
 from .services.page_access import PageNotAllowed, page_gate, page_not_allowed_handler
 from .api.schemas.database import ErrorDetail, ErrorResponse
@@ -187,6 +187,10 @@ app.include_router(agent.router,  prefix="/api/agent",  tags=["Agent"],
                    dependencies=[Depends(require_admin)])
 app.include_router(tables.router, prefix="/api/tables", tags=["Tables", "CRUD"],
                    dependencies=[Depends(require_reader)])
+# One named, read-only report per section of the property records (14 Dec 2026): the queries the
+# records agent used to write itself, kept by name. An administrator's, like the SELECT route.
+app.include_router(property_records.router, prefix="/api/property-records", tags=["Property records"],
+                   dependencies=[Depends(require_admin)])
 # The run history keeps the rows each run returned, from whichever table that was, so a
 # caller held to some pages is held out of it (services/page_access.py). The gate does
 # nothing for a caller with every page.

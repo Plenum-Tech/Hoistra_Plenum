@@ -17,7 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...db import get_session
 from ...engines.auth import access
 from ...engines.auth import roles as role_engine
-from ...engines.public_records import service as records
+# Not ``as records``: the GET handler's public query parameter is named ``records``, and a parameter
+# of that name hid the module, so ``records.read(...)`` was called on a bool (500 on every read).
+from ...engines.public_records import service as records_service
 from .auth import scope
 
 router = APIRouter(prefix="/api/public-records", tags=["public-records"], dependencies=[Depends(scope)])
@@ -46,8 +48,8 @@ async def building_public_records(
     s: access.Scope = Depends(scope),
 ) -> dict[str, Any]:
     await _building(session, s, building_id, "read")
-    out = await records.read(session, organization_id=s.organization_id, building_id=building_id,
-                         refresh_if_older_hours=refresh_if_older_hours, include_records=records)
+    out = await records_service.read(session, organization_id=s.organization_id, building_id=building_id,
+                                     refresh_if_older_hours=refresh_if_older_hours, include_records=records)
     await session.commit()
     return out
 
@@ -65,11 +67,11 @@ async def identify_building(
                                     "reason": "forbidden", "required_role": role_engine.ADMIN})
     await _building(session, s, building_id, "edit")
     try:
-        out = await records.identify(session, organization_id=s.organization_id, building_id=building_id,
-                                     jurisdiction=body.jurisdiction or ("nyc" if body.bbl else None),
-                                     address=body.address, parcel_id=body.parcel_id or body.bbl, bin_=body.bin,
-                                     actor=str(s.user_id))
-    except records.PublicRecordsError as exc:
+        out = await records_service.identify(session, organization_id=s.organization_id, building_id=building_id,
+                                             jurisdiction=body.jurisdiction or ("nyc" if body.bbl else None),
+                                             address=body.address, parcel_id=body.parcel_id or body.bbl,
+                                             bin_=body.bin, actor=str(s.user_id))
+    except records_service.PublicRecordsError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail={"ok": False, "error": str(exc), "reason": "bad_identifier"}) from None
     if not out.get("ok"):
@@ -85,6 +87,6 @@ async def refresh_building(
     s: access.Scope = Depends(scope),
 ) -> dict[str, Any]:
     await _building(session, s, building_id, "read")
-    out = await records.refresh(session, organization_id=s.organization_id, building_id=building_id)
+    out = await records_service.refresh(session, organization_id=s.organization_id, building_id=building_id)
     await session.commit()
     return out

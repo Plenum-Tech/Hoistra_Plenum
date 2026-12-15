@@ -1,0 +1,879 @@
+[
+ {
+  "section": "leasing",
+  "title": "Leasing",
+  "tool": "property_leasing",
+  "api": "/api/property-records/leasing",
+  "reports": [
+   {
+    "id": "PR-01",
+    "name": "lease_expiries_by_month",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by month",
+    "building_filter": "join",
+    "answer_must_say": "Counted from the first day of the current month, whatever the renewal status; one line per building.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(l.end_date, 'YYYY-MM') AS period, COUNT(*) AS leases_expiring FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id WHERE l.end_date >= date_trunc('month', CURRENT_DATE)::date GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-02",
+    "name": "lease_expiries_by_quarter",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by quarter",
+    "building_filter": "join",
+    "answer_must_say": "Counted from the first day of the current month, whatever the renewal status; one line per building.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(l.end_date, 'YYYY \"Q\"Q') AS period, COUNT(*) AS leases_expiring FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id WHERE l.end_date >= date_trunc('month', CURRENT_DATE)::date GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-03",
+    "name": "lease_expiries_by_year",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by year",
+    "building_filter": "join",
+    "answer_must_say": "Counted from the first day of the current month, whatever the renewal status; one line per building.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(l.end_date, 'YYYY') AS period, COUNT(*) AS leases_expiring FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id WHERE l.end_date >= date_trunc('month', CURRENT_DATE)::date GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-04",
+    "name": "move_ins",
+    "question": "Who is moving in or out today, this month and next month?",
+    "part": "move-ins",
+    "building_filter": "join",
+    "answer_must_say": "List the units by building; residents may not be named, so count by unit.",
+    "sql": "SELECT b.building_code, b.name AS building, u.unit_code, l.move_in_date, (l.move_in_date = CURRENT_DATE) AS is_today, CASE WHEN date_trunc('month', l.move_in_date) = date_trunc('month', CURRENT_DATE) THEN 'this month' ELSE 'next month' END AS period FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id LEFT JOIN plenum_cafm.units u ON u.id = l.unit_id WHERE l.move_in_date >= date_trunc('month', CURRENT_DATE)::date AND l.move_in_date < (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months')::date ORDER BY 1, l.move_in_date, u.unit_code"
+   },
+   {
+    "id": "PR-05",
+    "name": "move_outs",
+    "question": "Who is moving in or out today, this month and next month?",
+    "part": "move-outs",
+    "building_filter": "join",
+    "answer_must_say": "List the units by building; residents may not be named, so count by unit.",
+    "sql": "SELECT b.building_code, b.name AS building, u.unit_code, l.move_out_date, (l.move_out_date = CURRENT_DATE) AS is_today, CASE WHEN date_trunc('month', l.move_out_date) = date_trunc('month', CURRENT_DATE) THEN 'this month' ELSE 'next month' END AS period FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id LEFT JOIN plenum_cafm.units u ON u.id = l.unit_id WHERE l.move_out_date >= date_trunc('month', CURRENT_DATE)::date AND l.move_out_date < (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months')::date ORDER BY 1, l.move_out_date, u.unit_code"
+   },
+   {
+    "id": "PR-06",
+    "name": "renewal_rate_by_month",
+    "question": "What is the lease renewal rate by month?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Rate = renewed ÷ decided. Pending (renewal offered) is excluded and said to be; a month with nothing decided has no rate.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(l.end_date, 'YYYY-MM') AS month, COUNT(*) FILTER (WHERE l.renewal_status = 'renewed') AS renewed, COUNT(*) FILTER (WHERE l.renewal_status IN ('renewed', 'not renewed')) AS decided, COUNT(*) FILTER (WHERE l.renewal_status NOT IN ('renewed', 'not renewed')) AS pending FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id WHERE l.end_date IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-07",
+    "name": "floorplans_with_balcony",
+    "question": "Which floorplans have a balcony?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "List the floorplan codes with their interior area.",
+    "sql": "SELECT b.building_code, b.name AS building, f.floorplan_code, f.interior_area_sqft, f.has_balcony FROM plenum_cafm.floorplans f JOIN plenum_cafm.buildings b ON b.building_id = f.building_id WHERE f.has_balcony = true ORDER BY 1, f.floorplan_code"
+   },
+   {
+    "id": "PR-08",
+    "name": "floorplans_over_1000_sqft",
+    "question": "Which floorplans are over 1,000 sq ft?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Use the size the question gives in place of 1,000.",
+    "sql": "SELECT b.building_code, b.name AS building, f.floorplan_code, f.interior_area_sqft, f.has_balcony FROM plenum_cafm.floorplans f JOIN plenum_cafm.buildings b ON b.building_id = f.building_id WHERE f.interior_area_sqft > 1000 ORDER BY 1, f.interior_area_sqft DESC"
+   },
+   {
+    "id": "PR-09",
+    "name": "floorplan_coverage",
+    "question": "Do we have floorplans for all units?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Units with a floorplan against all units, and the distinct types. The spec text is a specification: say architectural drawings are not on file.",
+    "sql": "SELECT b.building_code, b.name AS building, COUNT(*) AS units, COUNT(u.floorplan_id) AS units_with_a_floorplan, COUNT(DISTINCT u.floorplan_id) AS floorplan_types FROM plenum_cafm.units u JOIN plenum_cafm.buildings b ON b.building_id = u.building_id GROUP BY 1, 2 ORDER BY 1"
+   },
+   {
+    "id": "PR-10",
+    "name": "stacking_plan",
+    "question": "Generate the stacking plan.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "One table per floor, top floor first: status, rent as prior / current or asking / proposed, renewal status.",
+    "sql": "SELECT b.building_code, b.name AS building, u.floor_label, u.unit_code, u.status, l.prior_rent_amount AS prior_rent, CASE WHEN u.status = 'occupied' THEN l.rent_amount ELSE u.market_rent_monthly END AS current_or_asking_rent, l.renewal_offer_amount AS proposed_renewal, l.renewal_status FROM plenum_cafm.units u JOIN plenum_cafm.buildings b ON b.building_id = u.building_id LEFT JOIN plenum_cafm.leases l ON l.unit_id = u.id AND l.end_date = (SELECT MAX(x.end_date) FROM plenum_cafm.leases x WHERE x.unit_id = u.id) ORDER BY b.building_code, u.floor_label DESC, u.unit_code"
+   },
+   {
+    "id": "PR-11",
+    "name": "trade_out_by_unit_type",
+    "question": "What is the lease trade-out by unit type?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Let units only. Say it is current against prior rent, not realised renewal trade-out. unit_type is the floorplan code where the unit has one, else the unit's recorded type (office, retail).",
+    "sql": "SELECT b.building_code, b.name AS building, COALESCE(f.floorplan_code, u.unit_type) AS unit_type, COUNT(*) AS let_units, ROUND(AVG(l.prior_rent_amount), 2) AS avg_prior_rent, ROUND(AVG(l.rent_amount), 2) AS avg_current_rent, ROUND(AVG(l.rent_amount - l.prior_rent_amount), 2) AS avg_trade_out FROM plenum_cafm.leases l JOIN plenum_cafm.buildings b ON b.building_id = l.building_id JOIN plenum_cafm.units u ON u.id = l.unit_id LEFT JOIN plenum_cafm.floorplans f ON f.id = u.floorplan_id WHERE u.status = 'occupied' AND l.prior_rent_amount IS NOT NULL AND l.rent_amount IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-12",
+    "name": "occupancy_increase_illustration",
+    "question": "What would a 1% increase in occupancy add to NOI?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Units × 1 point × an illustrative $2,000 a month per occupied unit (unless the user gives a rent); before incremental costs; label it illustrative.",
+    "sql": "SELECT b.building_code, b.name AS building, COUNT(*) AS units, ROUND(COUNT(*) * 0.01 * 2000, 2) AS illustrative_monthly_revenue, ROUND(COUNT(*) * 0.01 * 2000 * 12, 2) AS illustrative_annual_revenue FROM plenum_cafm.units u JOIN plenum_cafm.buildings b ON b.building_id = u.building_id GROUP BY 1, 2 ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "section": "rent-owed",
+  "title": "Rent owed",
+  "tool": "property_rent_owed",
+  "api": "/api/property-records/rent-owed",
+  "reports": [
+   {
+    "id": "PR-13",
+    "name": "delinquency",
+    "question": "What is the current delinquency?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Owed by building, then combined (the row with no building code is the total).",
+    "sql": "SELECT b.building_code, b.name AS building, COUNT(*) AS open_charges, SUM(tl.balance) AS owed FROM plenum_cafm.tenant_ledger tl JOIN plenum_cafm.buildings b ON b.building_id = tl.building_id WHERE tl.status <> 'paid' GROUP BY ROLLUP ((b.building_code, b.name)) ORDER BY 1"
+   },
+   {
+    "id": "PR-14",
+    "name": "commercial_charges_unpaid",
+    "question": "What CAM, real estate tax, insurance and percentage rent is unpaid by commercial tenants?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Commercial units only, by charge type, base rent excluded, with the total per building.",
+    "sql": "SELECT b.building_code, b.name AS building, tl.charge_type, COUNT(*) AS open_charges, SUM(tl.balance) AS owed FROM plenum_cafm.tenant_ledger tl JOIN plenum_cafm.buildings b ON b.building_id = tl.building_id JOIN plenum_cafm.units u ON u.id = tl.unit_id WHERE tl.status <> 'paid' AND u.unit_type IN ('office', 'retail') AND tl.charge_type <> 'base rent' GROUP BY ROLLUP ((b.building_code, b.name), tl.charge_type) ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-15",
+    "name": "base_rent_share",
+    "question": "How much of the delinquency is base rent?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Base rent owed ÷ all owed; the rest is other charges. Show both figures.",
+    "sql": "SELECT b.building_code, b.name AS building, SUM(tl.balance) FILTER (WHERE tl.charge_type = 'base rent') AS base_rent_owed, SUM(tl.balance) AS all_owed, ROUND(100.0 * SUM(tl.balance) FILTER (WHERE tl.charge_type = 'base rent') / NULLIF(SUM(tl.balance), 0), 1) AS base_rent_pct FROM plenum_cafm.tenant_ledger tl JOIN plenum_cafm.buildings b ON b.building_id = tl.building_id WHERE tl.status <> 'paid' GROUP BY ROLLUP ((b.building_code, b.name)) ORDER BY 1"
+   },
+   {
+    "id": "PR-16",
+    "name": "delinquency_by_unit_size",
+    "question": "Is there a correlation between delinquency and unit size?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Give the figures, then say the sample is too small to establish a correlation.",
+    "sql": "SELECT b.building_code, b.name AS building, u.unit_code, u.unit_type, u.area_sqft, SUM(tl.balance) AS owed FROM plenum_cafm.tenant_ledger tl JOIN plenum_cafm.buildings b ON b.building_id = tl.building_id JOIN plenum_cafm.units u ON u.id = tl.unit_id WHERE tl.status <> 'paid' GROUP BY 1, 2, 3, 4, 5 ORDER BY 1, u.area_sqft"
+   },
+   {
+    "id": "PR-17",
+    "name": "delinquency_by_space_type",
+    "question": "Is there a correlation between delinquency and space type?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Owed per commercial unit type. Small sample: no correlation claim.",
+    "sql": "SELECT b.building_code, b.name AS building, u.unit_type, COUNT(DISTINCT u.id) AS units_owing, SUM(tl.balance) AS owed FROM plenum_cafm.tenant_ledger tl JOIN plenum_cafm.buildings b ON b.building_id = tl.building_id JOIN plenum_cafm.units u ON u.id = tl.unit_id WHERE tl.status <> 'paid' AND u.unit_type IN ('office', 'retail') GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   }
+  ]
+ },
+ {
+  "section": "payables",
+  "title": "Payables",
+  "tool": "property_payables",
+  "api": "/api/property-records/payables",
+  "reports": [
+   {
+    "id": "PR-18",
+    "name": "unpaid_invoices_by_budget_line",
+    "question": "How many invoices are unpaid, and which budget lines will they be allocated to?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Count, total, and total by budget line (the row with no budget line is the building's total).",
+    "sql": "SELECT b.building_code, b.name AS building, ip.gl_account_name AS budget_line, COUNT(*) AS unpaid_invoices, SUM(ip.amount) AS unpaid_total FROM plenum_cafm.invoice_payments ip JOIN plenum_cafm.buildings b ON b.building_id = ip.building_id WHERE ip.payment_status = 'unpaid' GROUP BY ROLLUP ((b.building_code, b.name), ip.gl_account_name) ORDER BY 1, 3"
+   }
+  ]
+ },
+ {
+  "section": "budget-against-actual",
+  "title": "Budget against actual",
+  "tool": "property_budget_against_actual",
+  "api": "/api/property-records/budget-against-actual",
+  "reports": [
+   {
+    "id": "PR-19",
+    "name": "line_by_line",
+    "question": "What is budget against actual for the year to date, line by line?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Latest fiscal year on record; say which year and the last month covered. Favourable = income above budget or a cost below it.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.fiscal_year, ba.account_name, ba.category, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3, 4, 5 ORDER BY 1, ba.category, ba.account_name"
+   },
+   {
+    "id": "PR-20",
+    "name": "revenue_costs_noi",
+    "question": "What are revenue, operating costs and NOI against budget for the year to date?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "NOI = revenue − operating costs, for budget and actual; variance = actual − budget.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.fiscal_year, MAX(ba.period_month) AS last_period_start, SUM(ba.budget_amount) FILTER (WHERE ba.category = 'income') AS revenue_budget, SUM(ba.actual_amount) FILTER (WHERE ba.category = 'income') AS revenue_actual, SUM(ba.budget_amount) FILTER (WHERE ba.category = 'operating expense') AS opex_budget, SUM(ba.actual_amount) FILTER (WHERE ba.category = 'operating expense') AS opex_actual, COALESCE(SUM(ba.budget_amount) FILTER (WHERE ba.category = 'income'), 0) - COALESCE(SUM(ba.budget_amount) FILTER (WHERE ba.category = 'operating expense'), 0) AS noi_budget, COALESCE(SUM(ba.actual_amount) FILTER (WHERE ba.category = 'income'), 0) - COALESCE(SUM(ba.actual_amount) FILTER (WHERE ba.category = 'operating expense'), 0) AS noi_actual FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3 ORDER BY 1"
+   },
+   {
+    "id": "PR-21",
+    "name": "noi_by_quarter",
+    "question": "How does budget against actual compare quarter over quarter?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "NOI per quarter. A quarter covering fewer than 3 months is partial: name its months and say it is not comparable with a full quarter.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(ba.period_month, 'YYYY \"Q\"Q') AS quarter, ROUND(SUM(COALESCE(ba.period_months, 1))::numeric / NULLIF(COUNT(DISTINCT ba.account_name), 0), 1) AS months_covered, COALESCE(SUM(ba.budget_amount) FILTER (WHERE ba.category = 'income'), 0) - COALESCE(SUM(ba.budget_amount) FILTER (WHERE ba.category = 'operating expense'), 0) AS noi_budget, COALESCE(SUM(ba.actual_amount) FILTER (WHERE ba.category = 'income'), 0) - COALESCE(SUM(ba.actual_amount) FILTER (WHERE ba.category = 'operating expense'), 0) AS noi_actual FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-22",
+    "name": "unfavourable_variances",
+    "question": "What are the highest unfavorable variances, including amounts and notes with reasons?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Ranked by the unfavorable amount within each building, with the reason from the variance note.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, ba.category, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3, 4 HAVING ((ba.category = 'income' AND SUM(ba.actual_amount) < SUM(ba.budget_amount)) OR (ba.category = 'operating expense' AND SUM(ba.actual_amount) > SUM(ba.budget_amount))) ORDER BY 1, ABS(SUM(ba.actual_amount) - SUM(ba.budget_amount)) DESC"
+   },
+   {
+    "id": "PR-23",
+    "name": "favourable_variances",
+    "question": "What are the highest favorable variances, including amounts and notes with reasons?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Ranked by the favorable amount within each building, with the reason from the variance note.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, ba.category, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3, 4 HAVING ((ba.category = 'income' AND SUM(ba.actual_amount) > SUM(ba.budget_amount)) OR (ba.category = 'operating expense' AND SUM(ba.actual_amount) < SUM(ba.budget_amount))) ORDER BY 1, ABS(SUM(ba.actual_amount) - SUM(ba.budget_amount)) DESC"
+   },
+   {
+    "id": "PR-24",
+    "name": "expense_shares",
+    "question": "What are the largest and smallest areas of expenditure, and what share of total cost is each?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Operating expense lines by year-to-date actual; each line ÷ total operating expense, actual and budget side by side.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.budget_amount) AS budget_ytd, ROUND(100.0 * SUM(ba.actual_amount) / NULLIF(SUM(SUM(ba.actual_amount)) OVER (PARTITION BY b.building_code), 0), 1) AS pct_of_actual_cost, ROUND(100.0 * SUM(ba.budget_amount) / NULLIF(SUM(SUM(ba.budget_amount)) OVER (PARTITION BY b.building_code), 0), 1) AS pct_of_budget_cost FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND ba.category = 'operating expense' GROUP BY 1, 2, 3 ORDER BY 1, SUM(ba.actual_amount) DESC"
+   },
+   {
+    "id": "PR-25",
+    "name": "average_monthly_noi",
+    "question": "What is the average NOI?",
+    "part": "monthly, per building",
+    "building_filter": "join",
+    "answer_must_say": "Monthly average = year-to-date NOI ÷ months covered. Say which average you give.",
+    "sql": "SELECT t.building_code, t.building, t.fiscal_year, SUM(CASE WHEN t.category = 'income' THEN t.actual ELSE 0 END) - SUM(CASE WHEN t.category = 'operating expense' THEN t.actual ELSE 0 END) AS noi_actual_ytd, MAX(t.months) AS months_covered, ROUND((SUM(CASE WHEN t.category = 'income' THEN t.actual ELSE 0 END) - SUM(CASE WHEN t.category = 'operating expense' THEN t.actual ELSE 0 END)) / NULLIF(MAX(t.months), 0), 2) AS avg_monthly_noi FROM (SELECT b.building_code, b.name AS building, ba.fiscal_year, ba.account_name, ba.category, SUM(ba.actual_amount) AS actual, SUM(COALESCE(ba.period_months, 1)) AS months FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND ba.category IN ('income', 'operating expense') GROUP BY 1, 2, 3, 4, 5) t GROUP BY 1, 2, 3 ORDER BY 1"
+   },
+   {
+    "id": "PR-26",
+    "name": "average_noi_across_properties",
+    "question": "What is the average NOI?",
+    "part": "across properties",
+    "building_filter": "none",
+    "answer_must_say": "Across properties = the mean of year-to-date NOI in the latest snapshot; say 'as of' its date.",
+    "sql": "SELECT COUNT(*) AS properties, ROUND(AVG(k.ytd_noi_actual), 2) AS mean_ytd_noi_actual, MAX(k.as_of) AS as_of FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id)"
+   },
+   {
+    "id": "PR-27",
+    "name": "maintenance_below_budget",
+    "question": "Which maintenance items are below budget for the year to date?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Maintenance lines are the 'Repairs - …' lines, Janitorial and Grounds; below budget = favourable variance.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND (ba.account_name ILIKE 'Repairs - %' OR ba.account_name ILIKE 'Janitorial%' OR ba.account_name ILIKE 'Grounds%') GROUP BY 1, 2, 3 HAVING SUM(ba.actual_amount) < SUM(ba.budget_amount) ORDER BY 1, 6"
+   },
+   {
+    "id": "PR-28",
+    "name": "repairs_above_budget",
+    "question": "Which equipment repairs are above budget?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "'Repairs - …' lines with actual above budget, with the amount and the reason.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS over_budget, ROUND(100.0 * (SUM(ba.actual_amount) - SUM(ba.budget_amount)) / NULLIF(SUM(ba.budget_amount), 0), 1) AS over_pct, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND ba.account_name ILIKE 'Repairs - %' GROUP BY 1, 2, 3 HAVING SUM(ba.actual_amount) > SUM(ba.budget_amount) ORDER BY 1, 6 DESC"
+   },
+   {
+    "id": "PR-29",
+    "name": "repair_overrun_offset",
+    "question": "Can under-budget maintenance lines offset the equipment repair overrun?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Sum of the favourable maintenance variances against the repair overrun; add the caveat to confirm no committed spend or safety-critical deferral.",
+    "sql": "SELECT t.building_code, t.building, SUM(CASE WHEN t.variance < 0 THEN -t.variance ELSE 0 END) AS favourable_maintenance_total, SUM(CASE WHEN t.variance > 0 AND t.account_name ILIKE 'Repairs - %' THEN t.variance ELSE 0 END) AS repair_overrun, SUM(CASE WHEN t.variance < 0 THEN -t.variance ELSE 0 END) - SUM(CASE WHEN t.variance > 0 AND t.account_name ILIKE 'Repairs - %' THEN t.variance ELSE 0 END) AS headroom FROM (SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND (ba.account_name ILIKE 'Repairs - %' OR ba.account_name ILIKE 'Janitorial%' OR ba.account_name ILIKE 'Grounds%') GROUP BY 1, 2, 3) t GROUP BY 1, 2 ORDER BY 1"
+   },
+   {
+    "id": "PR-30",
+    "name": "payroll_variance",
+    "question": "Are there staffing inefficiencies?",
+    "part": "payroll variance",
+    "building_filter": "join",
+    "answer_must_say": "The Payroll variance and its note.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND ba.account_name ILIKE 'Payroll%' GROUP BY 1, 2, 3 ORDER BY 1"
+   },
+   {
+    "id": "PR-31",
+    "name": "monthly_overtime",
+    "question": "Are there staffing inefficiencies?",
+    "part": "monthly overtime",
+    "building_filter": "join",
+    "answer_must_say": "Monthly overtime beside the payroll variance; advise reviewing shift coverage before reducing staff.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(m.month, 'YYYY-MM') AS month, m.regular_hours, m.overtime_hours FROM plenum_cafm.staff_monthly_summaries m JOIN plenum_cafm.buildings b ON b.building_id = m.building_id ORDER BY 1, m.month"
+   }
+  ]
+ },
+ {
+  "section": "portfolio-comparisons",
+  "title": "Portfolio comparisons",
+  "tool": "property_portfolio_comparisons",
+  "api": "/api/property-records/portfolio-comparisons",
+  "reports": [
+   {
+    "id": "PR-32",
+    "name": "occupancy_and_vacancy",
+    "question": "How do occupancy and vacancy compare across properties and regions?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Occupancy = occupied ÷ capacity with its unit; compare only buildings measured the same way (units with units, sq ft with sq ft). Say 'as of'.",
+    "sql": "SELECT b.building_code, b.name AS building, k.region, k.property_type, k.as_of, k.occupied, k.capacity, k.capacity_unit, ROUND(100.0 * k.occupied / NULLIF(k.capacity, 0), 1) AS occupancy_pct, ROUND(100.0 - 100.0 * k.occupied / NULLIF(k.capacity, 0), 1) AS vacancy_pct FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) ORDER BY k.region, b.building_code"
+   },
+   {
+    "id": "PR-33",
+    "name": "compliance_attainment",
+    "question": "How does compliance attainment compare across properties?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Attainment = compliant ÷ due; violation closure = closed ÷ opened; show the figures divided.",
+    "sql": "SELECT b.building_code, b.name AS building, k.region, k.as_of, k.compliant, k.compliance_due, ROUND(100.0 * k.compliant / NULLIF(k.compliance_due, 0), 1) AS attainment_pct, k.violations_opened, k.violations_closed, ROUND(100.0 * k.violations_closed / NULLIF(k.violations_opened, 0), 1) AS closure_pct FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) ORDER BY 7 DESC"
+   },
+   {
+    "id": "PR-34",
+    "name": "noi_against_budget",
+    "question": "How is each property performing against its NOI budget?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Year-to-date NOI actual against budget, per building, as of the snapshot date.",
+    "sql": "SELECT b.building_code, b.name AS building, k.region, k.as_of, k.ytd_noi_budget, k.ytd_noi_actual, k.ytd_noi_actual - k.ytd_noi_budget AS variance, ROUND(100.0 * (k.ytd_noi_actual - k.ytd_noi_budget) / NULLIF(k.ytd_noi_budget, 0), 1) AS variance_pct FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) ORDER BY 7 DESC"
+   },
+   {
+    "id": "PR-35",
+    "name": "utilities_share_vs_region",
+    "question": "Which properties' utilities budget share is more than 20% away from the regional median?",
+    "part": "",
+    "building_filter": "rows",
+    "answer_must_say": "Share = utility budget ÷ annual expense budget; relative difference = (share − median) ÷ median; flag beyond ±20%.",
+    "sql": "SELECT s.building_code, s.building, s.region, ROUND(100.0 * s.share, 1) AS utility_share_pct, ROUND(100.0 * m.median_share, 1) AS region_median_pct, ROUND(100.0 * (s.share - m.median_share) / NULLIF(m.median_share, 0), 1) AS relative_difference_pct, (ABS((s.share - m.median_share) / NULLIF(m.median_share, 0)) > 0.20) AS beyond_20_pct FROM (SELECT b.building_code, b.name AS building, k.region, k.utility_budget / NULLIF(k.annual_expense_budget, 0) AS share FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id)) s JOIN (SELECT k.region, (percentile_cont(0.5) WITHIN GROUP (ORDER BY k.utility_budget / NULLIF(k.annual_expense_budget, 0)))::numeric AS median_share FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) GROUP BY k.region) m ON m.region = s.region ORDER BY s.region, s.building_code"
+   },
+   {
+    "id": "PR-36",
+    "name": "region_utilities_share_vs_portfolio",
+    "question": "How does each region's utilities budget share compare with the portfolio?",
+    "part": "",
+    "building_filter": "none",
+    "answer_must_say": "Each region's median share against the portfolio's unweighted median of property shares.",
+    "sql": "SELECT r.region, ROUND(100.0 * r.median_share, 1) AS region_median_pct, ROUND(100.0 * p.median_share, 1) AS portfolio_median_pct, ROUND(100.0 * (r.median_share - p.median_share) / NULLIF(p.median_share, 0), 1) AS relative_difference_pct FROM (SELECT k.region, (percentile_cont(0.5) WITHIN GROUP (ORDER BY k.utility_budget / NULLIF(k.annual_expense_budget, 0)))::numeric AS median_share FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) GROUP BY k.region) r CROSS JOIN (SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY k.utility_budget / NULLIF(k.annual_expense_budget, 0)))::numeric AS median_share FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id)) p ORDER BY r.region"
+   }
+  ]
+ },
+ {
+  "section": "insurance-tax-debt",
+  "title": "Insurance, tax, debt",
+  "tool": "property_insurance_tax_debt",
+  "api": "/api/property-records/insurance-tax-debt",
+  "reports": [
+   {
+    "id": "PR-37",
+    "name": "insurance_renewals",
+    "question": "What are the insurance renewal deadlines?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "An expired policy is listed first as lapsed; active or expired is counted from today. A blank insurer is 'not on record'.",
+    "sql": "SELECT b.building_code, b.name AS building, p.policy_number, p.coverage_type, p.insurer, p.expiration_date, CASE WHEN p.expiration_date < CURRENT_DATE THEN 'expired' ELSE 'active' END AS state_today, p.expiration_date - CURRENT_DATE AS days_to_expiry FROM plenum_cafm.insurance_policies p JOIN plenum_cafm.buildings b ON b.building_id = p.building_id ORDER BY (p.expiration_date < CURRENT_DATE) DESC, p.expiration_date"
+   },
+   {
+    "id": "PR-38",
+    "name": "insurance_claims",
+    "question": "What insurance claims have been made, and how much was received?",
+    "part": "list",
+    "building_filter": "join",
+    "answer_must_say": "List each claim; a blank loss date is 'not on record'.",
+    "sql": "SELECT b.building_code, b.name AS building, c.claim_number, c.topic, c.date_of_loss, c.amount_requested, c.amount_received FROM plenum_cafm.insurance_claims c JOIN plenum_cafm.buildings b ON b.building_id = c.building_id ORDER BY 1, c.claim_number"
+   },
+   {
+    "id": "PR-39",
+    "name": "insurance_claim_totals",
+    "question": "What insurance claims have been made, and how much was received?",
+    "part": "totals",
+    "building_filter": "join",
+    "answer_must_say": "Totals requested and received, per building and combined.",
+    "sql": "SELECT b.building_code, b.name AS building, COUNT(*) AS claims, SUM(c.amount_requested) AS requested, SUM(c.amount_received) AS received, ROUND(100.0 * SUM(c.amount_received) / NULLIF(SUM(c.amount_requested), 0), 1) AS received_pct FROM plenum_cafm.insurance_claims c JOIN plenum_cafm.buildings b ON b.building_id = c.building_id GROUP BY ROLLUP ((b.building_code, b.name)) ORDER BY 1"
+   },
+   {
+    "id": "PR-40",
+    "name": "loan_required_insurance",
+    "question": "Is all insurance required by the loan active?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Cover the loan requires that is not active, with the policy expiry; advise escalating to the broker and lender.",
+    "sql": "SELECT b.building_code, b.name AS building, ln.loan_number, r.coverage_type, r.compliance_status, p.policy_number, p.expiration_date, r.note FROM plenum_cafm.loan_insurance_requirements r JOIN plenum_cafm.buildings b ON b.building_id = r.building_id LEFT JOIN plenum_cafm.loans ln ON ln.id = r.loan_id LEFT JOIN plenum_cafm.insurance_policies p ON p.id = r.policy_id WHERE r.compliance_status <> 'met' ORDER BY 1, r.coverage_type"
+   },
+   {
+    "id": "PR-41",
+    "name": "tax_appeal_deadlines",
+    "question": "When are the property tax appeal deadlines?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "These are internal deadlines: say to verify the statutory date with the jurisdiction.",
+    "sql": "SELECT b.building_code, b.name AS building, t.tax_year, t.notice_date, t.appeal_deadline, t.deadline_basis, t.appeal_status, t.appeal_deadline - CURRENT_DATE AS days_left FROM plenum_cafm.property_tax_assessments t JOIN plenum_cafm.buildings b ON b.building_id = t.building_id ORDER BY t.appeal_deadline"
+   },
+   {
+    "id": "PR-42",
+    "name": "debt",
+    "question": "What debt is on the property, and when is the next payment due?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "A blank lender is 'not on record'; add up balances and debt service only where the question asks for a total.",
+    "sql": "SELECT b.building_code, b.name AS building, ln.loan_number, ln.lender, ln.current_balance, ln.interest_rate_pct, ln.monthly_payment, ln.annual_debt_service, ln.next_payment_due FROM plenum_cafm.loans ln JOIN plenum_cafm.buildings b ON b.building_id = ln.building_id ORDER BY 1, ln.loan_number"
+   }
+  ]
+ },
+ {
+  "section": "value-ownership-purchase",
+  "title": "Value, ownership, purchase",
+  "tool": "property_value_ownership_purchase",
+  "api": "/api/property-records/value-ownership-purchase",
+  "reports": [
+   {
+    "id": "PR-43",
+    "name": "market_value",
+    "question": "What is the market value of the property?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "NOI ÷ cap rate is an income-capitalisation indication, not an appraisal; say external market comparables are not on file.",
+    "sql": "SELECT b.building_code, b.name AS building, v.valuation_date, v.noi_used, v.cap_rate_pct, ROUND(v.noi_used / NULLIF(v.cap_rate_pct / 100.0, 0), 0) AS indicated_value, v.notes FROM plenum_cafm.property_valuations v JOIN plenum_cafm.buildings b ON b.building_id = v.building_id WHERE v.noi_used IS NOT NULL AND v.cap_rate_pct IS NOT NULL ORDER BY 1, v.valuation_date DESC"
+   },
+   {
+    "id": "PR-44",
+    "name": "chain_of_ownership",
+    "question": "What is the chain of ownership?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "In sequence order: date, from, to, type, and who owns it now.",
+    "sql": "SELECT b.building_code, b.name AS building, o.sequence_no, o.transfer_date, o.from_entity, o.to_entity, o.transfer_type, o.is_current_owner FROM plenum_cafm.ownership_transfers o JOIN plenum_cafm.buildings b ON b.building_id = o.building_id ORDER BY 1, o.sequence_no"
+   },
+   {
+    "id": "PR-45",
+    "name": "land_condition_at_purchase",
+    "question": "What was the condition of the land before purchase?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Finding and notes; say the original consultant report is needed for actual conclusions.",
+    "sql": "SELECT b.building_code, b.name AS building, a.subject, a.assessment_type, a.assessment_date, a.finding, a.notes FROM plenum_cafm.acquisition_assessments a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.subject ILIKE 'environmental' ORDER BY 1, a.assessment_date"
+   },
+   {
+    "id": "PR-46",
+    "name": "roof_life_at_purchase",
+    "question": "What was the remaining life of the roof at purchase?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Remaining useful life as estimated at purchase.",
+    "sql": "SELECT b.building_code, b.name AS building, a.assessment_date, a.remaining_useful_life_years, (EXTRACT(YEAR FROM a.assessment_date) + a.remaining_useful_life_years)::int AS end_of_life_year, a.finding FROM plenum_cafm.acquisition_assessments a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.subject ILIKE 'roof' ORDER BY 1, a.assessment_date"
+   },
+   {
+    "id": "PR-47",
+    "name": "value_adding_upgrades",
+    "question": "What unit or building upgrades would improve the value of the property?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Projects with an NOI benefit, forecast cost and benefit. A protective project (roof, benefit 0) protects value rather than adding NOI.",
+    "sql": "SELECT b.building_code, b.name AS building, c.project_code, c.project_name, c.status, c.forecast_at_completion AS forecast_cost, c.expected_annual_noi_benefit, ROUND(c.forecast_at_completion / NULLIF(c.expected_annual_noi_benefit, 0), 1) AS simple_payback_years FROM plenum_cafm.capex_projects c JOIN plenum_cafm.buildings b ON b.building_id = c.building_id WHERE c.expected_annual_noi_benefit > 0 ORDER BY 1, c.expected_annual_noi_benefit DESC"
+   },
+   {
+    "id": "PR-48",
+    "name": "income_lines_against_budget",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "income lines",
+    "building_filter": "join",
+    "answer_must_say": "Income lines against budget with their reason.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.budget_amount) AS budget_ytd, SUM(ba.actual_amount) AS actual_ytd, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS above_budget, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) AND ba.category = 'income' GROUP BY 1, 2, 3 ORDER BY 1, 6 DESC"
+   },
+   {
+    "id": "PR-49",
+    "name": "vacant_and_down_units",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "vacancy",
+    "building_filter": "join",
+    "answer_must_say": "Vacancy to lease up: unlet units and their asking rent.",
+    "sql": "SELECT b.building_code, b.name AS building, u.status, COUNT(*) AS units, SUM(u.market_rent_monthly) AS asking_rent_monthly FROM plenum_cafm.units u JOIN plenum_cafm.buildings b ON b.building_id = u.building_id WHERE u.status IN ('vacant', 'down') GROUP BY 1, 2, 3 ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-50",
+    "name": "projects_with_noi_benefit",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "projects with an NOI benefit",
+    "building_filter": "join",
+    "answer_must_say": "Projects that would add NOI.",
+    "sql": "SELECT b.building_code, b.name AS building, c.project_name, c.forecast_at_completion AS forecast_cost, c.expected_annual_noi_benefit FROM plenum_cafm.capex_projects c JOIN plenum_cafm.buildings b ON b.building_id = c.building_id WHERE c.expected_annual_noi_benefit > 0 ORDER BY 1, 5 DESC"
+   }
+  ]
+ },
+ {
+  "section": "capital-projects",
+  "title": "Capital projects",
+  "tool": "property_capital_projects",
+  "api": "/api/property-records/capital-projects",
+  "reports": [
+   {
+    "id": "PR-51",
+    "name": "reforecast",
+    "question": "Give me a reforecast of the capital projects.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Per project: forecast against approved, and days late = forecast completion − planned completion. 'planned' = proposed, not started.",
+    "sql": "SELECT b.building_code, b.name AS building, c.project_code, c.project_name, c.status, c.schedule_status, c.budget_amount AS approved, c.forecast_at_completion AS forecast, c.forecast_at_completion - c.budget_amount AS over_approved, c.planned_completion, c.forecast_completion, c.forecast_completion - c.planned_completion AS days_late FROM plenum_cafm.capex_projects c JOIN plenum_cafm.buildings b ON b.building_id = c.building_id ORDER BY 1, c.project_code"
+   }
+  ]
+ },
+ {
+  "section": "energy",
+  "title": "Energy",
+  "tool": "property_energy",
+  "api": "/api/property-records/energy",
+  "reports": [
+   {
+    "id": "PR-52",
+    "name": "usage_by_category",
+    "question": "Provide energy usage by category (HVAC, Lighting, etc) based on a full month.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "The end-use sub-meters over the latest full calendar month before today, not the whole-building meter, with their total. Every sub-meter is classed by what its description names (HVAC plant, pumps, lifts, lighting, floor and tenant supply). Where meters are read at intervals (many readings) and last_read is before the month's end, the month is part-read up to that date: say so; one reading per meter is a monthly total. A building with no rows has no sub-meter readings in that month.",
+    "sql": "SELECT j.building_code, j.building, j.month, j.category, ROUND(SUM(j.kwh)::numeric, 1) AS kwh, COUNT(DISTINCT j.meter_id) AS sub_meters, COUNT(*) AS readings, MAX(j.day) AS last_read FROM (SELECT b.building_code, b.name AS building, to_char(date_trunc('month', mr.reading_at), 'YYYY-MM') AS month, CASE WHEN em.description IS NULL THEN 'Not described' WHEN em.description IN ('HVAC', 'Lighting', 'Pumps', 'Other') THEN em.description WHEN em.description ~* 'heat pump' THEN 'HVAC' WHEN em.description ~* 'pump' THEN 'Pumps' WHEN em.description ~* '(ahu|air handling|chiller|boiler|cooling tower|central plant|fan coil|fcu|vav|hvac|\\mmer\\M)' THEN 'HVAC' WHEN em.description ~* '(elevator|escalator|\\mlifts?\\M)' THEN 'Lifts' WHEN em.description ~* 'light' THEN 'Lighting' WHEN em.description ~* '(floor|level|ground|basement|cellar|car park|tenant)' THEN 'Floor and tenant supply' ELSE 'Other' END AS category, mr.consumption_kwh AS kwh, em.id AS meter_id, mr.reading_at::date AS day FROM plenum_cafm.energy_meters em JOIN plenum_cafm.buildings b ON b.building_id = em.building_id JOIN plenum_cafm.meter_readings mr ON mr.meter_id = em.id WHERE em.is_sub_meter AND mr.reading_at >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month' AND mr.reading_at < date_trunc('month', CURRENT_DATE)) j GROUP BY ROLLUP ((j.building_code, j.building, j.month), j.category) ORDER BY 1, 4"
+   },
+   {
+    "id": "PR-53",
+    "name": "tariff_history",
+    "question": "How has the cost per kWh changed year on year?",
+    "part": "tariff history",
+    "building_filter": "join",
+    "answer_must_say": "Rate by effective date with the change on the prior year; say taxes and demand charges are not included.",
+    "sql": "SELECT b.building_code, b.name AS building, t.effective_from, t.effective_to, t.rate_per_kwh, t.change_vs_prior_pct FROM plenum_cafm.energy_tariff_history t JOIN plenum_cafm.buildings b ON b.building_id = t.building_id ORDER BY 1, t.effective_from"
+   },
+   {
+    "id": "PR-54",
+    "name": "contract_rate",
+    "question": "How has the cost per kWh changed year on year?",
+    "part": "contract rate",
+    "building_filter": "join",
+    "answer_must_say": "The contract rate to compare the tariff against.",
+    "sql": "SELECT b.building_code, b.name AS building, MAX(ue.contract_rate_per_kwh) AS contract_rate_per_kwh, MAX(ue.period_month) AS latest_month FROM plenum_cafm.usage_expectations ue JOIN plenum_cafm.buildings b ON b.building_id = ue.building_id WHERE ue.contract_rate_per_kwh IS NOT NULL GROUP BY 1, 2 ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "section": "equipment-log",
+  "title": "Equipment log",
+  "tool": "property_equipment_log",
+  "api": "/api/property-records/equipment-log",
+  "reports": [
+   {
+    "id": "PR-55",
+    "name": "equipment_report",
+    "question": "Generate a report of equipment - include warranties, inspection certificates and installation permits that are still active and those that have expired.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "One row per asset, split by critical and non-critical when asked. The chiller's inspection is only in the equipment log: never 'no certificate'.",
+    "sql": "SELECT a.asset_code, a.asset_name, a.criticality, a.warranty_expiry, a.raw_metadata->>'inspection_required' AS inspection_required, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, a.raw_metadata->>'permit_number' AS permit, a.raw_metadata->>'permit_status' AS permit_status, a.raw_metadata->>'deficiency' AS deficiency, a.raw_metadata->>'deficiency_status' AS deficiency_status, COALESCE((a.raw_metadata->>'install_year')::int, EXTRACT(YEAR FROM a.installation_date)::int) + a.design_life_years::int AS replacement_year, a.replacement_value, b.building_code FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' ORDER BY b.building_code, a.asset_code"
+   },
+   {
+    "id": "PR-56",
+    "name": "warranties",
+    "question": "Which equipment warranties are active and which have expired?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Active when the warranty expiry is today or later, else expired.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.warranty_expiry, CASE WHEN a.warranty_expiry >= CURRENT_DATE THEN 'active' ELSE 'expired' END AS warranty_state FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND a.warranty_expiry IS NOT NULL ORDER BY b.building_code, a.warranty_expiry"
+   },
+   {
+    "id": "PR-57",
+    "name": "inspection_certificates",
+    "question": "Generate a report of equipment that require inspection certificates - indicate those that are active and those that are expired.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Required = Yes; active or expired by the inspection expiry against today; not required = No.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.criticality, a.raw_metadata->>'inspection_required' AS inspection_required, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, CASE WHEN a.raw_metadata->>'inspection_required' = 'No' THEN 'not required' WHEN (a.raw_metadata->>'inspection_expiry')::date >= CURRENT_DATE THEN 'active' ELSE 'expired' END AS inspection_state, (a.raw_metadata->>'inspection_expiry')::date - CURRENT_DATE AS days_to_expiry FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' ORDER BY b.building_code, a.asset_code"
+   },
+   {
+    "id": "PR-58",
+    "name": "deficiencies",
+    "question": "Which equipment deficiencies are resolved and which are pending?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Resolved / pending by the deficiency status; None = no deficiency.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.raw_metadata->>'deficiency' AS deficiency, a.raw_metadata->>'deficiency_status' AS deficiency_status FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' ORDER BY b.building_code, a.asset_code"
+   },
+   {
+    "id": "PR-59",
+    "name": "installation_permits",
+    "question": "Generate a report of equipment installation permits.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "'Final closed' = closed; 'Open; final pending' = open awaiting final inspection. A closed installation permit is not a recurring certificate: say so.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.raw_metadata->>'permit_number' AS permit_number, a.raw_metadata->>'permit_status' AS permit_status FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' ORDER BY b.building_code, a.asset_code"
+   },
+   {
+    "id": "PR-60",
+    "name": "replacement_within_5_years",
+    "question": "Which pieces of equipment will need replacement in the next 5 years?",
+    "part": "list",
+    "building_filter": "join",
+    "answer_must_say": "Replacement year = install year + design life, due by this year + 5.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.criticality, COALESCE((a.raw_metadata->>'install_year')::int, EXTRACT(YEAR FROM a.installation_date)::int) + a.design_life_years::int AS replacement_year, a.replacement_value FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND COALESCE((a.raw_metadata->>'install_year')::int, EXTRACT(YEAR FROM a.installation_date)::int) + a.design_life_years::int <= EXTRACT(YEAR FROM CURRENT_DATE)::int + 5 ORDER BY b.building_code, 5"
+   },
+   {
+    "id": "PR-61",
+    "name": "end_of_life_by_criticality",
+    "question": "Which critical and non-critical systems are near the end of their useful life?",
+    "part": "totals by criticality",
+    "building_filter": "join",
+    "answer_must_say": "Total replacement value, split by criticality.",
+    "sql": "SELECT b.building_code, a.criticality, COUNT(*) AS assets, SUM(a.replacement_value) AS replacement_value FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND COALESCE((a.raw_metadata->>'install_year')::int, EXTRACT(YEAR FROM a.installation_date)::int) + a.design_life_years::int <= EXTRACT(YEAR FROM CURRENT_DATE)::int + 5 GROUP BY ROLLUP ((b.building_code), a.criticality) ORDER BY 1, 2"
+   },
+   {
+    "id": "PR-62",
+    "name": "inefficient_equipment",
+    "question": "Which equipment is currently performing inefficiently?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "(actual − expected) ÷ expected kWh; advise investigating operating conditions before calling it inefficiency.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, ue.period_month, ue.expected_kwh, ue.actual_kwh, ROUND(100.0 * (ue.actual_kwh - ue.expected_kwh) / NULLIF(ue.expected_kwh, 0), 1) AS above_expected_pct FROM plenum_cafm.usage_expectations ue JOIN plenum_cafm.buildings b ON b.building_id = ue.building_id JOIN plenum_cafm.assets a ON a.id = ue.asset_id WHERE ue.asset_id IS NOT NULL ORDER BY 7 DESC"
+   },
+   {
+    "id": "PR-63",
+    "name": "inefficiency_and_inspection",
+    "question": "Is there any correlation between inefficiently performing equipment and missed compliance?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "The inefficient assets with their inspection state; two cases cannot establish a correlation.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, ROUND(100.0 * (ue.actual_kwh - ue.expected_kwh) / NULLIF(ue.expected_kwh, 0), 1) AS above_expected_pct, a.raw_metadata->>'inspection_required' AS inspection_required, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, CASE WHEN a.raw_metadata->>'inspection_required' = 'No' THEN 'not required' WHEN (a.raw_metadata->>'inspection_expiry')::date >= CURRENT_DATE THEN 'active' ELSE 'expired' END AS inspection_state FROM plenum_cafm.usage_expectations ue JOIN plenum_cafm.buildings b ON b.building_id = ue.building_id JOIN plenum_cafm.assets a ON a.id = ue.asset_id WHERE ue.asset_id IS NOT NULL ORDER BY 4 DESC"
+   },
+   {
+    "id": "PR-64",
+    "name": "highest_risk_equipment",
+    "question": "What equipment is creating the most risk? What is the value of this risk?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Critical, inspection expired, replacement due soonest. Its value is the replacement estimate, not an expected loss.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.criticality, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, CURRENT_DATE - (a.raw_metadata->>'inspection_expiry')::date AS days_overdue, COALESCE((a.raw_metadata->>'install_year')::int, EXTRACT(YEAR FROM a.installation_date)::int) + a.design_life_years::int AS replacement_year, a.replacement_value FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND a.criticality = 'critical' AND (a.raw_metadata->>'inspection_expiry')::date < CURRENT_DATE ORDER BY 7, 6 DESC"
+   },
+   {
+    "id": "PR-65",
+    "name": "inspections_due_this_quarter",
+    "question": "What local compliance is due this quarter?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Inspections expiring in the current quarter or already overdue; say these are register dates, not verified legal requirements.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, a.criticality, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, CASE WHEN (a.raw_metadata->>'inspection_expiry')::date < CURRENT_DATE THEN 'overdue' ELSE 'due this quarter' END AS state FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND a.raw_metadata->>'inspection_required' = 'Yes' AND (a.raw_metadata->>'inspection_expiry')::date < (date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 months')::date ORDER BY 5"
+   }
+  ]
+ },
+ {
+  "section": "work-orders-and-planned-maintenance",
+  "title": "Work orders and planned maintenance",
+  "tool": "property_work_orders_and_planned_maintenance",
+  "api": "/api/property-records/work-orders-and-planned-maintenance",
+  "reports": [
+   {
+    "id": "PR-66",
+    "name": "completion_time_by_category",
+    "question": "What is the average work order completion time, for all work orders and by category?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Closed jobs only; say open jobs are excluded. Where the description says 'hours to close N', those are the hours it took. Category is the trade of the asset the job was raised on (HVAC, Electrical, ...), or the job's own category where it names no asset; 'Not recorded' only where neither is held.",
+    "sql": "SELECT j.building_code, j.category, COUNT(*) AS closed, ROUND(AVG(j.hours), 1) AS avg_hours_to_close FROM (SELECT b.building_code, COALESCE(NULLIF(split_part(COALESCE(a.category, ac.name), ' · ', 1), ''), CASE WHEN lower(w.maintenance_type) NOT IN ('reactive', 'planned', 'ppm', 'preventive', 'corrective', 'inspection') THEN w.maintenance_type END, 'Not recorded') AS category, COALESCE(substring(w.description from 'hours to close ([0-9.]+)')::numeric, EXTRACT(EPOCH FROM (w.completed_at - w.reported_at)) / 3600.0) AS hours FROM plenum_cafm.work_orders w JOIN plenum_cafm.buildings b ON b.building_id = w.building_id LEFT JOIN plenum_cafm.assets a ON a.id = w.asset_id LEFT JOIN plenum_cafm.asset_categories ac ON ac.id = a.category_id WHERE w.completed_at IS NOT NULL) j GROUP BY ROLLUP (j.building_code, j.category) ORDER BY 1, 2"
+   },
+   {
+    "id": "PR-67",
+    "name": "category_share_all",
+    "question": "What percentage of total work orders does each category represent?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Count by category ÷ all work orders of the building; show the counts. Category is the trade of the asset the job was raised on (HVAC, Electrical, ...), or the job's own category where it names no asset; 'Not recorded' only where neither is held.",
+    "sql": "SELECT b.building_code, b.name AS building, COALESCE(NULLIF(split_part(COALESCE(a.category, ac.name), ' · ', 1), ''), CASE WHEN lower(w.maintenance_type) NOT IN ('reactive', 'planned', 'ppm', 'preventive', 'corrective', 'inspection') THEN w.maintenance_type END, 'Not recorded') AS category, COUNT(*) AS work_orders, ROUND(100.0 * COUNT(*) / NULLIF(SUM(COUNT(*)) OVER (PARTITION BY b.building_code), 0), 1) AS pct FROM plenum_cafm.work_orders w JOIN plenum_cafm.buildings b ON b.building_id = w.building_id LEFT JOIN plenum_cafm.assets a ON a.id = w.asset_id LEFT JOIN plenum_cafm.asset_categories ac ON ac.id = a.category_id GROUP BY 1, 2, 3 ORDER BY 1, 4 DESC"
+   },
+   {
+    "id": "PR-68",
+    "name": "category_share_open",
+    "question": "What percentage of open work orders does each category represent?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Count by category ÷ all open work orders of the building; show the counts. Category is the trade of the asset the job was raised on (HVAC, Electrical, ...), or the job's own category where it names no asset; 'Not recorded' only where neither is held.",
+    "sql": "SELECT b.building_code, b.name AS building, COALESCE(NULLIF(split_part(COALESCE(a.category, ac.name), ' · ', 1), ''), CASE WHEN lower(w.maintenance_type) NOT IN ('reactive', 'planned', 'ppm', 'preventive', 'corrective', 'inspection') THEN w.maintenance_type END, 'Not recorded') AS category, COUNT(*) AS work_orders, ROUND(100.0 * COUNT(*) / NULLIF(SUM(COUNT(*)) OVER (PARTITION BY b.building_code), 0), 1) AS pct FROM plenum_cafm.work_orders w JOIN plenum_cafm.buildings b ON b.building_id = w.building_id LEFT JOIN plenum_cafm.assets a ON a.id = w.asset_id LEFT JOIN plenum_cafm.asset_categories ac ON ac.id = a.category_id WHERE w.completed_at IS NULL GROUP BY 1, 2, 3 ORDER BY 1, 4 DESC"
+   },
+   {
+    "id": "PR-69",
+    "name": "preventive_maintenance_schedule",
+    "question": "Generate the preventive maintenance schedule. Distinguish items that have been completed vs. items pending.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Completed when a completed date is set; otherwise pending, and overdue when the scheduled date is before today. List with the asset name.",
+    "sql": "SELECT b.building_code, b.name AS building, a.asset_code, a.asset_name, pv.task, pv.scheduled_date, pv.completed_date, CASE WHEN pv.completed_date IS NOT NULL THEN 'completed' WHEN pv.scheduled_date < CURRENT_DATE THEN 'overdue' ELSE 'pending' END AS state FROM plenum_cafm.ppm_visits pv JOIN plenum_cafm.assets a ON a.id = pv.asset_id JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' ORDER BY 1, pv.scheduled_date"
+   }
+  ]
+ },
+ {
+  "section": "staff",
+  "title": "Staff",
+  "tool": "property_staff",
+  "api": "/api/property-records/staff",
+  "reports": [
+   {
+    "id": "PR-70",
+    "name": "schedule_this_week",
+    "question": "What is the staff schedule this week?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Monday to Sunday of today's week; if that week has no shifts, the latest week on record, said so. Names are not on record: use codes and roles.",
+    "sql": "SELECT b.building_code, b.name AS building, e.employee_code, e.job_title, date_trunc('week', s.shift_date)::date AS week_starting, string_agg(to_char(s.shift_date, 'Dy'), ', ' ORDER BY s.shift_date) AS days, to_char(s.start_time, 'HH24:MI') AS start_time, to_char(s.end_time, 'HH24:MI') AS end_time FROM plenum_cafm.staff_shifts s JOIN plenum_cafm.buildings b ON b.building_id = s.building_id JOIN plenum_cafm.employees e ON e.id = s.employee_id WHERE e.employment_status = 'active' AND date_trunc('week', s.shift_date) = ( SELECT COALESCE(MAX(date_trunc('week', x.shift_date)) FILTER (WHERE date_trunc('week', x.shift_date) = date_trunc('week', CURRENT_DATE)), MAX(date_trunc('week', x.shift_date))) FROM plenum_cafm.staff_shifts x WHERE x.building_id = s.building_id) GROUP BY 1, 2, 3, 4, 5, 7, 8 ORDER BY 1, 3, 7"
+   },
+   {
+    "id": "PR-71",
+    "name": "overtime_by_employee",
+    "question": "How much overtime has each employee worked this week, month, quarter and year to date?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "The four snapshot columns per employee, 'as of' the snapshot date.",
+    "sql": "SELECT b.building_code, b.name AS building, e.employee_code, e.job_title, o.as_of, o.ot_week, o.ot_dec_mtd, o.ot_q4_to_date, o.ot_ytd FROM plenum_cafm.staff_overtime_snapshots o JOIN plenum_cafm.buildings b ON b.building_id = o.building_id JOIN plenum_cafm.employees e ON e.id = o.employee_id WHERE o.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.staff_overtime_snapshots x WHERE x.building_id = o.building_id) ORDER BY 1, o.ot_ytd DESC"
+   },
+   {
+    "id": "PR-72",
+    "name": "headcount",
+    "question": "How many staff do we have in total?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Active employees by role, with the building total.",
+    "sql": "SELECT b.building_code, b.name AS building, e.job_title, COUNT(*) AS active_employees FROM plenum_cafm.employees e JOIN plenum_cafm.buildings b ON b.building_id = e.building_id WHERE e.employment_status = 'active' GROUP BY ROLLUP ((b.building_code, b.name), e.job_title) ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-73",
+    "name": "turnover",
+    "question": "What is staff turnover for the year to date, in total and by category?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Turnover = separations ÷ average of the first month's beginning and the last month's ending headcount; technicians the same on technician headcount; other roles with no separations = 0%.",
+    "sql": "SELECT t.building_code, t.building, t.months, t.separations, t.first_beginning_headcount, t.last_ending_headcount, ROUND(100.0 * t.separations / NULLIF((t.first_beginning_headcount + t.last_ending_headcount) / 2.0, 0), 1) AS turnover_pct, t.technician_separations, t.first_technician_headcount, t.last_technician_headcount, ROUND(100.0 * t.technician_separations / NULLIF((t.first_technician_headcount + t.last_technician_headcount) / 2.0, 0), 1) AS technician_turnover_pct FROM (SELECT b.building_code, b.name AS building, COUNT(*) AS months, SUM(m.separations) AS separations, (array_agg(m.beginning_headcount ORDER BY m.month))[1] AS first_beginning_headcount, (array_agg(m.ending_headcount ORDER BY m.month DESC))[1] AS last_ending_headcount, SUM(m.technician_separations) AS technician_separations, (array_agg(m.technician_average_headcount ORDER BY m.month))[1] AS first_technician_headcount, (array_agg(m.technician_average_headcount ORDER BY m.month DESC))[1] AS last_technician_headcount FROM plenum_cafm.staff_monthly_summaries m JOIN plenum_cafm.buildings b ON b.building_id = m.building_id WHERE EXTRACT(YEAR FROM m.month) = (SELECT EXTRACT(YEAR FROM MAX(x.month)) FROM plenum_cafm.staff_monthly_summaries x WHERE x.building_id = m.building_id) GROUP BY 1, 2) t ORDER BY 1"
+   },
+   {
+    "id": "PR-74",
+    "name": "employees_per_unit",
+    "question": "How many employees are there per unit?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Active employees ÷ units, and units per employee; show both counts.",
+    "sql": "SELECT b.building_code, b.name AS building, (SELECT COUNT(*) FROM plenum_cafm.employees e WHERE e.building_id = b.building_id AND e.employment_status = 'active') AS active_employees, (SELECT COUNT(*) FROM plenum_cafm.units u WHERE u.building_id = b.building_id) AS units FROM plenum_cafm.buildings b WHERE EXISTS (SELECT 1 FROM plenum_cafm.employees e WHERE e.building_id = b.building_id) ORDER BY 1"
+   },
+   {
+    "id": "PR-75",
+    "name": "average_monthly_hours",
+    "question": "What are the average employee hours per month?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Mean of regular + overtime hours over the months on record; flag the highest months.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(m.month, 'YYYY-MM') AS month, m.regular_hours + m.overtime_hours AS total_hours, ROUND(AVG(m.regular_hours + m.overtime_hours) OVER (PARTITION BY b.building_code), 1) AS monthly_average FROM plenum_cafm.staff_monthly_summaries m JOIN plenum_cafm.buildings b ON b.building_id = m.building_id ORDER BY 1, m.month"
+   }
+  ]
+ },
+ {
+  "section": "affordable-housing",
+  "title": "Affordable housing",
+  "tool": "property_affordable_housing",
+  "api": "/api/property-records/affordable-housing",
+  "reports": [
+   {
+    "id": "PR-76",
+    "name": "agency_inspections",
+    "question": "What are the agency inspection timelines?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Inspections by due date; say to confirm the program's agency schedule.",
+    "sql": "SELECT b.building_code, b.name AS building, i.inspection_category, i.agency, i.inspection_date, i.result, i.next_inspection_due, i.next_inspection_due - CURRENT_DATE AS days_until_due FROM plenum_cafm.agency_inspections i JOIN plenum_cafm.buildings b ON b.building_id = i.building_id ORDER BY i.next_inspection_due"
+   },
+   {
+    "id": "PR-77",
+    "name": "deficiency_counts",
+    "question": "How many inspection deficiencies are completed and how many are outstanding?",
+    "part": "counts",
+    "building_filter": "join",
+    "answer_must_say": "Count and % of all, then by category (the row with no category is the building's total).",
+    "sql": "SELECT b.building_code, b.name AS building, d.category, COUNT(*) AS deficiencies, COUNT(*) FILTER (WHERE d.status = 'completed') AS completed, COUNT(*) FILTER (WHERE d.status = 'outstanding') AS outstanding, ROUND(100.0 * COUNT(*) FILTER (WHERE d.status = 'completed') / NULLIF(COUNT(*), 0), 1) AS completed_pct FROM plenum_cafm.inspection_deficiencies d JOIN plenum_cafm.buildings b ON b.building_id = d.building_id GROUP BY ROLLUP ((b.building_code, b.name), d.category) ORDER BY 1, 3"
+   },
+   {
+    "id": "PR-78",
+    "name": "deficiency_list",
+    "question": "How many inspection deficiencies are completed and how many are outstanding?",
+    "part": "list",
+    "building_filter": "join",
+    "answer_must_say": "The list of each deficiency with its unit, due date and completion date.",
+    "sql": "SELECT b.building_code, b.name AS building, d.unit_code, d.category, d.description, d.status, d.correction_due, d.completed_date FROM plenum_cafm.inspection_deficiencies d JOIN plenum_cafm.buildings b ON b.building_id = d.building_id ORDER BY 1, d.status, d.correction_due"
+   },
+   {
+    "id": "PR-79",
+    "name": "recertification_tracker",
+    "question": "Show the tenant recertification tracker.",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Every recertification with due date, status and completion date.",
+    "sql": "SELECT b.building_code, b.name AS building, r.unit_code, r.due_date, r.status, r.completed_date, CASE WHEN r.completed_date IS NOT NULL AND r.completed_date <= r.due_date THEN 'on time' WHEN r.completed_date IS NOT NULL THEN 'late' WHEN r.due_date < CURRENT_DATE THEN 'overdue' ELSE 'pending' END AS state FROM plenum_cafm.tenant_recertifications r JOIN plenum_cafm.buildings b ON b.building_id = r.building_id ORDER BY 1, r.due_date"
+   },
+   {
+    "id": "PR-80",
+    "name": "rent_realisation",
+    "question": "What is the rent realisation rate?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "Earned ÷ potential rental income (and potential as a % of earned), with the amounts.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(s.period_month, 'YYYY-MM') AS month, s.potential_rental_income, s.earned_rental_income, s.potential_rental_income - s.earned_rental_income AS not_realised, ROUND(100.0 * s.earned_rental_income / NULLIF(s.potential_rental_income, 0), 1) AS realisation_pct, ROUND(100.0 * s.potential_rental_income / NULLIF(s.earned_rental_income, 0), 1) AS potential_as_pct_of_earned FROM plenum_cafm.subsidy_receivables s JOIN plenum_cafm.buildings b ON b.building_id = s.building_id ORDER BY 1, s.period_month"
+   },
+   {
+    "id": "PR-81",
+    "name": "subsidy_not_received",
+    "question": "How much subsidy has not yet been received?",
+    "part": "",
+    "building_filter": "join",
+    "answer_must_say": "(billed − received) ÷ billed, with the amounts.",
+    "sql": "SELECT b.building_code, b.name AS building, to_char(s.period_month, 'YYYY-MM') AS month, s.amount_billed, s.amount_received, s.amount_billed - s.amount_received AS not_received, ROUND(100.0 * (s.amount_billed - s.amount_received) / NULLIF(s.amount_billed, 0), 1) AS not_received_pct FROM plenum_cafm.subsidy_receivables s JOIN plenum_cafm.buildings b ON b.building_id = s.building_id ORDER BY 1, s.period_month"
+   }
+  ]
+ },
+ {
+  "section": "top-risks",
+  "title": "Top risks",
+  "tool": "property_top_risks",
+  "api": "/api/property-records/top-risks",
+  "reports": [
+   {
+    "id": "PR-82",
+    "name": "loan_required_insurance",
+    "question": "What are the top risks?",
+    "part": "1 insurance a loan requires",
+    "building_filter": "join",
+    "answer_must_say": "Required insurance that is not active.",
+    "sql": "SELECT b.building_code, b.name AS building, ln.loan_number, r.coverage_type, r.compliance_status, p.expiration_date FROM plenum_cafm.loan_insurance_requirements r JOIN plenum_cafm.buildings b ON b.building_id = r.building_id LEFT JOIN plenum_cafm.loans ln ON ln.id = r.loan_id LEFT JOIN plenum_cafm.insurance_policies p ON p.id = r.policy_id WHERE r.compliance_status <> 'met' ORDER BY 1"
+   },
+   {
+    "id": "PR-83",
+    "name": "unfavourable_variances",
+    "question": "What are the top risks?",
+    "part": "2 unfavourable variances",
+    "building_filter": "join",
+    "answer_must_say": "The largest unfavourable budget variances, each with its figure.",
+    "sql": "SELECT b.building_code, b.name AS building, ba.account_name, SUM(ba.actual_amount) - SUM(ba.budget_amount) AS variance, MAX(ba.variance_note) AS reason FROM plenum_cafm.budget_actuals ba JOIN plenum_cafm.buildings b ON b.building_id = ba.building_id WHERE ba.fiscal_year = (SELECT MAX(x.fiscal_year) FROM plenum_cafm.budget_actuals x WHERE x.building_id = ba.building_id) GROUP BY 1, 2, 3, ba.category HAVING ((ba.category = 'income' AND SUM(ba.actual_amount) < SUM(ba.budget_amount)) OR (ba.category = 'operating expense' AND SUM(ba.actual_amount) > SUM(ba.budget_amount))) ORDER BY ABS(SUM(ba.actual_amount) - SUM(ba.budget_amount)) DESC LIMIT 5"
+   },
+   {
+    "id": "PR-84",
+    "name": "vacancy_and_open_violations",
+    "question": "What are the top risks?",
+    "part": "3 vacancy and open violations",
+    "building_filter": "join",
+    "answer_must_say": "Vacancy, and open violations (opened − closed) by building.",
+    "sql": "SELECT b.building_code, b.name AS building, k.as_of, k.occupied, k.capacity, k.capacity_unit, ROUND(100.0 - 100.0 * k.occupied / NULLIF(k.capacity, 0), 1) AS vacancy_pct, k.violations_opened - k.violations_closed AS open_violations FROM plenum_cafm.building_kpi_snapshots k JOIN plenum_cafm.buildings b ON b.building_id = k.building_id WHERE k.as_of = (SELECT MAX(x.as_of) FROM plenum_cafm.building_kpi_snapshots x WHERE x.building_id = k.building_id) ORDER BY 8 DESC, 7 DESC"
+   },
+   {
+    "id": "PR-85",
+    "name": "critical_equipment_overdue",
+    "question": "What are the top risks?",
+    "part": "4 critical equipment",
+    "building_filter": "join",
+    "answer_must_say": "Critical equipment with an expired inspection. End the answer with: validate severity and exposure before acting.",
+    "sql": "SELECT b.building_code, a.asset_code, a.asset_name, (a.raw_metadata->>'inspection_expiry')::date AS inspection_expiry, CURRENT_DATE - (a.raw_metadata->>'inspection_expiry')::date AS days_overdue, a.replacement_value FROM plenum_cafm.assets a JOIN plenum_cafm.buildings b ON b.building_id = a.building_id WHERE a.raw_metadata ? 'inspection_required' AND a.criticality = 'critical' AND (a.raw_metadata->>'inspection_expiry')::date < CURRENT_DATE ORDER BY 5 DESC"
+   }
+  ]
+ }
+]

@@ -170,6 +170,8 @@ _MODULE_TAGS: dict[str, tuple[str, ...]] = {
     # The table tools name their own table; the hybrid and ontology tools read across
     # registers; the document index answers anybody about any document.
     "udr_agent": (ANY,),
+    # The property-records reports by name: the same registers udr_execute_select reads.
+    "property_reports": (ANY,),
     "udr_hybrid_tools": (ANY,),
     "ontology_qa": (ANY,),
     "doc_rag_agent": (ANY,),
@@ -286,12 +288,14 @@ def _udr_role_allows(tool: Any) -> bool:
     access" over data the caller holds. No caller (a background job) and an administrator are
     handed every tool, as before; a consultant gets the reads; any other user gets neither."""
     name = str(getattr(tool, "name", "") or "")
-    if name not in _UDR_ADMIN_ONLY and name not in _UDR_READERS:
+    # The named property reports sit behind an administrator's route too (svc-udr, require_admin).
+    admin_only = name in _UDR_ADMIN_ONLY or _module_of(tool) == "property_reports"
+    if not admin_only and name not in _UDR_READERS:
         return True
     p = _caller()
     if p is None or getattr(p, "is_admin", False):
         return True
-    if name in _UDR_ADMIN_ONLY:
+    if admin_only:
         return False
     return str(getattr(p, "access_role", "") or "").strip().lower() == "consultant"
 

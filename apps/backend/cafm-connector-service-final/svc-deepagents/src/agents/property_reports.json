@@ -1,0 +1,709 @@
+[
+ {
+  "section": "leasing",
+  "title": "Leasing",
+  "tool": "property_leasing",
+  "api": "/api/property-records/leasing",
+  "reports": [
+   {
+    "id": "PR-01",
+    "name": "lease_expiries_by_month",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by month",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-02",
+    "name": "lease_expiries_by_quarter",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by quarter",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-03",
+    "name": "lease_expiries_by_year",
+    "question": "How many leases expire by month, by quarter and by year?",
+    "part": "by year",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-04",
+    "name": "move_ins",
+    "question": "Who is moving in or out today, this month and next month?",
+    "part": "move-ins",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-05",
+    "name": "move_outs",
+    "question": "Who is moving in or out today, this month and next month?",
+    "part": "move-outs",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-06",
+    "name": "renewal_rate_by_month",
+    "question": "What is the lease renewal rate by month?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-07",
+    "name": "floorplans_with_balcony",
+    "question": "Which floorplans have a balcony?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-08",
+    "name": "floorplans_over_1000_sqft",
+    "question": "Which floorplans are over 1,000 sq ft?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-09",
+    "name": "floorplan_coverage",
+    "question": "Do we have floorplans for all units?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-10",
+    "name": "stacking_plan",
+    "question": "Generate the stacking plan.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-11",
+    "name": "trade_out_by_unit_type",
+    "question": "What is the lease trade-out by unit type?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-12",
+    "name": "occupancy_increase_illustration",
+    "question": "What would a 1% increase in occupancy add to NOI?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "rent-owed",
+  "title": "Rent owed",
+  "tool": "property_rent_owed",
+  "api": "/api/property-records/rent-owed",
+  "reports": [
+   {
+    "id": "PR-13",
+    "name": "delinquency",
+    "question": "What is the current delinquency?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-14",
+    "name": "commercial_charges_unpaid",
+    "question": "What CAM, real estate tax, insurance and percentage rent is unpaid by commercial tenants?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-15",
+    "name": "base_rent_share",
+    "question": "How much of the delinquency is base rent?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-16",
+    "name": "delinquency_by_unit_size",
+    "question": "Is there a correlation between delinquency and unit size?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-17",
+    "name": "delinquency_by_space_type",
+    "question": "Is there a correlation between delinquency and space type?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "payables",
+  "title": "Payables",
+  "tool": "property_payables",
+  "api": "/api/property-records/payables",
+  "reports": [
+   {
+    "id": "PR-18",
+    "name": "unpaid_invoices_by_budget_line",
+    "question": "How many invoices are unpaid, and which budget lines will they be allocated to?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "budget-against-actual",
+  "title": "Budget against actual",
+  "tool": "property_budget_against_actual",
+  "api": "/api/property-records/budget-against-actual",
+  "reports": [
+   {
+    "id": "PR-19",
+    "name": "line_by_line",
+    "question": "What is budget against actual for the year to date, line by line?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-20",
+    "name": "revenue_costs_noi",
+    "question": "What are revenue, operating costs and NOI against budget for the year to date?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-21",
+    "name": "noi_by_quarter",
+    "question": "How does budget against actual compare quarter over quarter?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-22",
+    "name": "unfavourable_variances",
+    "question": "What are the highest unfavorable variances, including amounts and notes with reasons?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-23",
+    "name": "favourable_variances",
+    "question": "What are the highest favorable variances, including amounts and notes with reasons?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-24",
+    "name": "expense_shares",
+    "question": "What are the largest and smallest areas of expenditure, and what share of total cost is each?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-25",
+    "name": "average_monthly_noi",
+    "question": "What is the average NOI?",
+    "part": "monthly, per building",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-26",
+    "name": "average_noi_across_properties",
+    "question": "What is the average NOI?",
+    "part": "across properties",
+    "building_filter": "none"
+   },
+   {
+    "id": "PR-27",
+    "name": "maintenance_below_budget",
+    "question": "Which maintenance items are below budget for the year to date?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-28",
+    "name": "repairs_above_budget",
+    "question": "Which equipment repairs are above budget?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-29",
+    "name": "repair_overrun_offset",
+    "question": "Can under-budget maintenance lines offset the equipment repair overrun?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-30",
+    "name": "payroll_variance",
+    "question": "Are there staffing inefficiencies?",
+    "part": "payroll variance",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-31",
+    "name": "monthly_overtime",
+    "question": "Are there staffing inefficiencies?",
+    "part": "monthly overtime",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "portfolio-comparisons",
+  "title": "Portfolio comparisons",
+  "tool": "property_portfolio_comparisons",
+  "api": "/api/property-records/portfolio-comparisons",
+  "reports": [
+   {
+    "id": "PR-32",
+    "name": "occupancy_and_vacancy",
+    "question": "How do occupancy and vacancy compare across properties and regions?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-33",
+    "name": "compliance_attainment",
+    "question": "How does compliance attainment compare across properties?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-34",
+    "name": "noi_against_budget",
+    "question": "How is each property performing against its NOI budget?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-35",
+    "name": "utilities_share_vs_region",
+    "question": "Which properties' utilities budget share is more than 20% away from the regional median?",
+    "part": "",
+    "building_filter": "rows"
+   },
+   {
+    "id": "PR-36",
+    "name": "region_utilities_share_vs_portfolio",
+    "question": "How does each region's utilities budget share compare with the portfolio?",
+    "part": "",
+    "building_filter": "none"
+   }
+  ]
+ },
+ {
+  "section": "insurance-tax-debt",
+  "title": "Insurance, tax, debt",
+  "tool": "property_insurance_tax_debt",
+  "api": "/api/property-records/insurance-tax-debt",
+  "reports": [
+   {
+    "id": "PR-37",
+    "name": "insurance_renewals",
+    "question": "What are the insurance renewal deadlines?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-38",
+    "name": "insurance_claims",
+    "question": "What insurance claims have been made, and how much was received?",
+    "part": "list",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-39",
+    "name": "insurance_claim_totals",
+    "question": "What insurance claims have been made, and how much was received?",
+    "part": "totals",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-40",
+    "name": "loan_required_insurance",
+    "question": "Is all insurance required by the loan active?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-41",
+    "name": "tax_appeal_deadlines",
+    "question": "When are the property tax appeal deadlines?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-42",
+    "name": "debt",
+    "question": "What debt is on the property, and when is the next payment due?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "value-ownership-purchase",
+  "title": "Value, ownership, purchase",
+  "tool": "property_value_ownership_purchase",
+  "api": "/api/property-records/value-ownership-purchase",
+  "reports": [
+   {
+    "id": "PR-43",
+    "name": "market_value",
+    "question": "What is the market value of the property?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-44",
+    "name": "chain_of_ownership",
+    "question": "What is the chain of ownership?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-45",
+    "name": "land_condition_at_purchase",
+    "question": "What was the condition of the land before purchase?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-46",
+    "name": "roof_life_at_purchase",
+    "question": "What was the remaining life of the roof at purchase?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-47",
+    "name": "value_adding_upgrades",
+    "question": "What unit or building upgrades would improve the value of the property?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-48",
+    "name": "income_lines_against_budget",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "income lines",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-49",
+    "name": "vacant_and_down_units",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "vacancy",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-50",
+    "name": "projects_with_noi_benefit",
+    "question": "What potential additional revenue sources have not been maximized?",
+    "part": "projects with an NOI benefit",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "capital-projects",
+  "title": "Capital projects",
+  "tool": "property_capital_projects",
+  "api": "/api/property-records/capital-projects",
+  "reports": [
+   {
+    "id": "PR-51",
+    "name": "reforecast",
+    "question": "Give me a reforecast of the capital projects.",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "energy",
+  "title": "Energy",
+  "tool": "property_energy",
+  "api": "/api/property-records/energy",
+  "reports": [
+   {
+    "id": "PR-52",
+    "name": "usage_by_category",
+    "question": "Provide energy usage by category (HVAC, Lighting, etc) based on a full month.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-53",
+    "name": "tariff_history",
+    "question": "How has the cost per kWh changed year on year?",
+    "part": "tariff history",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-54",
+    "name": "contract_rate",
+    "question": "How has the cost per kWh changed year on year?",
+    "part": "contract rate",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "equipment-log",
+  "title": "Equipment log",
+  "tool": "property_equipment_log",
+  "api": "/api/property-records/equipment-log",
+  "reports": [
+   {
+    "id": "PR-55",
+    "name": "equipment_report",
+    "question": "Generate a report of equipment - include warranties, inspection certificates and installation permits that are still active and those that have expired.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-56",
+    "name": "warranties",
+    "question": "Which equipment warranties are active and which have expired?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-57",
+    "name": "inspection_certificates",
+    "question": "Generate a report of equipment that require inspection certificates - indicate those that are active and those that are expired.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-58",
+    "name": "deficiencies",
+    "question": "Which equipment deficiencies are resolved and which are pending?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-59",
+    "name": "installation_permits",
+    "question": "Generate a report of equipment installation permits.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-60",
+    "name": "replacement_within_5_years",
+    "question": "Which pieces of equipment will need replacement in the next 5 years?",
+    "part": "list",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-61",
+    "name": "end_of_life_by_criticality",
+    "question": "Which critical and non-critical systems are near the end of their useful life?",
+    "part": "totals by criticality",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-62",
+    "name": "inefficient_equipment",
+    "question": "Which equipment is currently performing inefficiently?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-63",
+    "name": "inefficiency_and_inspection",
+    "question": "Is there any correlation between inefficiently performing equipment and missed compliance?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-64",
+    "name": "highest_risk_equipment",
+    "question": "What equipment is creating the most risk? What is the value of this risk?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-65",
+    "name": "inspections_due_this_quarter",
+    "question": "What local compliance is due this quarter?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "work-orders-and-planned-maintenance",
+  "title": "Work orders and planned maintenance",
+  "tool": "property_work_orders_and_planned_maintenance",
+  "api": "/api/property-records/work-orders-and-planned-maintenance",
+  "reports": [
+   {
+    "id": "PR-66",
+    "name": "completion_time_by_category",
+    "question": "What is the average work order completion time, for all work orders and by category?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-67",
+    "name": "category_share_all",
+    "question": "What percentage of total work orders does each category represent?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-68",
+    "name": "category_share_open",
+    "question": "What percentage of open work orders does each category represent?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-69",
+    "name": "preventive_maintenance_schedule",
+    "question": "Generate the preventive maintenance schedule. Distinguish items that have been completed vs. items pending.",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "staff",
+  "title": "Staff",
+  "tool": "property_staff",
+  "api": "/api/property-records/staff",
+  "reports": [
+   {
+    "id": "PR-70",
+    "name": "schedule_this_week",
+    "question": "What is the staff schedule this week?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-71",
+    "name": "overtime_by_employee",
+    "question": "How much overtime has each employee worked this week, month, quarter and year to date?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-72",
+    "name": "headcount",
+    "question": "How many staff do we have in total?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-73",
+    "name": "turnover",
+    "question": "What is staff turnover for the year to date, in total and by category?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-74",
+    "name": "employees_per_unit",
+    "question": "How many employees are there per unit?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-75",
+    "name": "average_monthly_hours",
+    "question": "What are the average employee hours per month?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "affordable-housing",
+  "title": "Affordable housing",
+  "tool": "property_affordable_housing",
+  "api": "/api/property-records/affordable-housing",
+  "reports": [
+   {
+    "id": "PR-76",
+    "name": "agency_inspections",
+    "question": "What are the agency inspection timelines?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-77",
+    "name": "deficiency_counts",
+    "question": "How many inspection deficiencies are completed and how many are outstanding?",
+    "part": "counts",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-78",
+    "name": "deficiency_list",
+    "question": "How many inspection deficiencies are completed and how many are outstanding?",
+    "part": "list",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-79",
+    "name": "recertification_tracker",
+    "question": "Show the tenant recertification tracker.",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-80",
+    "name": "rent_realisation",
+    "question": "What is the rent realisation rate?",
+    "part": "",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-81",
+    "name": "subsidy_not_received",
+    "question": "How much subsidy has not yet been received?",
+    "part": "",
+    "building_filter": "join"
+   }
+  ]
+ },
+ {
+  "section": "top-risks",
+  "title": "Top risks",
+  "tool": "property_top_risks",
+  "api": "/api/property-records/top-risks",
+  "reports": [
+   {
+    "id": "PR-82",
+    "name": "loan_required_insurance",
+    "question": "What are the top risks?",
+    "part": "1 insurance a loan requires",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-83",
+    "name": "unfavourable_variances",
+    "question": "What are the top risks?",
+    "part": "2 unfavourable variances",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-84",
+    "name": "vacancy_and_open_violations",
+    "question": "What are the top risks?",
+    "part": "3 vacancy and open violations",
+    "building_filter": "join"
+   },
+   {
+    "id": "PR-85",
+    "name": "critical_equipment_overdue",
+    "question": "What are the top risks?",
+    "part": "4 critical equipment",
+    "building_filter": "join"
+   }
+  ]
+ }
+]

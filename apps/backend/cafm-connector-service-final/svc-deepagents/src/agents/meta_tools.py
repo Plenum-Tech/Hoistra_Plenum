@@ -374,6 +374,7 @@ class _TaskRunner:
         )
         from .udr_hybrid_tools import answer_with_graph_context, retrieve_vector_evidence
         from .ontology_qa import answer_from_records
+        from .property_reports import PROPERTY_REPORT_TOOLS
         from .thread_scope import replacement_candidates
         from .wo_engine_agent import (
             approve_work_order,
@@ -500,6 +501,8 @@ class _TaskRunner:
                     find_asset, find_location, get_asset_documents,
                     query_table, udr_read_records, udr_get_record, udr_search_records,
                     udr_execute_select,
+                    # The property-records recipes by name: the same rows, no SQL to write.
+                    *PROPERTY_REPORT_TOOLS,
                     answer_with_graph_context, retrieve_vector_evidence,
                     lookup_user,
                 ],

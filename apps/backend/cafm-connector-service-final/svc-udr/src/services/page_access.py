@@ -26,6 +26,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
 from .principal import Principal, current_principal
+from .property_reports import SECTIONS as _PROPERTY_SECTIONS
 
 PAGES = ("buildings", "compliance", "energy", "vendors", "ops", "assets")
 SHARED, ADMIN, PUBLIC = "shared", "admin", "public"
@@ -56,6 +57,8 @@ _own((ADMIN,), "/api/tables",
      "GET /{table}/records/{record_id}", "POST /{table}/records",
      "PATCH /{table}/records/{record_id}", "DELETE /{table}/records/{record_id}",
      "POST /query/select")
+# The named property-records reports: fixed SELECTs over the scoped views, an administrator's.
+_own((ADMIN,), "/api/property-records", "GET /", *(f"GET /{slug}" for slug in _PROPERTY_SECTIONS))
 _own(PAGES, "/api/udr",
      "POST /runs", "GET /runs", "GET /scripts", "PATCH /runs/{run_id}", every=True)
 _own((SHARED,), "/api/spaces", "GET /", "POST /", "PATCH /{space_id}", "DELETE /{space_id}")

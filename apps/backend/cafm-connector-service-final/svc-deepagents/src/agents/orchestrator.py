@@ -59,6 +59,7 @@ from contextvars import ContextVar as _ContextVar
 #: (agents/final_answer.py). Set where the conversation step reads it, seen by the engine task.
 _turn_previous: _ContextVar[str | None] = _ContextVar("orchestrator_turn_previous", default=None)
 from .compliance_engine_agent import COMPLIANCE_ENGINE_TOOLS
+from .property_reports import PROPERTY_REPORT_TOOLS  # one named report tool per property-records section
 from .compliance_offers import offers_for_missing_type, offers_for_row
 from .contract_performance_agent import CONTRACT_PERFORMANCE_TOOLS
 from .energy_intelligence_agent import (
@@ -407,12 +408,15 @@ TOOL_CATALOG = [
     *COMPLIANCE_ENGINE_TOOLS,
     *CONTRACT_PERFORMANCE_TOOLS,
     *ENERGY_INTELLIGENCE_TOOLS,
+    # Bound to the records sub-agent only (agents/meta_tools.py), like the engines above.
+    *PROPERTY_REPORT_TOOLS,
 ]
 
 # Every tool refuses to run for a caller whose pages do not own it (agents/page_access.py).
 # The lists are also filtered where they are bound; this is the layer on the tool itself, for
 # any path that reaches one without going through a bound list.
-page_access.guard_tools([*ALL_TOOLS, *[t for _tools in PHASE2_ENGINE_TOOLS.values() for t in _tools]])
+page_access.guard_tools([*ALL_TOOLS, *[t for _tools in PHASE2_ENGINE_TOOLS.values() for t in _tools],
+                         *PROPERTY_REPORT_TOOLS])
 
 # OpenAI Chat Completions rejects tool arrays longer than 128.
 _OPENAI_MAX_TOOLS = 128
@@ -445,6 +449,7 @@ _TOOL_DOMAIN: dict[str, str] = {
     "udr_update_record": "udr",
     "udr_delete_record": "udr",
     "udr_execute_select": "udr",
+    **{_t.name: "udr" for _t in PROPERTY_REPORT_TOOLS},
     # WO Engine — dynamic approval (6)
     "suggest_approval_chain": "wo_engine",
     "request_approval_chain": "wo_engine",
@@ -4499,9 +4504,13 @@ class DeepAgentOrchestrator:
 
     #: A message that starts like a new question is one, even right after the assistant asked
     #: the user something: it is routed, not treated as the reply.
+    #: 15 Dec 2026: "Generate a report of equipment installation permits." came after an answer whose
+    #: own advice read "confirm the outcome"; it was taken as the reply, the router never read it, and
+    #: the compliance engine answered that no permits exist. A request for a report is a new question.
     _STANDALONE = re.compile(
-        r"^\s*(what|which|how|who|when|where|why|show|list|give|is|are|can|could|do|does|find|get|"
-        r"rank|compare|summari[sz]e)\b", re.I)
+        r"^\s*(?:please\s+)?(what|which|how|who|whose|when|where|why|show|list|give|is|are|was|were|can|could|"
+        r"do|does|did|has|have|will|would|should|find|get|rank|compare|summari[sz]e|generate|provide|produce|"
+        r"prepare|represent|calculate|identify|explain|describe|display|report|by what|in which|on which)\b", re.I)
 
     async def _conversation_step(self, sid: str, user_message: str, extra_context: str | None,
                                  session_state: dict[str, Any]) -> dict[str, Any]:

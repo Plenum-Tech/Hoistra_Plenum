@@ -15,6 +15,20 @@ test('a scheduling request is told from a question that mentions time', () => {
   assert.ok(!isScheduleRequest('In Bishopsgate Tower what is status of Lift Asset-4471?'));
 });
 
+test('a question about a schedule that exists is a question, not a job to set up', () => {
+  // 15 Dec 2026: this one opened the Create jobs form twice and never reached the orchestrator.
+  assert.ok(!isScheduleRequest('What is the maintenance staff schedule this week?'));
+  assert.ok(!isScheduleRequest('Show me the cleaning schedule for Maple Residential'));
+  assert.ok(!isScheduleRequest('Generate the prevenantive maintenance schedule. Distinguish items that have been completed vs. items pending.'));
+  assert.ok(!isScheduleRequest('Which inspections are scheduled next month?'));
+  assert.ok(!isScheduleRequest('What is the loan amortisation schedule?'));
+  // Still requests: a recurrence, or "schedule" used as the verb.
+  assert.ok(isScheduleRequest('Can you schedule a compliance check?'));
+  assert.ok(isScheduleRequest('How do I schedule a job for meter gaps?'));
+  assert.ok(isScheduleRequest('Show me the staff schedule every Monday at 9'));
+  assert.ok(isScheduleRequest('Schedule the staff rota report for Mondays'));
+});
+
 test('the card is ticked with the jobs the sentence names', () => {
   assert.deepEqual(guessJobs('run the energy anomaly scan and the chiller check every hour'), ['energy_anomaly_scan', 'energy_chiller_scan']);
   assert.deepEqual(guessJobs('schedule the compliance expiry scan nightly'), ['compliance_expiry_scan']);

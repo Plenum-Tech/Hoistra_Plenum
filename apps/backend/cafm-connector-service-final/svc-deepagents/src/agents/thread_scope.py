@@ -51,8 +51,18 @@ _MONTHS["sept"] = 9
 MAX_WO = 60
 
 
+#: "those that have expired", "the ones still pending": the word names its own set inside the question,
+#: not the previous answer (15 Dec 2026). "Generate a report of equipment warranties that are still active
+#: and those that have expired" was read as a follow-up, so it and the next three unrelated reports were
+#: held to the one building of the answer before. "Out of those that are overdue" still points back.
+_SELF_DEFINED = re.compile(
+    r"(?<!\bof )(?<!\bout )(?<!\bfrom )(?<!\bamong )\b(?:those|these|the ones?)\s+"
+    r"(?:that|who|whose|where|still|not|already|currently|with|without|"
+    r"which (?:have|has|had|are|is|were|was|will|need|require)s?)\b", re.I)
+
+
 def is_followup(question: str) -> bool:
-    q = question or ""
+    q = _SELF_DEFINED.sub(" ", question or "")
     return bool(_FOLLOWUP.search(q)) and not _NEW_SCOPE.search(q)
 
 
