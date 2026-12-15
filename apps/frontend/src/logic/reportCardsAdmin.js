@@ -148,7 +148,7 @@ export function rcaVals(ctl, now) {
   const runsPerDay = Number(t.runs_per_day) || 0;
   const summary = !d ? ''
     : counts.active === 0
-      ? (cards.length ? 'No card is refreshing on a schedule right now.' : 'No company has a scheduled report card.')
+      ? (cards.length ? 'No card is refreshing on a schedule right now.' : 'No company has a scheduled track card.')
       : counts.active + (counts.active === 1 ? ' card is' : ' cards are') + ' refreshing on a schedule — about '
         + (Math.round(runsPerDay * 10) / 10) + ' paid runs a day'
         + (t.projected_30d_usd === null || t.projected_30d_usd === undefined ? '.' : ', ' + money(t.projected_30d_usd) + ' over the next 30 days.');
@@ -175,7 +175,7 @@ export function rcaVals(ctl, now) {
     })),
     rcaRows: rows,
     rcaEmpty: d && !rows.length
-      ? (filter === 'paused' ? 'No paused cards.' : filter === 'active' ? 'No card is refreshing on a schedule.' : 'No company has a scheduled report card.')
+      ? (filter === 'paused' ? 'No paused cards.' : filter === 'active' ? 'No card is refreshing on a schedule.' : 'No company has a scheduled track card.')
       : ''
   };
 }

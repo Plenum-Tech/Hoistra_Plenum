@@ -75,10 +75,14 @@ test('the Compliance Engine: compliance and vendor items, no energy', () => {
 });
 
 test('the full platform and the admin view keep every item', () => {
+  // 14 Dec 2026: the drawer opens on Critical (the P1s); every item is under Decisions owed.
   boot('full');
   assert.equal(c.queueModel().items.length, 3);
-  assert.equal(c.renderVals().queueItems.length, 3, 'the drawer lists every item');
+  assert.equal(c.renderVals().queueItems.length, 2, 'Critical: the two critical approvals');
+  c.renderVals().openOwed();
+  assert.equal(c.renderVals().queueItems.length, 3, 'Decisions owed lists every item');
   boot('ops', 'admin');
+  c.renderVals().openOwed();
   const v = c.renderVals();
   assert.equal(c.queueModel().items.length, 3, 'an instance shapes the user view only');
   assert.equal(v.queueItems.length, 3);

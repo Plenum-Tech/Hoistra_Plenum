@@ -27,7 +27,7 @@
 // HoistraLogic.prototype and `this` is the controller.
 import { setActiveSpace } from '../api/client.js';
 import { isConsultant, isRoleUser, roleHome, roleLabel, roleReports, screensOf } from './accessRoles.js';
-import { money } from './homeLive.js';
+import { money, COUNTRY_SHORT } from './homeLive.js';
 import { t } from './constants.js';
 
 export const INSTANCES = [
@@ -167,6 +167,59 @@ export function usesInstances(account, viewOrgId) {
   if (isRoleUser(account)) return false;
   if (account.role === 'user' || account.role === 'admin') return true;
   return account.role === 'superadmin' && !!viewOrgId;
+}
+
+// The instance whose Home is drawn: the one picked, in User view only. The admin view keeps the full
+// platform's Home (Hussain, 15 Dec 2026: "keep the full platform home view in admin").
+export function homeInstance(s) {
+  if (!s || isRoleUser(s.account) || isConsultant(s.account)) return null;
+  return scopedInstance(s);
+}
+
+// The scope bar's period, as the Home greeting names it (logic/scope.js PERIODS).
+const PERIOD_LABEL = { today: 'Today', '7d': 'Last 7 days', mtd: 'Month to date', qtd: 'Quarter to date', ytd: 'Year to date', '12m': 'Last 12 months' };
+export const periodLabelOf = (key) => PERIOD_LABEL[key] || PERIOD_LABEL.ytd;
+
+// The line under "Hi <name>," on an instance Home (the prototype's greetLine): the period, the
+// buildings and countries in view, and how many critical decisions wait. A count not read yet is
+// left out, never guessed: `nB`, `nC` and `critical` are null until their reads answer.
+export function instanceGreetLine(period, nB, nC, critical) {
+  const where = nB === null || nB === undefined ? '' : ' across ' + plural(nB, 'building', 'buildings')
+    + (nC ? ' in ' + plural(nC, 'country', 'countries') : '');
+  const crit = critical === null || critical === undefined ? ''
+    : critical ? ' ' + critical + ' critical ' + (critical === 1 ? 'decision needs' : 'decisions need') + ' you first.'
+      : ' No critical decision is waiting.';
+  return period + where + '.' + crit;
+}
+
+// The line under "Ask. Run. Anything." on an instance Home, in the prototype's shape: what is in
+// view first (the building, else the portfolio, else the company; for the Assets OS "Your N
+// buildings"), then what the instance is about, counted from the live registers. A figure whose
+// register has not answered is left out. `x`:
+//   rows        the building register in view (buildingsLive.js shape: name, use, floors)
+//   nB          buildings in view when the register rows are not read yet
+//   countries   market codes in view
+//   portfolio, tenant   names, or ''
+//   assets, vendors, obligations   counts, or null
+export function instanceTitleLine(key, x) {
+  const rows = x.rows || [];
+  const one = rows.length === 1 ? rows[0] : null;
+  const nB = rows.length || x.nB || 0;
+  const where = (x.countries || []).length ? x.countries.map((cc) => COUNTRY_SHORT[cc] || cc).join(' · ') : null;
+  const count = (n, one1, many) => (n === null || n === undefined ? null : plural(n, one1, many));
+  if (key === 'assets') {
+    const title = one ? one.name : nB ? 'Your ' + plural(nB, 'building', 'buildings') : null;
+    const named = !one && rows.length && rows.length <= 3
+      ? rows.map((b) => b.name + (b.use && b.use !== '—' ? ' · ' + String(b.use).toLowerCase() : ''))
+      : [where];
+    return [title].concat(named, [x.assets === null || x.assets === undefined ? null : plural(x.assets, 'asset', 'assets') + ' on the register']).filter(Boolean);
+  }
+  const title = one ? one.name : (x.portfolio || x.tenant || null);
+  const buildings = one ? null : count(nB || null, 'building', 'buildings');
+  const mid = key === 'ops'
+    ? [one && one.floors ? plural(one.floors, 'floor', 'floors') : buildings, count(x.assets, 'asset', 'assets'), count(x.vendors, 'vendor', 'vendors')]
+    : [buildings, count(x.obligations, 'obligation', 'obligations'), count(x.vendors, 'vendor', 'vendors')];
+  return [title, where].concat(mid).filter(Boolean);
 }
 
 // The instance shaping the screen right now: a chosen, scoped instance in User view.
@@ -325,6 +378,59 @@ export const instancesMethods = {
     }));
   },
 
+  // An instance Home, laid out as the prototype's (15 Dec 2026): "Hi <name>," with the period, the
+  // buildings in view and the critical decisions; the four cards; the kicker, the title line, the ask
+  // bar's question and the pinned runs. Every figure is a live read; one not read yet is left out.
+  instHomeVals(c, s, vals, hm) {
+    const acc = s.account || {};
+    const first = String(acc.full_name || acc.name || '').trim().split(/\s+/)[0] || '';
+    const rows = (typeof this.bldIsLive === 'function' && this.bldIsLive() ? this.bldData() : []).filter((b) => b && b.buildingId);
+    const nB = rows.length || (vals.heroLive ? hm.hero.buildings : null);
+    const nC = vals.heroLive ? hm.hero.countries.length : null;
+    const reg = s.ccLive || null;
+    const vm = c.key === 'ops' ? this.vpModel() : null;
+    const port = s.scPortfolio && s.scPortfolio !== 'all' && typeof this.pfFind === 'function' ? this.pfFind(s.scPortfolio) : null;
+    const out = {
+      isInstHome: true,
+      homePh: c.placeholder,
+      pinned: c.pinned.map((p) => ({ label: p[0], run: () => this.askNew(p[1]) })),
+      instKicker: 'Instance ' + c.n + ' · ' + c.name + ' · ' + c.icp,
+      instHello: first ? 'Hi ' + first : 'Hi',
+      instPeriod: periodLabelOf(s.scPeriod),
+      instGreet: instanceGreetLine(periodLabelOf(s.scPeriod), nB, nC, typeof vals.queueCount === 'number' ? vals.queueCount : null),
+      instTitleLine: nB === null ? [] : instanceTitleLine(c.key, {
+        rows: rows, nB: nB, countries: vals.heroLive ? hm.hero.countries : [],
+        portfolio: port ? port.name : '', tenant: vals.tenant || '',
+        assets: Array.isArray(s.asLive) ? s.asLive.length : null,
+        vendors: c.key === 'ops' ? (vm.live ? vm.vendors.length : null) : (reg ? (reg.vendors || []).length : null),
+        obligations: reg ? (reg.buildings || []).filter(isBuilding).reduce((q, b) => q + (num(b.req) || 0), 0) : null
+      }),
+      instHomeCards: this.instHomeCards(c, s)
+    };
+    if (c.value) {
+      const pv = instanceValue(s.homeRaw && s.homeRaw.value, c.value);
+      // Before the ledger answers the panel says so: the full platform's sample figures
+      // (renderVals pvTotal "£970k", VALUE_LEDGER) never stand in on an instance (review, 12 Oct).
+      if (!pv.answered) {
+        out.pvTotal = '—';
+        out.pvLedger = [];
+        out.pvNote = s.homeLoading ? 'Reading the value ledger…' : 'The value ledger has not answered yet.';
+      }
+      if (pv.answered) {
+        out.pvTotal = pv.total;
+        out.pvLedger = pv.rows.map((r) => ({
+          mod: r.head, saved: r.saved, detected: r.detected,
+          items: (r.items.length ? r.items : [{
+            what: r.counted ? 'Nothing priced this year' : 'No figure claimed',
+            action: r.counted ? 'The engines recorded no priced row' : 'Not counted',
+            detected: r.detected, saved: '', basis: r.note, est: false
+          }]).map((i) => ({ what: i.what, action: i.action, detected: i.detected, saved: i.saved, basis: i.basis, est: i.est ? 'est.' : '', estShow: i.est ? 'inline' : 'none' }))
+        }));
+      }
+    }
+    return out;
+  },
+
   // The instance layer over the user view. Returned keys override the full-platform values;
   // in the admin view, for a superadmin and in the full platform it changes only what the
   // picker and the chip need.
@@ -368,9 +474,9 @@ export const instancesMethods = {
       instSwitch: () => this.instSwitch(),
       // True when the chip only names something and switches nothing (a user's access role).
       instStatic: false,
-      isInstHome: !!c,
+      isInstHome: false,
       navReportAdd: !c,
-      homePh: c ? c.placeholder : 'Which buildings put me at risk this month?'
+      homePh: 'Which buildings put me at risk this month?'
     };
     // A user with an access role: the chip names the role and switches nothing, and the
     // navigator lists the pages they were given. Home stays the full platform's, drawn from
@@ -412,6 +518,9 @@ export const instancesMethods = {
     // The Compliance Engine's admin view keeps everything it had and adds its Compliance Graph
     // (Hussain, 12 Oct 2026). The admin view lists no other user-view report.
     if (on && !userView && chosen && chosen.reports.indexOf('graph') > -1) out.navSections = [this.hgNavItem(s)];
+    // Home is the picked instance's, in either view (homeInstance).
+    const hc = homeInstance(s);
+    if (hc) Object.assign(out, this.instHomeVals(hc, s, vals, hm));
     if (!c) return out;
 
     const reports = c.reports;
@@ -424,44 +533,6 @@ export const instancesMethods = {
     }
     out.navSpaces = (vals.navSpaces || []).filter((sp) => !SPACE_REPORT[sp.key] || reports.indexOf(SPACE_REPORT[sp.key]) > -1);
     out.navReports = [];
-    out.pinned = c.pinned.map((p) => ({ label: p[0], run: () => this.askNew(p[1]) }));
-    out.instKicker = 'Instance ' + c.n + ' · ' + c.name + ' · ' + c.icp;
-    // The line under the title: the company's own estate, counted, with the figure this
-    // instance is about in the middle. Before the register answers it is left empty — the
-    // full platform's sample portfolio ("24 buildings hoisted · 1.84m ft²") never stands in.
-    if (vals.heroLive) {
-      const vm = this.vpModel();
-      const mid = c.key === 'ops'
-        ? (vm.live ? plural(vm.vendors.length, 'vendor', 'vendors') + ' on scorecard' : null)
-        : c.key === 'comp'
-          ? plural(hm.hero.certificates || 0, 'certificate', 'certificates') + ' on record'
-          : (Array.isArray(s.asLive) ? plural(s.asLive.length, 'asset', 'assets') + ' on the register' : null);
-      out.instTitleLine = [vals.heroStats[0], mid, vals.heroStats[2]].filter(Boolean);
-    } else {
-      out.instTitleLine = [];
-    }
-    out.instHomeCards = this.instHomeCards(c, s);
-    if (c.value) {
-      const pv = instanceValue(s.homeRaw && s.homeRaw.value, c.value);
-      // Before the ledger answers the panel says so: the full platform's sample figures
-      // (renderVals pvTotal "£970k", VALUE_LEDGER) never stand in on an instance (review, 12 Oct).
-      if (!pv.answered) {
-        out.pvTotal = '—';
-        out.pvLedger = [];
-        out.pvNote = s.homeLoading ? 'Reading the value ledger…' : 'The value ledger has not answered yet.';
-      }
-      if (pv.answered) {
-        out.pvTotal = pv.total;
-        out.pvLedger = pv.rows.map((r) => ({
-          mod: r.head, saved: r.saved, detected: r.detected,
-          items: (r.items.length ? r.items : [{
-            what: r.counted ? 'Nothing priced this year' : 'No figure claimed',
-            action: r.counted ? 'The engines recorded no priced row' : 'Not counted',
-            detected: r.detected, saved: '', basis: r.note, est: false
-          }]).map((i) => ({ what: i.what, action: i.action, detected: i.detected, saved: i.saved, basis: i.basis, est: i.est ? 'est.' : '', estShow: i.est ? 'inline' : 'none' }))
-        }));
-      }
-    }
     // The Buildings and Vendors ask bars, in the instance's words.
     if (s.view === 'buildings' && c.asks) {
       out.abPh = 'Ask anything about your ' + (nB !== null ? plural(nB, 'building', 'buildings') : 'buildings') + ' — schema, documents, open risk';

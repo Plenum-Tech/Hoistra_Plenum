@@ -9,7 +9,7 @@
 //
 // Also the activity log (plenum_cafm.agent_activity_log): the UI's own actions are appended
 // as turns so they sit in the same trail as the server-side stages when troubleshooting.
-import { BASES, apiFetch, accessToken, getActingOrg, getActiveSpace } from './client.js';
+import { BASES, apiFetch, accessToken, getActingOrg, getActiveSpace, getScopeCountry, getScopePortfolio, getScopeBuilding } from './client.js';
 
 const B = BASES.deepAgents;
 
@@ -277,6 +277,10 @@ export const deepAgentsApi = {
     const h = on || {};
     const base = new URL(B + '/api/workflow/ws/' + encodeURIComponent(sessionId), window.location.origin);
     base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+    // The scope bar's country: a socket carries no headers, so it rides in the query string.
+    if (getScopeCountry()) base.searchParams.set('scope_country', getScopeCountry());
+    if (getScopePortfolio()) base.searchParams.set('scope_portfolio', getScopePortfolio());
+    if (getScopeBuilding()) base.searchParams.set('scope_building', getScopeBuilding());
 
     // The signed-in caller, carried in the handshake. Without one the server closes the
     // socket, so there is nothing to gain by dialling: report it and let the caller take

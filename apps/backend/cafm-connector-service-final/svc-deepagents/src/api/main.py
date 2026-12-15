@@ -23,7 +23,9 @@ from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from ..http_client import caller_authorization
+from ..http_client import (SCOPE_BUILDING_HEADER, SCOPE_COUNTRY_HEADER, SCOPE_PORTFOLIO_HEADER, caller_authorization,
+                           caller_scope_building, caller_scope_country, caller_scope_portfolio)
+from ..services.principal import scope_country, scope_portfolio
 from ..agents.orchestrator import DeepAgentOrchestrator
 from ..config import settings
 from ..database import init_session_factory
@@ -217,6 +219,10 @@ async def forward_caller_token(request: Request, call_next) -> Response:
     stops one request inheriting the previous one's token from a reused context.
     """
     caller_authorization.set(request.headers.get("authorization"))
+    # The scope bar's country rides the same way, and is reset the same way when absent.
+    caller_scope_country.set(scope_country(request.headers.get(SCOPE_COUNTRY_HEADER)))
+    caller_scope_portfolio.set(scope_portfolio(request.headers.get(SCOPE_PORTFOLIO_HEADER)))
+    caller_scope_building.set(scope_portfolio(request.headers.get(SCOPE_BUILDING_HEADER)))
     return await call_next(request)
 
 

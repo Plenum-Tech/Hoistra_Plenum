@@ -1,5 +1,5 @@
-// The Decision queue ("N Pending") shaped from the live reads: pending approvals, open
-// energy anomalies and maintenance decisions owed — ranked by consequence, seed until any
+// The Decision queue ("N Critical", was "N Pending") shaped from the live reads: pending approvals, open
+// energy anomalies and maintenance decisions owed — ranked by severity then age, seed until any
 // read answers, each card opening its page and the dock's email draft (queueDraftFlow.test.mjs).
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ test('not live until a read answers; live once one does', () => {
   assert.equal(warm.count, 0);
 });
 
-test('ranked by consequence: risk before warn, and priced before unpriced within a band', () => {
+test('ranked by priority, then age: P1 first, oldest first, undated after dated', () => {
   const m = shapeLiveQueue({
     approvals: { items: [
       approval({ id: 'low', severity: 'medium', payload: {}, created_at: '2026-09-25T09:00:00Z' }),
@@ -40,13 +40,15 @@ test('ranked by consequence: risk before warn, and priced before unpriced within
     anomalies: { anomalies: [anomaly()] },
     decisions: [{ id: 'WO-1', asset: 'Chiller 2', b: 'Harbour Point', vendor: 'Meridian',
       est: '£1.8k', estimated: 1800, state: 'Blocked', src: 'Vendors', trigger: 'x',
-      detail: "Work order held at status 'Blocked'", due: '—', statutory: false, statutoryNote: '' }]
+      detail: "Work order held at status 'Blocked'", due: '—', statutory: false, statutoryNote: '', priority: 'Emergency' }]
   });
-  // Both risk items lead; within the band the priced one (the £1.8k blocked WO) outranks
-  // the unpriced critical approval.
-  assert.deepEqual(m.items.map((i) => i.kind), ['decision', 'approval', 'anomaly', 'approval']);
+  // 14 Dec 2026 (Home restructure): priority, then age. The two P1s lead (critical approval,
+  // emergency WO), the dated one before the undated one. Then P3: the older anomaly (02:00)
+  // before the medium approval (09:00) — a price no longer reorders anything.
+  assert.deepEqual(m.items.map((i) => i.kind), ['approval', 'decision', 'anomaly', 'approval']);
+  assert.deepEqual(m.items.map((i) => i.priority), ['P1', 'P1', 'P3', 'P3']);
   assert.equal(m.items[0].tone, 'risk');
-  assert.equal(m.items[0].money, '£1.8k estimate');
+  assert.equal(m.items[1].money, '£1.8k estimate');
   assert.equal(m.items[2].money, '£38,400/yr');
   assert.equal(m.count, 4);
 });
@@ -83,12 +85,12 @@ test('the drawer shows no card until a read answers (no seed), then the live que
   assert.deepEqual(cold.queueItems, [], 'no seed cards: they read as the company\'s own (17 Nov 2026)');
   assert.equal(cold.queueEmptyShow, 'none', 'and never "nothing is waiting" about an unread queue');
 
-  // 17 Nov 2026: every item is listed, urgent first; the badge counts the urgent one only.
+  // 14 Dec 2026: the drawer opens on Critical — the P1s; the pill counts them.
   c.setState({ homeRaw: { approvals: { items: [approval({ severity: 'critical' })] }, anomalies: { anomalies: [anomaly()] } } });
   const v = c.renderVals();
   assert.equal(v.queueCount, 1);
-  assert.equal(v.queueItems.length, 2);
-  assert.equal(v.queueItems[0].module, 'Vendors', 'the urgent one first');
+  assert.equal(v.queueItems.length, 1, 'the anomaly is P3: in Decisions owed, not Critical');
+  assert.equal(v.queueItems[0].module, 'Vendors', 'the P1');
   assert.equal(v.queuePreview.length, 2);
 
   // A live card opens the page it is about with its email in the dock, and closes the queue
@@ -118,7 +120,9 @@ test('a maintenance decision in the queue opens Maintenance with its email in th
   c.setState({ mxRaw: { decisions: { decisions: [{
     work_order: 'WO-B-101-32', asset: 'Chiller 2 — roof plant (standby)', building: 'Harbour Point',
     vendor: 'Meridian Mechanical Ltd', estimated_cost: 1800, currency: 'GBP', state: 'Blocked',
-    source: 'Vendors', trigger: 'accreditation', detail: "Work order held at status 'Blocked'"
+    source: 'Vendors', trigger: 'accreditation', detail: "Work order held at status 'Blocked'",
+    // A P1 work order, so the drawer's Critical view holds it (14 Dec 2026).
+    priority: 'P1'
   }] } } });
   const v = c.renderVals();
   assert.equal(v.queueCount, 1);
@@ -301,9 +305,9 @@ test('signing out stops the queue timer; it does not arm while signed out', () =
 
 // ── the "Show" filter ────────────────────────────────────────────────────────────────────
 
-// 17 Nov 2026: the chips count the cards on screen (All = urgent + everything else); a module
-// with nothing in it is not offered; the badge counts urgent only and never moves with the filter.
-test('the Show chips filter the drawer by module; the badge counts urgent only', () => {
+// 17 Nov 2026: the chips count the cards on screen; a module with nothing in it is not offered.
+// 14 Dec 2026: the badge counts Critical (the P1s) and never moves with the filter or the view.
+test('the Show chips filter the drawer by module; the badge counts Critical', () => {
   const c = new HoistraLogic({});
   c.setState({ homeRaw: {
     approvals: { items: [
@@ -313,8 +317,11 @@ test('the Show chips filter the drawer by module; the badge counts urgent only',
     anomalies: { anomalies: [anomaly(), anomaly({ id: 'n2', meter_id: 'M2' })] }    // Energy ×2
   } });
   let v = c.renderVals();
+  assert.deepEqual(v.queueFilterOpts.map((o) => o.label + ' ' + o.n), ['All 1', 'Vendors 1'], 'Critical: the one P1');
+  assert.equal(v.queueCount, 1, 'one P1');
+  v.openOwed();
+  v = c.renderVals();
   assert.deepEqual(v.queueFilterOpts.map((o) => o.label + ' ' + o.n), ['All 4', 'Energy 2', 'Vendors 1', 'Compliance 1']);
-  assert.equal(v.queueCount, 1, 'the badge counts the urgent one');
   v.queueFilterOpts.find((o) => o.label === 'Energy').pick();
   v = c.renderVals();
   assert.equal(v.queueItems.length, 2);

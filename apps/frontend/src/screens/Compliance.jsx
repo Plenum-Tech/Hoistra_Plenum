@@ -2,25 +2,14 @@
 // Ported from the Hoistra prototype template. `vals` is the view model from useHoistra().
 import React from 'react';
 import CertificateList from '../components/shell/CertificateList.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 export default function Compliance({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "flex-start", padding: "0 56px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1400px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Home"}
-              </span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"Compliance"}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "11px", padding: "12px 15px", borderRadius: "11px", background: "var(--color-surface)", boxShadow: "var(--shadow-md)", borderBottom: "2px solid var(--color-accent)" }}>
               <i className="ph ph-sparkle" style={{ fontSize: "16px", color: "var(--color-accent)", flexShrink: "0" }}></i>
@@ -40,6 +29,7 @@ export default function Compliance({ vals }) {
                   </div>
                 </React.Fragment>
               ))}
+              <CtaRow acts={vals.pageActs} style={{ marginTop: "0", marginLeft: "auto" }} />
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "16px 24px", marginTop: "18px" }}>
@@ -118,7 +108,7 @@ export default function Compliance({ vals }) {
                                 <span style={{ flexShrink: "0", width: "15px", height: "15px", border: `1.5px solid ${o.tickBorder}`, borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "9px", background: o.tickBg, color: o.tickFg }}>
                                   {"✓"}
                                 </span>
-                                <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <span title={String(o.label || "")} style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {o.label}
                                 </span>
                                 <span style={{ flexShrink: "0", fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--st-risk)", display: o.badShow }}>
@@ -246,7 +236,7 @@ export default function Compliance({ vals }) {
                           <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "9px 12px", borderRadius: "8px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)" }}>
                             <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: "var(--st-risk)", flexShrink: "0" }}></span>
                             <div style={{ flex: "1", minWidth: "0" }}>
-                              <div style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <div title={String(g.label || "")} style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {g.label}
                               </div>
                               <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "1px" }}>
@@ -399,7 +389,7 @@ export default function Compliance({ vals }) {
                           {(vals.ccMxRows || []).map((r, $index) => (
                             <React.Fragment key={$index}>
                               <div onClick={r.click} style={{ position: "sticky", left: "0", zIndex: "3", background: "var(--color-surface)", padding: "7px 11px", borderBottom: "1px solid var(--color-divider)", cursor: "pointer", minWidth: "0" }}>
-                                <div style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <div title={String(r.name || "")} style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {r.name}
                                 </div>
                                 <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)" }}>
@@ -448,7 +438,7 @@ export default function Compliance({ vals }) {
                             <div className="hv2" onClick={r.click} style={{ position: "relative", display: "grid", gridTemplateColumns: "minmax(0,1fr) 92px auto", alignItems: "center", gap: "12px", padding: "10px 13px 10px 16px", borderBottom: "1px solid var(--color-divider)", cursor: "pointer", background: r.rowBg }}>
                               <div style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: "3px", background: r.edge }}></div>
                               <div style={{ minWidth: "0" }}>
-                                <div style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <div title={r.name} style={{ fontSize: "13px", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", lineHeight: "1.35" }}>
                                   {r.name}
                                 </div>
                                 <div style={{ fontSize: "11px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -480,6 +470,9 @@ export default function Compliance({ vals }) {
                                   </React.Fragment>
                                 ))}
                               </div>
+                              {/* Its own line, under the row: inline, the buttons took the row's width and the
+                                  building's name was cut to "B.." (15 Dec 2026). */}
+                              <CtaRow acts={r} style={{ gridColumn: "1 / -1", marginTop: "0" }} />
                             </div>
                           </React.Fragment>
                         ))}
@@ -553,7 +546,7 @@ export default function Compliance({ vals }) {
                               {(vals.ccServedRows || []).map((b, $index) => (
                                 <React.Fragment key={$index}>
                                   <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.7fr auto", gap: "10px", padding: "9px 13px", borderBottom: "1px solid var(--color-divider)", fontSize: "12px", alignItems: "center" }}>
-                                    <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    <span title={String(b.name || "")} style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                       {b.name}
                                     </span>
                                     <span style={{ fontSize: "11px", color: "var(--color-neutral-400)", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -613,7 +606,7 @@ export default function Compliance({ vals }) {
                                     style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 0.9fr 1.4fr 0.7fr", gap: "10px", padding: "9px 13px", borderBottom: "1px solid var(--color-divider)", fontSize: "12px", alignItems: "start", cursor: "pointer" }}>
                                     <div style={{ minWidth: "0" }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: "5px", minWidth: "0" }}>
-                                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.name}</span>
+                                        <span title={String(v.name || "")} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.name}</span>
                                         <i className="ph ph-arrow-up-right" aria-hidden="true" style={{ fontSize: "11px", color: "var(--color-neutral-500)", flexShrink: 0 }}></i>
                                       </div>
                                       <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", borderRadius: "5px", padding: "1px 6px", background: v.bg, color: v.fg, display: "inline-block", marginTop: "3px" }}>
@@ -644,6 +637,7 @@ export default function Compliance({ vals }) {
                                       </span>
                                     </span>
                                   </div>
+                                  <CtaRow acts={v} style={{ padding: "0 13px 8px", marginTop: "0", borderBottom: "1px solid var(--color-divider)" }} />
                                 </React.Fragment>
                               ))}
                               <div style={{ padding: "14px", fontSize: "11.5px", color: "var(--color-neutral-500)", display: vals.ccVendorEmpty }}>
@@ -664,7 +658,7 @@ export default function Compliance({ vals }) {
                                 <React.Fragment key={$index}>
                                   <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 10px", border: "1px solid var(--color-divider)", borderRadius: "7px", fontSize: "11.5px", background: "var(--color-bg)" }}>
                                     <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: "var(--st-risk)", flexShrink: "0" }}></span>
-                                    <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    <span title={String(g.label || "")} style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                       {g.label}
                                     </span>
                                     <span onClick={g.act} style={{ fontSize: "10.5px", color: "var(--color-accent)", cursor: "pointer", whiteSpace: "nowrap" }}>

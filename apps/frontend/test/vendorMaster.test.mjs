@@ -114,6 +114,20 @@ test('a vendor only in the vendor list is on Hoist vendors and in the Vendors di
   assert.ok(v.vpList.some((x) => x.name === 'Thamesmead Roofing Services Ltd'));
 });
 
+test('while the scope bar narrows, a vendor known only from the vendor list is not in the directory', async () => {
+  // 15 Dec 2026: a three-building portfolio listed all 168 of the company's vendors - the list is
+  // the whole company's; every other source is read for the buildings in scope.
+  make(ADMIN, 'user');
+  handlers[CN] = page([{ id: THAMES, vendor_name: 'Thamesmead Roofing Services Ltd' }]);
+  await c.vmLoad();
+  c.setState({ view: 'vp', ccLive: Object.assign({}, c.ccData(), { certs: [], vendors: [], buildings: [] }),
+    vpRaw: { fetchedAt: '2026-10-12T08:00:00Z', errors: {}, summary: { scorecards: [] }, contracts: { parameters: [] }, certificates: [] } });
+  c._scopeKey = '|11111111-1111-1111-1111-111111111111|';
+  assert.ok(!c.renderVals().vpList.some((x) => x.name === 'Thamesmead Roofing Services Ltd'));
+  c._scopeKey = '||';
+  assert.ok(c.renderVals().vpList.some((x) => x.name === 'Thamesmead Roofing Services Ltd'));
+});
+
 test('a certificate naming a vendor already in the vendor list is not "detected"', async () => {
   make(ADMIN, 'user');
   handlers[CN] = page([{ id: THAMES, vendor_name: 'Thamesmead Roofing Services Ltd' }]);

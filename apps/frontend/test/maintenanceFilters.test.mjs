@@ -152,11 +152,14 @@ test('every state and every module is offered, and an empty one reads 0', async 
 test('changing Group by re-reads with group_by, rather than regrouping rows in the client', async () => {
   await c.mxLiveLoad();
   await settle();
-  const reads = sent.filter((x) => x.path.endsWith('/api/maintenance/decisions')).length;
+  // The page's own read, which carries group_by. Each load also asks once for every decision
+  // owed, with no grouping, for the top bar's Critical (14 Dec 2026).
+  const pageReads = () => sent.filter((x) => x.path.endsWith('/api/maintenance/decisions') && x.q.group_by).length;
+  const reads = pageReads();
 
   c.renderVals().mxGroupOpts.find((g) => g.label === 'Building').pick();
   await settle();
-  assert.equal(sent.filter((x) => x.path.endsWith('/api/maintenance/decisions')).length, reads + 1,
+  assert.equal(pageReads(), reads + 1,
     'it went back to the server');
   assert.equal(lastDecisions().q.group_by, 'building');
 

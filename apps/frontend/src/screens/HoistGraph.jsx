@@ -75,7 +75,7 @@ export default function HoistGraph({ vals }) {
                       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); r.pick(); } }}
                       style={{ position: "relative", display: "grid", gridTemplateColumns: matrixCols(vals.hgMatrix.cols.length), alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--color-divider)", cursor: "pointer", background: r.on ? "var(--color-accent-900)" : "transparent" }}>
                       <span aria-hidden="true" style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: "3px", background: r.on ? "var(--color-accent)" : "transparent" }}></span>
-                      <span style={{ fontSize: "12px", padding: "0 14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: r.on ? "var(--color-text)" : "var(--color-neutral-300)" }}>{r.label}</span>
+                      <span title={String(r.label || "")} style={{ fontSize: "12px", padding: "0 14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: r.on ? "var(--color-text)" : "var(--color-neutral-300)" }}>{r.label}</span>
                       {r.cells.map((x, k) => (
                         <span key={k} style={{ display: "flex", justifyContent: "center" }}>
                           {x.pick ? (
@@ -106,7 +106,7 @@ export default function HoistGraph({ vals }) {
               {vals.hgPicked.cards.map((sec) => (
                 <div key={sec.name} style={{ padding: "11px 13px", borderRadius: "10px", background: "var(--color-surface)", boxShadow: sec.focus ? "0 0 0 2px var(--color-accent)" : "var(--shadow-sm)", borderLeft: "3px solid " + sec.color, minWidth: "0" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontSize: "13px", flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.name}</span>
+                    <span title={String(sec.name || "")} style={{ fontSize: "13px", flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.name}</span>
                     <span style={{ flex: "none", fontSize: "10.5px", padding: "2px 8px", borderRadius: "5px", whiteSpace: "nowrap", color: sec.color, background: sec.bg }}>{sec.label}</span>
                   </div>
                   <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "3px" }}>{(sec.use ? sec.use + " · " : "") + sec.sub}</div>

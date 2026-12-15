@@ -808,7 +808,16 @@ export const energyMethods = {
         { a: "Quality", t: "Not fired — display-only. Nothing dispatches automatically from an anomaly." }
       ],
       refinement: "Ask the orchestrator to check every open anomaly of this type across the portfolio.",
-      actions: ["Inspect now", "Monitor", "Override as expected"]
+      // Acknowledge, Monitor and Mark expected save the decision on the anomaly
+      // (energyLive.enAnomalyAct); they used to show "recorded" and send nothing. Mark expected
+      // asks for its reason first. An anomaly already acted on offers none of the three again.
+      actions: ["Inspect now"].concat(a.status === "New" ? ["Acknowledge", "Monitor", "Mark expected"] : []),
+      anomaly: a,
+      handlers: {
+        "Acknowledge": () => this.enAnomalyAct(a, "acknowledge"),
+        "Monitor": () => this.enAnomalyAct(a, "monitor"),
+        "Mark expected": () => this.setState({ anReasonOpen: true, anReason: "", anActMsg: "" })
+      }
     };
   }
 };

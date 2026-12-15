@@ -75,7 +75,7 @@ export default function SuperAdminOverlay({ vals }) {
                 <div className="hv1" onClick={c.pick} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "10px", background: c.bg, border: `1px solid ${c.edge}`, cursor: "pointer", boxShadow: "var(--shadow-sm)" }}>
                   <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: c.dot, flexShrink: "0" }}></span>
                   <div style={{ flex: "1", minWidth: "0" }}>
-                    <div style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</div>
+                    <div title={String(c.name || "")} style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</div>
                     <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px" }}>{c.cc}{" · "}{c.status}</div>
                   </div>
                   <span title={c.valueTitle} style={{ fontFamily: "ui-monospace,monospace", fontSize: "10.5px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{c.value}</span>
@@ -126,7 +126,7 @@ export default function SuperAdminOverlay({ vals }) {
                 {(vals.saCredits || []).map((c, $index) => (
                   <React.Fragment key={$index}>
                     <div style={{ display: "grid", gridTemplateColumns: "170px minmax(0,1fr) 70px", gap: "12px", alignItems: "center" }}>
-                      <span style={{ fontSize: "12px", color: c.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
+                      <span title={String(c.name || "")} style={{ fontSize: "12px", color: c.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
                       <div style={{ height: "7px", borderRadius: "4px", background: "var(--color-bg)", overflow: "hidden" }}>
                         <div style={{ height: "100%", width: c.bar, borderRadius: "4px", background: "var(--color-accent)" }}></div>
                       </div>

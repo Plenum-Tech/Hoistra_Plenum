@@ -64,7 +64,7 @@ export default function VendorHoistChat({ vals }) {
                   <div key={f.name + i} style={{ display: "flex", flexDirection: "column", gap: "5px", fontSize: "11px", padding: "6px 8px", borderRadius: "7px", background: "var(--color-bg)", border: "1px solid var(--color-divider)", minWidth: "0" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "7px", minWidth: "0" }}>
                       <i className="ph ph-file-text" aria-hidden="true" style={{ fontSize: "13px", color: "var(--color-neutral-400)", flexShrink: "0" }}></i>
-                      <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                      <span title={String(f.name || "")} style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
                       <span style={{ color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{f.size}</span>
                       <button type="button" className="hv11" onClick={f.remove} aria-label={"Remove " + f.name} style={{ font: "inherit", background: "none", border: "none", padding: "2px", cursor: "pointer", color: "var(--color-neutral-500)", display: "flex" }}>
                         <i className="ph ph-x" style={{ fontSize: "12px" }}></i>

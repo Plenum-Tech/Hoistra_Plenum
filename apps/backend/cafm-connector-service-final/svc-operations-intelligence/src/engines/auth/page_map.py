@@ -180,7 +180,12 @@ _own((SHARED,), "/api/approvals",
      "GET /", "GET /sent-emails", "POST /send-email", "POST /{item_id}/decide")
 # A vendor's address, for a draft to them: for the pages that write to vendors.
 _own((V, C, O), "/api/approvals", "GET /vendor-contact")
-_own((SHARED,), "/api/value", "GET /summary", "GET /savings")
+_own((SHARED,), "/api/value", "GET /summary", "GET /savings", "GET /ledger")
+# The scope bar's portfolios: listed to every signed-in caller (held to their company and buildings
+# inside the handler); created, changed and filled by an administrator (engines/portfolios.py).
+_own((SHARED,), "/api/portfolios", "GET /")
+_own((ADMIN,), "/api/portfolios", "POST /", "PATCH /{portfolio_id}", "DELETE /{portfolio_id}",
+     "PUT /{portfolio_id}/buildings")
 _own((SHARED,), "/api/crons",
      "GET /catalogue", "GET /", "GET /daily", "GET /{job_id}/runs", "GET /{job_id}/events",
      "POST /", "PATCH /{job_id}", "DELETE /{job_id}", "POST /{job_id}/run")

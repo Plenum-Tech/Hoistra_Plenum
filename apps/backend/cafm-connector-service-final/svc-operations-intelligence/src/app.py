@@ -31,6 +31,7 @@ from .api.routes import (
     replacement_candidates_router,
     maintenance_reads_router,
     public_records_router,
+    portfolios_router,
     work_order_blockers_router,
 )
 from .config import settings
@@ -230,4 +231,5 @@ app.include_router(ingestion_router, dependencies=_PAGES)
 app.include_router(maintenance_watch_router, dependencies=_PAGES)
 app.include_router(reports_router, dependencies=_PAGES)
 app.include_router(value_router, dependencies=_PAGES)
+app.include_router(portfolios_router, dependencies=_PAGES)
 app.include_router(work_order_blockers_router, dependencies=_PAGES)

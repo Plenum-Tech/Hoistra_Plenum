@@ -318,7 +318,8 @@ export function roleHome(account, vals, hero) {
     pnlNote: pnlLive ? v.pnlNote : '',
     heroStats: stats,
     pinned: (v.pinned || []).filter((p) => { const need = p && PINNED_PAGES[p.label]; return !need || holdsAny(account, need); }),
-    homeTiles: { score: bars.length > 0, pnl: pnlTop.length > 0, value: pvRows.length > 0 }
+    // Exposure is the LL97 penalty from the Energy page's ratings: only for a holder of that page.
+    homeTiles: { score: bars.length > 0, pnl: pnlTop.length > 0, value: pvRows.length > 0, exposure: holdsPage(account, 'energy') }
   };
 }
 

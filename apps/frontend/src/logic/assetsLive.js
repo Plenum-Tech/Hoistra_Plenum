@@ -76,10 +76,12 @@ export const assetsLiveMethods = {
       // Assets but not Maintenance gets the register without them (accessRoles.js): none are
       // asked for, and the asset list is not lost with them.
       const woHeld = holdsPage(this.state.account, 'ops');
+      // The scope bar's period (logic/scope.js): work orders raised inside it.
+      const woFrom = typeof this.scopePeriod === 'function' ? { from_date: this.scopePeriod().from } : {};
       const [a, w] = await Promise.all([
         readAllPages((page, limit) => workOrderApi.assets({ limit, page }), { size: 200, key: (r) => r && r.asset_id }),
         woHeld
-          ? readAllPages((page, limit) => workOrderApi.workOrders({ limit, page }), { size: 200, key: (r) => r && (r.work_order_id || r.id) })
+          ? readAllPages((page, limit) => workOrderApi.workOrders(Object.assign({ limit, page }, woFrom)), { size: 200, key: (r) => r && (r.work_order_id || r.id) })
           : Promise.resolve({ rows: [], complete: true })
       ]);
       const assets = a.rows;
@@ -88,7 +90,7 @@ export const assetsLiveMethods = {
       // orders could lose its open ones off the end. The open ones are then read on their own
       // (?open=true) and merged in, so the notes and counts built from them are never short.
       if (!w.complete) {
-        const open = await workOrderApi.workOrders({ open: true, limit: 200 }).catch(() => []);
+        const open = await workOrderApi.workOrders(Object.assign({ open: true, limit: 200 }, woFrom)).catch(() => []);
         const seen = new Set(workOrders.map((x) => x && (x.work_order_id || x.id)));
         workOrders = workOrders.concat((open || []).filter((x) => x && !seen.has(x.work_order_id || x.id)));
       }

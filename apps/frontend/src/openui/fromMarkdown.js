@@ -84,9 +84,6 @@ const PLAIN = /^[-+]?\d[\d,]*(?:\.\d+)?$/;
 const asNumber = (s) => Number(String(s).replace(/,/g, ''));
 const PERIOD = /^(period|month|week|day|date|year|quarter|time|hour)s?$/i;
 
-// A figure as a table writes it: 23.44/25, £1,200, 91%, 12 days, 241.0 kWh/m². A signed figure
-// (a change, "-0.73") is not a length, so it is never drawn as a bar.
-const FIGURE = /^(?:[£$€]\s?)?\d[\d,]*(?:\.\d+)?(?:\s?(?:%|\/\s?\d+(?:\.\d+)?|days?|hrs?|h|kWh(?:\/m²)?|kW|MWh|m²|pts?|jobs?|°C))?$/i;
 const MEASURE_FIRST = /score|total|overall|count|overdue|cost|spend|value|days|kwh|eui|energy|rate|%/i;
 const EMPTY_CELL = (v) => !v || v === '—' || v === '-';
 // A label a chart can show as written: no link or code marks (those stay in the table).
@@ -113,29 +110,6 @@ function notAMeasure(head, vals) {
     || filled.some((v) => /^0\d/.test(v)) || (filled.length > 0 && filled.every((v) => YEAR.test(v)));
 }
 
-// The unit a figure is written in: the figure itself goes and the rest stays, so "23.44/25" is
-// "#/25" and "8/10" is "#/10" — fractions of different wholes are not one measure (27 Oct 2026:
-// 4.5/5 drew shorter than 23.44/25).
-const unitOf = (v) => v.replace(/\d[\d,]*(?:\.\d+)?/, '#').replace(/\s/g, '');
-
-// The column of a records table worth seeing as bars beside it: every filled cell one figure in
-// one unit, at least three of them, and not all the same. A column named like a measure ("Overall
-// score", "Days overdue", "Spend") is preferred; otherwise the first such column.
-function measureColumn(head, cellsOf, rows) {
-  if (head.length < 3 || rows.length < 3 || rows.length > 15) return -1;
-  if (!cellsOf(0).every(PLAIN_LABEL)) return -1;
-  const found = [];
-  for (let j = 1; j < head.length; j++) {
-    if (!head[j] || notAMeasure(head[j], cellsOf(j))) continue;
-    const filled = cellsOf(j).filter((v) => !EMPTY_CELL(v));
-    if (filled.length < 3 || filled.length < rows.length - 1) continue;
-    if (!filled.every((v) => FIGURE.test(v))) continue;
-    if (new Set(filled.map(unitOf)).size > 1 || new Set(filled).size < 2) continue;
-    found.push(j);
-  }
-  const pref = found.find((j) => MEASURE_FIRST.test(head[j]));
-  return pref !== undefined ? pref : found.length ? found[0] : -1;
-}
 
 // A period label read as a point in time: [kind, key]. Labels of one kind compare by key; a label
 // this cannot read gives null. "Oct 2026", "October 26", "Jul", "2026-10", "2026-10-01",
@@ -222,9 +196,10 @@ function periodExprs(w, head, cellsOf, rows, title, table) {
 // A table of figures is drawn as the chart it describes:
 //   item | value                 (3 to 15 items, every value a positive number) → BarChart
 //   period | series… | series     (3 or more periods in time order, numbers)    → LineChart, then the table
-//   records with a column of figures                                             → its bars, then the table
-// Anything else is a table. Returns the expressions in reading order. A chart stands in for its
-// table only when it shows every cell as written: the bars carry each figure as its own string
+// Anything else is a table: records with several columns stay the table they are (15 Dec 2026: bars of
+// one column drawn over the whole table showed the same figures twice, "same data twice").
+// Returns the expressions in reading order. A chart stands in for its table only when it shows
+// every cell as written: the bars carry each figure as its own string
 // (27 Oct 2026: 0.1875 was drawn as 0.19), and the BarChart shows it verbatim.
 function tableExprs(w, b, title) {
   const head = b.head.map(unbold);
@@ -248,12 +223,7 @@ function tableExprs(w, b, title) {
       return ['BarChart(' + lit(label) + ', [' + cellsOf(0).map(lit).join(', ') + '], [' + vals.map(lit).join(', ') + '])'];
     }
   }
-  // The bars repeat one column of the table, which stays whole beneath them: a value a bar cannot
-  // read (a dash) keeps its row with no bar, never a bar at 0.
-  const j = measureColumn(head, cellsOf, rows);
-  if (j < 0) return [table];
-  const vals = cellsOf(j).map((v) => (EMPTY_CELL(v) ? 'null' : lit(v)));
-  return ['BarChart(' + lit(head[j]) + ', [' + cellsOf(0).map(lit).join(', ') + '], [' + vals.join(', ') + '])', table];
+  return [table];
 }
 
 // The email the server's rendition writes for an EmailDraft (agents/openui_view.py), read back:

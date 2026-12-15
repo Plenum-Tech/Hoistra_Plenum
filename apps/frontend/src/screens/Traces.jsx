@@ -103,7 +103,7 @@ function Run({ vals }) {
                 background: nd.on ? "var(--color-accent-900)" : "transparent", borderLeft: nd.on ? "2px solid var(--color-accent)" : "2px solid transparent" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: "0" }}>
                 <i className={"ph " + (KIND[nd.kind] || KIND.stage)[0]} style={{ fontSize: "13px", color: nd.ok ? (KIND[nd.kind] || KIND.stage)[1] : "var(--st-risk)", flexShrink: "0" }}></i>
-                <span style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: nd.ok ? "var(--color-text)" : "var(--st-risk)" }}>{nd.name}</span>
+                <span title={String(nd.name || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: nd.ok ? "var(--color-text)" : "var(--st-risk)" }}>{nd.name}</span>
                 {nd.model ? <span style={{ ...MONO, fontSize: "10.5px", padding: "1px 6px", borderRadius: "5px", border: "1px solid var(--color-divider)", color: "var(--color-neutral-400)", whiteSpace: "nowrap" }}>{nd.model}</span> : null}
                 <span style={{ ...MONO, fontSize: "11px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{nd.latency}</span>
                 {nd.cost ? <span style={{ ...MONO, fontSize: "11px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{nd.cost}</span> : null}

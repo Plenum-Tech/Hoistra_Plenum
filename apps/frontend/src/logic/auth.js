@@ -979,11 +979,14 @@ export const authMethods = {
     // so the code is searched alongside the name and shown beside it, or the list offers
     // rows that cannot be told apart.
     const bldQuery = String(s.bldQuery || '').trim().toLowerCase();
+    // The scope bar's Country narrows the list to that country's buildings (scope.js).
+    const inCountry = !s.scCountry || s.scCountry === 'all' || typeof this.scopeCountryOf !== 'function'
+      ? allBuildings : allBuildings.filter((b) => this.scopeCountryOf(b.id) === s.scCountry);
     const bldMatches = bldQuery
-      ? allBuildings.filter((b) =>
+      ? inCountry.filter((b) =>
           String(b.name || '').toLowerCase().includes(bldQuery)
           || String(b.building_code || '').toLowerCase().includes(bldQuery))
-      : allBuildings;
+      : inCountry;
     const bldSelected = a.selected_building_id
       ? allBuildings.find((b) => b.id === a.selected_building_id) || null
       : null;

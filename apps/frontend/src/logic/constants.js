@@ -533,6 +533,18 @@ const TONE = {
 };
 const t = (k) => TONE[k] || TONE.ok;
 
+// The reporting currencies the top bar offers: symbol, and units per pound. Every "£" figure on
+// screen is converted by core.cvt(); a figure held in another currency (an LL97 penalty is in
+// dollars) is put into pounds with the same rate first, so the round trip is exact.
+//
+// The rates are fixed, not live (Hussain, 14 Dec 2026): the European Central Bank's reference
+// rates published on FX_AS_OF. The ECB does not publish the dirham, so AED is the dollar rate at
+// the dirham's peg of 3.6725 to the dollar (1.2957 × 3.6725). To update: change the three
+// rates and the date together, from one day's publication.
+const FX = { GBP: { s: "£", r: 1 }, USD: { s: "$", r: 1.2957 }, AED: { s: "AED ", r: 4.7585 }, SGD: { s: "S$", r: 1.6794 } };
+const FX_AS_OF = "11 Dec 2026";
+const FX_SOURCE = "ECB reference rates, " + FX_AS_OF + " · AED at its 3.6725 peg to the dollar";
+
 const MODULES = {
   compliance: {
     name: "Compliance", kicker: "Feature A · Compliance engine", icon: "ph-shield-check", answer: "compliance",
@@ -629,4 +641,4 @@ const VALUE_LEDGER = [
 // either route — the Home bar and the chat composer both send it.
 const INGEST_ASK = "Validate and ingest this document.";
 
-export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SUB_OF, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, MODULES, VALUE_LEDGER };
+export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SUB_OF, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, FX, FX_AS_OF, FX_SOURCE, MODULES, VALUE_LEDGER };

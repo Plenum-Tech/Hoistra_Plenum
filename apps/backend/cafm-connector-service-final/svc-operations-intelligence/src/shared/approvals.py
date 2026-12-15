@@ -320,6 +320,9 @@ def _subject_on_record() -> Any:
 
 #: How many rows are read for a caller held to some pages, before the unheld ones are dropped.
 _PAGE_FILTER_READ = 500
+#: How many of the company's newest rows a building-narrowed queue is cut from (15 Dec 2026: a company
+#: holds ~2,800 pending items; narrowing the newest 500 left a portfolio's older ones out).
+_SCOPED_READ = 3000
 
 
 def _refuse_unheld_item(pages: Any, item: Any) -> None:
@@ -348,7 +351,11 @@ async def list_queue(
     # The cut to `limit` is made after that, from a wider read, so held rows that sit behind
     # unheld ones are not lost. A caller with every page reads exactly what they always did.
     pages = getattr(scope, "pages", None) if scope is not None else None
-    read = limit if pages is None else max(int(limit), _PAGE_FILTER_READ)
+    # The same for a caller narrowed to some buildings (allocation or the scope bar, 15 Dec 2026):
+    # the newest `limit` rows of the whole company, narrowed afterwards, left a portfolio's older
+    # items out of its own queue.
+    restricted = scope is not None and getattr(scope, "restricted", False)
+    read = max(int(limit), _SCOPED_READ) if restricted else limit if pages is None else max(int(limit), _PAGE_FILTER_READ)
     q = (select(ApprovalsQueueItem).where(_subject_on_record())
          .order_by(ApprovalsQueueItem.created_at.desc()).limit(read))
     if organization_id:
@@ -358,11 +365,11 @@ async def list_queue(
     if source_feature:
         q = q.where(ApprovalsQueueItem.source_feature == source_feature)
     items = list((await session.execute(q)).scalars().all())
-    if scope is not None and getattr(scope, "restricted", False):
+    if restricted:
         items = await _restrict_queue_by_building(session, items, scope)
     if pages is not None:
-        items = page_filter.approvals(items, pages)[:limit]
-    return items
+        items = page_filter.approvals(items, pages)
+    return items[:limit]
 
 
 async def _restrict_queue_by_building(
@@ -375,11 +382,20 @@ async def _restrict_queue_by_building(
     the certificate's own building_id, same rule list_certificates() applies) and
     ``energy_anomaly`` (which names its building directly — the column was called site_id
     until Sep 2026 and never held a site id, and reading it as one dropped every energy
-    anomaly from a restricted queue). Every other type this queue carries today —
-    vendor, contract_sla_parameters, asset_criticality, invoice, document, site,
-    meter_reading_gap, energy_recommendation — is not building-scoped data in this schema
-    (the same reason vendor accreditation coverage is not narrowed either), so those items
-    are left as they are rather than hidden on a guess.
+    anomaly from a restricted queue).
+
+    Since 15 Dec 2026 the rest are placed too (Hussain: with a portfolio picked, "I don't want to
+    see any other information except the selected things" - the queue still held 338 vendor, 45
+    contract and 21 invoice items from every building):
+      work_order               its work order's building
+      invoice                  its invoice's building (company + invoice_ref), else its vendor's
+      vendor (incl. cost alerts), contract_sla_parameters
+                               the vendor's footprint on the buildings in view - a certificate,
+                               a work order or an invoice there (access.VENDORS_ON_BUILDINGS_SQL,
+                               the rule every vendor-keyed read narrows by)
+      no subject at all        a company-wide figure (maintenance KPIs): not shown narrowed
+    Types this queue does not carry today (document, site, asset_criticality,
+    meter_reading_gap, energy_recommendation) are left as they were.
     """
     from ..models import ComplianceCertificate, EnergyAnomaly
 
@@ -410,8 +426,15 @@ async def _restrict_queue_by_building(
         ).all()
         anomaly_building = {str(aid): (str(bid) if bid else None) for aid, bid in rows}
 
+    placed = await _queue_placements(session, items, scope)
+
     out: list[ApprovalsQueueItem] = []
     for item in items:
+        verdict = placed.get(str(item.id))
+        if verdict is not None:
+            if verdict:
+                out.append(item)
+            continue
         if item.related_entity_type == "compliance_certificate":
             bid = cert_building.get(str(item.related_entity_id))
             if bid and scope.allows_building(bid):
@@ -423,6 +446,70 @@ async def _restrict_queue_by_building(
                 out.append(item)
             continue
         out.append(item)
+    return out
+
+
+#: Queue item types placed by _queue_placements, and the vendor-keyed ones among them.
+_VENDOR_KEYED = frozenset({"vendor", "contract_sla_parameters"})
+
+
+async def _queue_placements(session: AsyncSession, items: list[Any], scope: Any) -> dict[str, bool]:
+    """Whether each work-order, invoice, vendor, contract or subject-less item is in the buildings
+    in view: {item id: shown}. Items of other types are not in the answer (the caller decides)."""
+    from ..engines.auth.access import VENDORS_ON_BUILDINGS_SQL
+
+    allowed = [str(b) for b in (getattr(scope, "building_ids", None) or ())]
+    payload = lambda i: (getattr(i, "payload", None) or {})  # noqa: E731
+    out: dict[str, bool] = {}
+
+    wo_ids = [str(i.related_entity_id) for i in items if i.related_entity_type == "work_order" and i.related_entity_id]
+    wo_building: dict[str, str | None] = {}
+    if wo_ids:
+        rows = (await session.execute(text(
+            "SELECT id::text AS id, building_id::text AS b FROM plenum_cafm.work_orders WHERE id::text = ANY(CAST(:ids AS text[]))"
+        ), {"ids": wo_ids})).mappings().all()
+        wo_building = {r["id"]: r["b"] for r in rows}
+
+    refs = sorted({str(payload(i).get("invoice_ref")) for i in items
+                   if i.related_entity_type == "invoice" and payload(i).get("invoice_ref")})
+    inv_building: dict[tuple[str, str], str | None] = {}
+    if refs:
+        rows = (await session.execute(text(
+            "SELECT organization_id::text AS o, invoice_ref AS r, building_id::text AS b FROM plenum_cafm.invoices"
+            " WHERE invoice_ref = ANY(CAST(:refs AS text[]))"
+        ), {"refs": refs})).mappings().all()
+        inv_building = {(r["o"] or "", r["r"]): r["b"] for r in rows}
+
+    param_ids = [str(i.related_entity_id) for i in items if i.related_entity_type == "contract_sla_parameters" and i.related_entity_id]
+    param_vendor: dict[str, str | None] = {}
+    if param_ids:
+        rows = (await session.execute(text(
+            "SELECT id::text AS id, vendor_id::text AS v FROM plenum_cafm.contract_sla_parameters WHERE id::text = ANY(CAST(:ids AS text[]))"
+        ), {"ids": param_ids})).mappings().all()
+        param_vendor = {r["id"]: r["v"] for r in rows}
+
+    footprint: set[str] = set()
+    if allowed and any(i.related_entity_type in _VENDOR_KEYED or i.related_entity_type == "invoice" for i in items):
+        rows = (await session.execute(text(
+            "SELECT DISTINCT v.vendor_id::text AS v FROM " + VENDORS_ON_BUILDINGS_SQL.format(key="qb") + " v"
+        ), {"qb": allowed})).mappings().all()
+        footprint = {r["v"] for r in rows if r["v"]}
+
+    for i in items:
+        t, key, pv = i.related_entity_type, str(i.id), payload(i).get("vendor_id")
+        if t == "work_order":
+            b = wo_building.get(str(i.related_entity_id)) or payload(i).get("building_id")
+            out[key] = bool(b) and scope.allows_building(b)
+        elif t == "invoice":
+            b = inv_building.get((str(i.organization_id or ""), str(payload(i).get("invoice_ref") or "")))
+            out[key] = scope.allows_building(b) if b else bool(pv) and str(pv) in footprint
+        elif t == "vendor":
+            out[key] = str(i.related_entity_id) in footprint or (bool(pv) and str(pv) in footprint)
+        elif t == "contract_sla_parameters":
+            v = param_vendor.get(str(i.related_entity_id)) or pv
+            out[key] = bool(v) and str(v) in footprint
+        elif not t:
+            out[key] = False
     return out
 
 

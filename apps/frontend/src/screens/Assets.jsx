@@ -131,7 +131,7 @@ export default function Assets({ vals }) {
                             <div className="hv19" onClick={sec.toggle} style={{ display: "flex", alignItems: "center", gap: "10px 14px", flexWrap: "wrap", padding: "9px 16px 9px 28px", background: "var(--color-bg)", borderBottom: "1px solid var(--color-divider)", cursor: "pointer" }}>
                               <div style={{ flex: "1 1 200px", minWidth: "0", display: "flex", alignItems: "center", gap: "8px" }}>
                                 <i className={`ph ${sec.caret}`} style={{ fontSize: "11px", color: "var(--color-neutral-500)" }}></i>
-                                <span style={{ fontSize: "12px", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <span title={String(sec.name || "")} style={{ fontSize: "12px", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {sec.name}
                                 </span>
                                 <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>

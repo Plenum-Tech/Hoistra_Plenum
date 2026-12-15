@@ -8,10 +8,12 @@
 //                                                       anomaly is not waiting on anyone
 //   decisions    GET /api/maintenance/decisions         blocked / awaiting / to raise
 //
-// "Ranked by consequence, not by age": risk first, then warn; within a band the priced
-// items lead, largest first, and only then does recency order the rest. A £ tag appears
-// only where the record carries a figure — an approval with no priced payload shows its
-// severity word instead, never an invented amount.
+// Ranked by priority, then age (Home restructure, 14 Dec 2026): P1 first, then P2, P3, P4;
+// within a priority the oldest leads, and an item with no date (a maintenance decision, a
+// platform notice) follows the dated ones. The top bar's "Critical" is the P1 items, at
+// most CRITICAL_MAX of them; user-defined prioritisation is meant to replace it later.
+// A £ tag appears only where the record carries a figure — an approval with no priced
+// payload shows its severity word instead, never an invented amount.
 //
 // Until any of the three reads answers, the drawer keeps the seed cards it always showed
 // (the Home page's pattern), so a cold start reads as loading rather than as empty.
@@ -21,6 +23,7 @@ import { energyApi } from '../api/energy.js';
 import { isStaleScope } from '../api/client.js';
 import { addressLine } from './queueDraft.js';
 import { platformNotices } from './platformNotices.js';
+import { shapeDecision } from './maintenanceLive.js';
 import { accountCanIngest } from './auth.js';
 import { adminApi } from '../api/admin.js';
 import { baseSubject } from './emailHistory.js';
@@ -30,7 +33,17 @@ const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
 const gbp = (v) => "£" + Math.round(v).toLocaleString("en-GB");
 const AGENT = { A: "Compliance", B: "Vendors", C: "Energy", M: "Maintenance" };
 const ICON = { Compliance: "ph-shield-check", Vendors: "ph-chart-line-up", Energy: "ph-lightning", Maintenance: "ph-wrench" };
-const TONE_RANK = { risk: 0, warn: 1, ok: 2, none: 2, info: 3 };
+const PRIORITY_RANK = { P1: 0, P2: 1, P3: 2, P4: 3 };
+
+// P1 to P4 from the record's own priority or severity word — the platform's one definition
+// (contract_performance/scoring.py _priority_key, maintenance/watch.py): P1 is p1, 1, highest,
+// critical, urgent or emergency; P2 is p2, 2 or high; P4 is p4, 4, low, lowest or info; any
+// other word, or none, is P3, the backend's default. "P1 — emergency" reads as P1.
+const P_WORDS = { P1: ["p1", "1", "highest", "critical", "urgent", "emergency"], P2: ["p2", "2", "high"], P4: ["p4", "4", "low", "lowest", "info"] };
+export function priorityOf(word) {
+  const w = String(word || "").trim().toLowerCase().split(/[\s—–-]+/)[0];
+  return Object.keys(P_WORDS).find((p) => P_WORDS[p].indexOf(w) > -1) || "P3";
+}
 
 // The consequence tag on an approvals card: the priced figure when the payload carries
 // one, else the severity said plainly.
@@ -69,6 +82,7 @@ export function shapeLiveQueue(input, now) {
       items.push({
         kind: "approval",
         module: module,
+        priority: priorityOf(it.severity),
         icon: ICON[module],
         tone: severityTone(it.severity),
         title: it.summary || humanise(it.item_type),
@@ -98,6 +112,8 @@ export function shapeLiveQueue(input, now) {
       items.push({
         kind: "anomaly",
         module: "Energy",
+        // An anomaly carries a price, not a priority: P3, the default.
+        priority: "P3",
         icon: ICON.Energy,
         tone: "warn",
         title: humanise(a.anomaly_type) + (a.meter_id ? " — meter " + a.meter_id : ""),
@@ -119,6 +135,8 @@ export function shapeLiveQueue(input, now) {
     items.push({
       kind: "decision",
       module: "Maintenance",
+      // The work order's own priority.
+      priority: priorityOf(d.priority),
       icon: ICON.Maintenance,
       tone: d.state === "Blocked" || d.state === "Deviation" ? "risk" : "warn",
       title: (d.id && d.id !== "—" ? d.id + " — " : "") + d.asset,
@@ -134,12 +152,14 @@ export function shapeLiveQueue(input, now) {
   });
 
   // ── the platform's own: Hoist Score, crons, usage (platformNotices.js) — already shaped ──
-  (raw.platform || []).forEach((n) => items.push(n));
+  // They carry no priority word: a notice is P3, a figure or suggestion (`info`) P4.
+  (raw.platform || []).forEach((n) => items.push(Object.assign({ priority: n.info ? "P4" : "P3" }, n)));
 
+  // Priority, then age: oldest first, undated (at 0) after every dated item of that priority.
   items.sort((a, b) =>
-    (TONE_RANK[a.tone] - TONE_RANK[b.tone])
-    || ((b.moneyValue || 0) - (a.moneyValue || 0))
-    || (b.at - a.at));
+    (PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
+    || ((a.at ? 0 : 1) - (b.at ? 0 : 1))
+    || (a.at - b.at));
 
   const live = !!(raw.approvals || raw.anomalies || raw.decisionsAnswered);
   const byModule = {};
@@ -252,19 +272,28 @@ function saveQueuePrefs(s) {
 //: mismatch"): lapsed, blocked or critical (risk tone), and never a figure or a suggestion (info).
 export const isUrgent = (i) => !!i && i.tone === "risk" && !i.info;
 
-//: What the pill says, counted from exactly the list the drawer shows: urgent, not snoozed.
-//: Nothing read: "— urgent", never a number. `snoozed` maps item key -> until (ms).
+//: Critical: the P1 decisions, oldest first, at most this many.
+export const CRITICAL_MAX = 10;
+//: The decisions in a pool (a notice marked `info` is listed, never owed) and the critical few.
+export const decisionsOf = (items) => (items || []).filter((i) => i && !i.info);
+export const p1Of = (items) => decisionsOf(items).filter((i) => i.priority === "P1");
+export const criticalOf = (items) => p1Of(items).slice(0, CRITICAL_MAX);
+
+//: What the pill says: how many P1 decisions are in Critical, from the open (not snoozed) ones.
+//: Nothing read: "— Critical", never a number. Loud whenever a P1 is waiting.
+//: `p1` is every open P1; `owed` every open decision. `snoozed` maps key -> until (ms).
 export function queueBadge(model, snoozed, now) {
   const m = model || {};
-  if (!m.live) return { total: null, urgent: null, snoozed: 0, text: "— urgent", hot: false };
+  if (!m.live) return { total: null, p1: null, owed: null, urgent: null, snoozed: 0, text: "— Critical", hot: false };
   const t = typeof now === "number" ? now : Date.now();
   const sz = snoozed || {};
-  const urgent = (m.items || []).filter(isUrgent);
-  const open = urgent.filter((i) => !(sz[i.key] && sz[i.key] > t));
+  const all = decisionsOf(m.items);
+  const open = all.filter((i) => !(sz[i.key] && sz[i.key] > t));
+  const crit = criticalOf(open);
   return {
-    total: open.length, urgent: open.length, snoozed: urgent.length - open.length,
-    text: open.length ? open.length + " urgent" : "Nothing urgent",
-    hot: open.length > 0
+    total: crit.length, p1: p1Of(open).length, owed: open.length, urgent: crit.length, snoozed: all.length - open.length,
+    text: crit.length + " Critical",
+    hot: crit.length > 0
   };
 }
 
@@ -331,7 +360,11 @@ export const queueLiveMethods = {
     const model = scopeQueue(shapeLiveQueue({
       approvals: (hr && hr.approvals) || null,
       anomalies: (hr && hr.anomalies) || null,
-      decisions: mx.live ? mx.decisions : [],
+      // Every decision owed (mxRaw.decisionsAll), not the page's period: Critical is what
+      // waits now. The page's own rows stand in only where that read did not answer.
+      decisions: !mx.live ? []
+        : mr && mr.decisionsAll && Array.isArray(mr.decisionsAll.decisions) ? mr.decisionsAll.decisions.map(shapeDecision)
+        : mx.decisions,
       decisionsAnswered: mx.live,
       platform: platformNotices({
         score: hm && hm.live ? hm.score : null,

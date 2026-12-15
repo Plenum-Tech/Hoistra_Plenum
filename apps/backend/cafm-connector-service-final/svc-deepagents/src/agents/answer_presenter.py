@@ -43,7 +43,7 @@ from typing import Any, NamedTuple
 
 import structlog
 
-from . import openui_view
+from . import answer_spec, openui_view
 
 log = structlog.get_logger(__name__)
 
@@ -98,9 +98,9 @@ _HEADER = (
     "- Keep every heading of the answer, its title included, as the title of a Section (or a "
     "Callout's title) in the same words.\n"
     "- Lay it out so it reads at a glance: the direct answer as the Headline; the 2 to 6 figures "
-    "the answer turns on as Metrics; a comparison of one measure across 3 or more items as a "
-    "BarChart (a table that carries those figures stays as a Table too when it has other "
-    "columns); a measure over periods as a LineChart; what to do as Steps; a warning or a gap in "
+    "the answer turns on as Metrics; a list of 3 or more items with one figure each and nothing "
+    "else as a BarChart in place of its table (a table with other columns stays a Table, with no "
+    "chart of one of its columns beside it); a measure over periods as a LineChart; what to do as Steps; a warning or a gap in "
     "the data as a Callout; each headed part of the answer as a Section.\n"
     "- When the answer lists several issues, each about one asset, certificate, vendor or work "
     "order (often a bold lead, then the detail), write one Finding per issue, in the answer's order, "
@@ -122,10 +122,9 @@ _HEADER = (
     "\"2026\", \"-2.04\", \"23.44 / 25\"), never as a bare number: the chat shows a bare number "
     "without the answer's commas, zeros or sign. Keep each figure's sign or direction word, unit and "
     "currency, and each date as the answer writes it.\n"
-    "- Say each figure once: never repeat a BarChart's labels and values as a Table of only those "
-    "two columns, and never title a Section with the title of the one chart inside it. A Table "
-    "keeps every column of the answer's table, including the one a BarChart draws: never drop a "
-    "column because a chart shows it.\n"
+    "- Say each figure once: never draw the same figures as both a chart and a Table, and never "
+    "title a Section with the title of the one chart inside it. A Table keeps every column of the "
+    "answer's table: never drop a column.\n"
     "- A Metric's value and a chart's values are figures copied from the answer. A change or "
     "difference (+0.45, -2 pt) goes in a Metric's note, never as a bar.\n"
     "- A Metric's value is the thing its label names. When the answer gives only a change for "
@@ -133,7 +132,9 @@ _HEADER = (
     "direction (\"down 2.04 points\") and the label says what changed and over what "
     "(\"Overall score, month-on-month\"): never a bare change under a label that reads as the "
     "level itself.\n"
-    "- End with FollowUps of two or three short questions the user is likely to ask next about "
+    "- When the answer ends with an \"Ask next:\" line, its questions are the FollowUps, in the same "
+    "words, and that line is drawn nowhere else. "
+    "Otherwise end with FollowUps of two or three short questions the user is likely to ask next about "
     "what the answer covers. A question states no fact: no figure, date or name the answer does "
     "not have. Write a Button only for a next step the answer itself offers, labelled with what "
     "it asks for in words other than its step's title.\n"
@@ -914,7 +915,10 @@ def read(output: str, answer: str) -> tuple[dict[str, Any] | None, str]:
         return None, "no program"
     if len(program) > openui_view.MAX_PROGRAM_CHARS:
         return None, "too long"
-    answer = _plain_hyphens(answer)
+    # The answer's closing "Ask next:" line is its follow-ups, which the layout draws as FollowUps
+    # chips - and what the reader sees is checked without the chips. Held to the line, every layout
+    # was refused as having "dropped a passage" (15 Dec 2026), so it is checked without it.
+    answer = _plain_hyphens(answer_spec.split_ask_next(answer)[0])
     # A `+0.45` the model wrote is sent as the text "+0.45": OpenUI would move every cell after it.
     program = openui_view.quote_signed_numbers(_plain_hyphens(program))
     first = ""

@@ -822,7 +822,7 @@ export default function OrchestratorDock({ vals }) {
             <React.Fragment key={f.key}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 8px", borderRadius: "7px", border: "1px solid var(--color-divider)", background: "var(--color-bg)", fontSize: "10.5px", maxWidth: "100%" }}>
                 <i className={`ph ${f.icon}`} style={{ fontSize: "12px", color: "var(--color-accent)", flexShrink: "0" }}></i>
-                <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span title={String(f.name || "")} style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {f.name}
                 </span>
                 <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "9px", color: "var(--color-neutral-500)", flexShrink: "0" }}>

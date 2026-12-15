@@ -132,7 +132,7 @@ test('creating a card reads the card out of the {ok, report, card} envelope and 
   assert.ok(sent.some((r) => r.route === 'POST /backend/ops-intelligence/api/reports/cards/card-1/run'), 'the first refresh is asked for here');
   assert.equal(c.state.view, 'report');
   assert.equal(c.state.reportKey, 'card-1', 'the id came from r.card.id, not from the envelope');
-  assert.match(c.state.toast, /Report card created/);
+  assert.match(c.state.toast, /Track card created/);
   cleanup();
 });
 
@@ -162,7 +162,7 @@ test('a server that refuses the zone still gets the card made — retried on UTC
   await c.rpCreate();
   assert.equal(attempt, 2, 'one retry, not a loop');
   assert.equal(c.state.reportKey, 'card-1', 'the card exists despite the refused zone');
-  assert.match(c.state.toast, /Report card created —/, 'an interval cadence does not bother the user about the zone');
+  assert.match(c.state.toast, /Track card created —/, 'an interval cadence does not bother the user about the zone');
   cleanup();
 });
 
@@ -186,7 +186,7 @@ test('a 422 that is not about the timezone is reported, not retried', async () =
   };
   await c.rpCreate();
   assert.equal(attempt, 1, 'no pointless second attempt');
-  assert.match(c.state.toast, /Could not create the report card — Pick at least one day/);
+  assert.match(c.state.toast, /Could not create the track card — Pick at least one day/);
   cleanup();
 });
 
@@ -239,7 +239,7 @@ test('deleting the whole report takes its cards with it, and says how many first
   handlers['DELETE /backend/ops-intelligence/api/reports/rep-1'] = () => { deleted = 'rep-1'; return [200, { ok: true, report_id: 'rep-1', cards_removed: 1 }]; };
   c.setState({ reports: [REPORT], reportsOwner: OWNER, view: 'report', reportKey: 'card-1' });
   const group = () => c.renderVals().reportGroups[0];
-  assert.equal(group().deleteLabel, 'Delete report');
+  assert.equal(group().deleteLabel, 'Delete track');
   assert.equal(group().count, '1 card');
   group().remove();
   assert.equal(deleted, null, 'armed, not fired');
@@ -249,7 +249,7 @@ test('deleting the whole report takes its cards with it, and says how many first
   assert.deepEqual(c.state.reports, []);
   assert.equal(c.state.reportKey, null, 'the open card went with it, so the page falls back to the grid');
   assert.equal(c.state.view, 'report', 'and stays in reports rather than bouncing to Home');
-  assert.match(c.state.toast, /Report deleted, with 1 card on it/);
+  assert.match(c.state.toast, /Track deleted, with 1 card on it/);
   cleanup();
 });
 
@@ -259,7 +259,7 @@ test('a report emptied of cards still renders, so it can still be deleted', () =
   assert.equal(v.reportGridEmpty, false, 'an empty report is not an empty grid');
   assert.equal(v.reportGroups.length, 1);
   assert.equal(v.reportGroups[0].count, '0 cards');
-  assert.equal(v.reportGroups[0].deleteLabel, 'Delete report');
+  assert.equal(v.reportGroups[0].deleteLabel, 'Delete track');
   cleanup();
 });
 
@@ -269,7 +269,7 @@ test('a failed report delete leaves the report exactly where it was', async () =
   c.renderVals().reportGroups[0].remove();
   await c.renderVals().reportGroups[0].remove();
   assert.equal(c.state.reports.length, 1, 'nothing removed on a server failure');
-  assert.match(c.state.toast, /Could not delete the report/);
+  assert.match(c.state.toast, /Could not delete the track/);
   cleanup();
 });
 

@@ -2,6 +2,7 @@
 // Ported from the Hoistra prototype template. `vals` is the view model from useHoistra().
 import React from 'react';
 import DocumentsManager from '../components/DocumentsManager.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 export default function Buildings({ vals }) {
   return (
@@ -10,20 +11,8 @@ export default function Buildings({ vals }) {
             collapsed navigator or a closed dock frees up, rather than sitting capped
             with columns truncated either way. */}
         <div style={{ width: "100%", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Home"}
-              </span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"Reports"}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           {vals.isUser ? (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
@@ -45,6 +34,7 @@ export default function Buildings({ vals }) {
                       </div>
                     </React.Fragment>
                   ))}
+                  <CtaRow acts={vals.pageActs} style={{ marginTop: "0", marginLeft: "auto" }} />
                 </div>
               </div>
             </>
@@ -84,8 +74,8 @@ export default function Buildings({ vals }) {
           <div style={{ marginTop: "16px", borderRadius: "12px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", overflow: "hidden" }}>
             {/* Only the rows scroll sideways; the pager and the note below stay in view (11 Dec 2026). */}
             <div style={{ overflowX: "auto", overflowY: "hidden" }}>
-            <div style={{ minWidth: "1620px" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px", gap: "12px", padding: "12px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "10.5px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
+            <div style={{ minWidth: "1922px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px 290px", gap: "12px", padding: "12px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "10.5px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
                 <span>
                   {"Building ID"}
                 </span>
@@ -122,14 +112,17 @@ export default function Buildings({ vals }) {
                 <span>
                   {"Hoist Score"}
                 </span>
+                <span>
+                  {"Actions"}
+                </span>
               </div>
               {(vals.buildingRows || []).map((b, $index) => (
                 <React.Fragment key={$index}>
-                  <div className="hv2" onClick={() => vals.bgOpenPage(b)} title={"Open " + b.name} style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px", gap: "12px", padding: "11px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "12.5px", alignItems: "center", cursor: "pointer" }}>
+                  <div className="hv2" onClick={() => vals.bgOpenPage(b)} title={"Open " + b.name} style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px 290px", gap: "12px", padding: "11px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "12.5px", alignItems: "center", cursor: "pointer" }}>
                     <span title={b.idTip} style={{ fontFamily: "ui-monospace,monospace", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {b.idText}
                     </span>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span title={String(b.name || "")} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {b.name}
                     </span>
                     <span style={{ color: "var(--color-neutral-400)", whiteSpace: "nowrap" }}>
@@ -216,6 +209,7 @@ export default function Buildings({ vals }) {
                         </span>
                       ) : null}
                     </span>
+                    <CtaRow acts={b} style={{ marginTop: "0" }} />
                   </div>
                 </React.Fragment>
               ))}
@@ -410,7 +404,7 @@ export default function Buildings({ vals }) {
                       <div onClick={v.tip} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: "10px", alignItems: "center", padding: "8px 13px 8px 40px", cursor: "pointer", background: "var(--color-surface)", borderBottom: "1px solid var(--color-divider)" }}>
                         <span style={{ width: "13px", height: "13px", border: "2px solid var(--marker)", background: "var(--marker-tint)", borderRadius: "3px", boxShadow: "0 0 0 1.5px var(--color-surface),0 0 0 2.5px var(--marker)" }}></span>
                         <div style={{ minWidth: "0" }}>
-                          <div style={{ fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div title={String(v.label || "")} style={{ fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {v.label}
                           </div>
                           <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -457,7 +451,7 @@ export default function Buildings({ vals }) {
                               <div onClick={v.tip} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: "10px", alignItems: "center", padding: "8px 13px 8px 70px", cursor: "pointer", background: "var(--color-surface)", borderBottom: "1px solid var(--color-divider)" }}>
                                 <span style={{ width: "13px", height: "13px", border: "2px solid var(--marker)", background: "var(--marker-tint)", borderRadius: "3px", boxShadow: "0 0 0 1.5px var(--color-surface),0 0 0 2.5px var(--marker)" }}></span>
                                 <div style={{ minWidth: "0" }}>
-                                  <div style={{ fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  <div title={String(v.label || "")} style={{ fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                     {v.label}
                                   </div>
                                   <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -499,7 +493,7 @@ export default function Buildings({ vals }) {
                                   <div onClick={v.tip} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: "10px", alignItems: "center", padding: "7px 13px 7px 100px", cursor: "pointer", background: "var(--color-bg)", borderBottom: "1px solid var(--color-divider)" }}>
                                     <span style={{ width: "12px", height: "12px", border: "2px solid var(--marker)", background: "var(--marker-tint)", borderRadius: "3px", boxShadow: "0 0 0 1.5px var(--color-bg),0 0 0 2.5px var(--marker)" }}></span>
                                     <div style={{ minWidth: "0" }}>
-                                      <div style={{ fontSize: "11px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                      <div title={String(v.label || "")} style={{ fontSize: "11px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                         {v.label}
                                       </div>
                                       <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -535,7 +529,7 @@ export default function Buildings({ vals }) {
                     {(vals.tbl.cols || []).map((c, $index) => (
                       <React.Fragment key={$index}>
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: "9px", alignItems: "center", padding: "6px 13px", borderBottom: "1px solid var(--color-divider)" }}>
-                          <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "11.5px", color: c.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span title={String(c.name || "")} style={{ fontFamily: "ui-monospace,monospace", fontSize: "11.5px", color: c.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {c.name}
                           </span>
                           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>
@@ -561,7 +555,7 @@ export default function Buildings({ vals }) {
                           <React.Fragment key={$index}>
                             <div className="hv13" onClick={ch.click} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: "9px", alignItems: "center", padding: "8px 11px", borderRadius: "8px", background: "var(--color-bg)", border: "1px solid var(--color-divider)", cursor: "pointer" }}>
                               <div style={{ minWidth: "0" }}>
-                                <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <div title={String(ch.name || "")} style={{ fontFamily: "ui-monospace,monospace", fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {ch.name}
                                 </div>
                                 <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-accent-300)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -637,7 +631,7 @@ export default function Buildings({ vals }) {
                     <React.Fragment key={$index}>
                       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto auto", gap: "12px", alignItems: "center", padding: "9px 14px", borderBottom: "1px solid var(--color-divider)", background: v.bg }}>
                         <div style={{ minWidth: "0" }}>
-                          <div style={{ fontSize: "12px", color: v.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div title={String(v.label || "")} style={{ fontSize: "12px", color: v.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {v.label}
                           </div>
                           <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -734,7 +728,7 @@ export default function Buildings({ vals }) {
                               {b.arrow}
                             </span>
                             <div style={{ minWidth: "0" }}>
-                              <div style={{ fontSize: "13.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <div title={String(b.name || "")} style={{ fontSize: "13.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {b.name}
                               </div>
                               <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

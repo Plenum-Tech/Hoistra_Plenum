@@ -46,3 +46,12 @@
 /* The dialog's box: the visible screen less a margin. 100dvh where it is understood; on iOS 100vh
    is the screen without its toolbars, and a long plan's top would sit out of reach (12 Oct 2026). */
 .vdl-box { max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); }
+/* The scope bar (Hoistra v2 section 2): trigger edge and option row on hover, as the prototype. */
+.sc-trig:hover { border-color:var(--color-accent) !important; }
+.sc-opt:hover { background:var(--color-neutral-900) !important; }
+/* Home cards (Hoistra v2): a shadow lift on hover, never a tint. */
+.home-card:hover { box-shadow:var(--shadow-md) !important; }
+
+/* Close-the-loop action buttons (components/CtaRow.jsx). */
+.cta-btn:hover { opacity: 0.82; }
+.cta-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

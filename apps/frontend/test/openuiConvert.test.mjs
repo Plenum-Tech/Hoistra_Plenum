@@ -155,31 +155,28 @@ test('an engine answer: headline, prose, its table, and nothing lost', () => {
   keepsEveryWord(VENDORS_MD, p);
   const n = names(p);
   assert.equal(n[0], 'Headline');
-  // The score column is drawn as bars above the table, which stays whole beneath them.
-  assert.match(p, /BarChart\("Sep 2026 SLA response", \["Apex Mechanical", "Apex Lifts", "Corvane Mechanical"\], \["23\.44\/25", "24\.11\/25", "22\.45\/25"\]\)/);
-  assert.ok(n.indexOf('BarChart') < n.indexOf('Table'));
-  // A signed change is not a length: it is never drawn as a bar.
-  assert.ok(!/BarChart\("Change vs Aug"/.test(p) && !/BarChart\("Overall trend"/.test(p));
+  // A records table is shown as the table, whole; no bars repeat one of its columns above it
+  // (15 Dec 2026: the same figures were drawn twice).
+  assert.ok(n.includes('Table') && !n.includes('BarChart'));
   const html = render(p);
   // A bold phrase is stressed words, not a figure: weight, no marker (28 Oct 2026).
   assert.match(html, /<strong class="oui-key">Apex Mechanical is slipping most on SLA<\/strong>/);
   assert.match(html, /class="oui-table"/);
-  assert.match(html, /class="oui-bars"/);
+  assert.ok(!/class="oui-bars"/.test(html));
   // The closing "**What to do:** …" is a step under its own label.
   assert.match(p, /Section\("What to do", \[n\d+\]\)/);
   assert.match(p, /Step\("Review Apex Mechanical's September SLA misses first/);
 });
 
-test('a records table only gets bars for a column that is one measure', () => {
+test('a records table is drawn as its table, never as bars repeating one of its columns', () => {
   const mixed = M.programFromMarkdown('Lead.\n\n| Vendor | Score | Ref |\n| --- | --- | --- |\n| A | 91% | 1 |\n| B | 23.4/25 | 2 |\n| C | 80% | 3 |');
   assert.ok(!/BarChart/.test(mixed), 'percent beside a fraction is two measures; a Ref is not a measure');
   const linked = M.programFromMarkdown('Lead.\n\n| Vendor | Spend | Jobs |\n| --- | --- | --- |\n| [A](doc:1) | £100 | 3 |\n| B | £200 | 4 |\n| C | £300 | 5 |');
   assert.ok(!/BarChart/.test(linked), 'a label with a link stays in the table');
   const spend = M.programFromMarkdown('Lead.\n\n| Vendor | Jobs | Spend |\n| --- | --- | --- |\n| A | 3 | £1,200 |\n| B | 4 | — |\n| C | 5 | £300 |\n| D | 2 | £950 |');
   clean(spend);
-  // Spend is named like a measure, so it is drawn rather than the first figure column (Jobs);
-  // B's missing figure keeps its row with no bar.
-  assert.match(spend, /BarChart\("Spend", \["A", "B", "C", "D"\], \["£1,200", null, "£300", "£950"\]\)/);
+  // Even a column named like a measure (Spend) is not drawn again as bars: the table shows it.
+  assert.ok(!/BarChart/.test(spend) && /= Table\(\["Vendor", "Jobs", "Spend"\]/.test(spend), spend);
 });
 
 test('the compliance summary fallback: sections, figures and the steps to take', () => {

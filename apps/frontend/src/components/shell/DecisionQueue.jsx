@@ -21,7 +21,7 @@ function QueueCard({ d }) {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "7px" }}>
                   <i className={`ph ${d.icon}`} style={{ fontSize: "13px", color: d.color }} aria-hidden="true"></i>
                   <span style={{ fontSize: "10.5px", letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
-                    {d.module}{d.snoozed ? " · snoozed" : ""}
+                    {d.module}{d.priority ? " · " + d.priority : ""}{d.snoozed ? " · snoozed" : ""}
                   </span>
                   <div style={{ flex: "1" }}></div>
                   <span style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: "10.5px", padding: "2px 7px", borderRadius: "5px", color: d.color, background: d.bg }}>
@@ -35,6 +35,13 @@ function QueueCard({ d }) {
                   {d.meta}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "11px", flexWrap: "wrap" }}>
+                  {/* Close the loop: the action that resolves it, sent to the orchestrator. */}
+                  {d.cta && d.cta !== "Open" ? (
+                    <button type="button" className="hv7" onClick={(e) => { e.stopPropagation(); d.run(); }} style={{ ...SMALL_BTN, border: "1px solid var(--color-accent)", background: "var(--color-accent)", color: "var(--accent-ink)" }}>
+                      <i className={"ph " + d.ctaIcon} aria-hidden="true"></i>
+                      {d.cta}
+                    </button>
+                  ) : null}
                   <button type="button" className="hv13" onClick={(e) => { e.stopPropagation(); d.open(); }} style={{ ...SMALL_BTN, color: "var(--color-text)" }}>
                     <i className="ph ph-arrow-square-out" aria-hidden="true"></i>
                     {"Open"}
@@ -60,12 +67,15 @@ export default function DecisionQueue({ vals }) {
           <i className="ph ph-bell-ringing" style={{ fontSize: "16px", color: "var(--st-warn)" }} aria-hidden="true"></i>
           <div style={{ flex: "1", minWidth: "0" }}>
             <div id="dq-title" style={{ fontSize: "14px" }}>
-              {"Decision queue"}
+              {vals.queueTitle}
             </div>
             <div style={{ fontSize: "11px", color: "var(--color-neutral-500)", marginTop: "2px" }}>
-              {"Urgent first, ranked by consequence · "}{vals.queueHeadLine}
+              {"Priority, then age · "}{vals.queueHeadLine}
             </div>
           </div>
+          <button type="button" className="hv13" onClick={vals.queueSwitch} style={{ ...SMALL_BTN, display: vals.queueSwitchShow }}>
+            {vals.queueSwitchLabel}
+          </button>
           <button type="button" className="hv6" onClick={vals.queueSettingsToggle} aria-pressed={!!vals.queueSettingsPressed} aria-controls="dq-settings" title="Refresh schedule and notifications"
             style={{ ...BARE, display: "flex", alignItems: "center", gap: "5px", fontSize: "11px", padding: "4px 8px", borderRadius: "6px", border: "1px solid " + (vals.queueSettingsPressed ? "var(--color-accent)" : "var(--color-divider)"), color: vals.queueSettingsPressed ? "var(--color-accent)" : "var(--color-neutral-500)" }}>
             <i className="ph ph-gear-six" style={{ fontSize: "13px" }} aria-hidden="true"></i>
@@ -162,12 +172,9 @@ export default function DecisionQueue({ vals }) {
               {vals.queueSnoozedToggleLabel}
             </button>
           </div>
-          {/* Urgent — lapsed, blocked or critical — counted on the pill; then everything else. */}
-          <div style={{ display: vals.queueUrgentShow, ...LABEL, color: "var(--color-text)" }}>{vals.queueUrgentLabel}</div>
-          <div style={{ display: vals.queueNoUrgentShow, fontSize: "11.5px", color: "var(--color-neutral-400)", padding: "0 2px 4px" }}>{"Nothing urgent right now."}</div>
-          {(vals.queueUrgentItems || []).map((d) => <QueueCard key={d.key} d={d} />)}
-          <div style={{ display: vals.queueOtherShow, ...LABEL, marginTop: "12px" }}>{vals.queueOtherLabel}</div>
-          {(vals.queueOtherItems || []).map((d) => <QueueCard key={d.key} d={d} />)}
+          {/* Critical (the top 10, counted on the pill) or every decision owed: one list. */}
+          <div style={{ display: vals.queueListShow, ...LABEL, color: "var(--color-text)" }}>{vals.queueListLabel}</div>
+          {(vals.queueItems || []).map((d) => <QueueCard key={d.key} d={d} />)}
           {/* Snoozed, shown on request: apart from the list above and outside every count. */}
           {(vals.queueSnoozedItems || []).length ? (
             <div style={{ ...LABEL, marginTop: "10px" }}>{"Snoozed · not counted"}</div>

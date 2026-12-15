@@ -70,7 +70,7 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
             {/* The certificate: what it is and who issues it, with its action on the right. */}
             <div style={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap", gap: "8px 12px" }}>
               <div style={{ flex: "1 1 220px", minWidth: "0" }}>
-                <div title={c.nm} style={{ fontSize: "13px", fontWeight: 500, lineHeight: "1.35", color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div title={c.nm} style={{ fontSize: "13px", fontWeight: 500, lineHeight: "1.35", color: "var(--color-text)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
                   {c.nm}
                 </div>
                 {c.issuer ? (
@@ -100,7 +100,7 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                   </span>
                   <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12.5px", fontWeight: 500, lineHeight: "1.3", color: k.fg, minWidth: "0" }}>
                     <i className={"ph " + k.icon} aria-hidden="true" style={{ fontSize: "15px", flexShrink: 0, color: k.iconFg }}></i>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span style={{ minWidth: "0", overflowWrap: "anywhere" }}>
                       {k.status}
                     </span>
                   </span>

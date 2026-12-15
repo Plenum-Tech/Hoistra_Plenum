@@ -35,9 +35,9 @@ export default function ReportBuilder({ vals }) {
       <div role="dialog" aria-modal="true" aria-labelledby="rb-title" className="rb">
         <div className="rb-head">
           <div style={{ minWidth: '0' }}>
-            <h3 id="rb-title" style={{ margin: '0', fontSize: '17px', fontWeight: 500 }}>{'New report'}</h3>
+            <h3 id="rb-title" style={{ margin: '0', fontSize: '17px', fontWeight: 500 }}>{'New track'}</h3>
             <div style={{ fontSize: '12px', color: 'var(--color-neutral-500)', marginTop: '4px', lineHeight: '1.45' }}>
-              {'A report re-asks one question on a schedule and keeps every answer. Build it from any session.'}
+              {'A track re-asks one question on a schedule and keeps every answer. Build it from any session.'}
             </div>
           </div>
           <button type="button" className="rb-close" onClick={vals.cancelReport} aria-label="Close">
@@ -61,7 +61,7 @@ export default function ReportBuilder({ vals }) {
             </div>
             <div className="rb-list" role="radiogroup" aria-label="Sessions">
               {vals.reportSourcesEmpty ? (
-                <div className="rb-empty">{'No sessions yet — ask something from the home bar, then make a report of it.'}</div>
+                <div className="rb-empty">{'No sessions yet — ask something from the home bar, then make a track of it.'}</div>
               ) : vals.reportNoMatch ? (
                 <div className="rb-empty">{'No session matches that search.'}</div>
               ) : sources.map((r) => (
@@ -72,7 +72,7 @@ export default function ReportBuilder({ vals }) {
                     <span className="rb-source-title">{r.label}</span>
                     <span className="rb-source-meta">
                       {r.meta}
-                      {r.hasReport ? <span className="rb-has">{'has a report'}</span> : null}
+                      {r.hasReport ? <span className="rb-has">{'has a track'}</span> : null}
                     </span>
                   </span>
                 </button>
@@ -85,10 +85,12 @@ export default function ReportBuilder({ vals }) {
             <textarea id="rb-question" rows={3} value={vals.reportQuestion} onChange={vals.setReportQuestion} disabled={!vals.reportPicked}
               placeholder="Pick a session above — its question appears here"
               style={{ ...FIELD, marginTop: '7px', resize: 'vertical', lineHeight: '1.45' }} />
-            {vals.reportPickedTask ? (
-              <div className="rb-note">{'This is a task, so the report asks where it stands now. Reword it to ask exactly what you want to track.'}</div>
+            {vals.reportPickedPage ? (
+              <div className="rb-note">{'The question this page stands for. Reword it to ask exactly what you want to track.'}</div>
+            ) : vals.reportPickedTask ? (
+              <div className="rb-note">{'This is a task, so the track asks where it stands now. Reword it to ask exactly what you want to track.'}</div>
             ) : vals.reportPicked ? (
-              <div className="rb-note">{'The question the conversation started with. Reword it if you want the report to ask it differently.'}</div>
+              <div className="rb-note">{'The question the conversation started with. Reword it if you want the track to ask it differently.'}</div>
             ) : null}
           </section>
 
@@ -132,7 +134,7 @@ export default function ReportBuilder({ vals }) {
             {vals.reportCadenceNote}
           </div>
           <button type="button" className="rb-btn" onClick={vals.cancelReport}>{'Cancel'}</button>
-          <button type="button" className="rb-btn is-primary" onClick={vals.createReport} disabled={!vals.reportCanCreate}>{'Create report'}</button>
+          <button type="button" className="rb-btn is-primary" onClick={vals.createReport} disabled={!vals.reportCanCreate}>{'Create track'}</button>
         </div>
       </div>
     </>,

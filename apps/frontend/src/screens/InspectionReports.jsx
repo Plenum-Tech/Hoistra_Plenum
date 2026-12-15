@@ -2,25 +2,14 @@
 // Ported from the Hoistra design reference. `vals` is the view model from useHoistra().
 import React from 'react';
 import UnreachableState from '../components/shell/UnreachableState.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 export default function InspectionReports({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1180px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv18" onClick={vals.inspBack} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Maintenance"}
-              </span>
-            </div>
-            <span style={{ color: "var(--color-neutral-700)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px" }}>
-              {"Inspection reports"}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "11px", padding: "12px 15px", borderRadius: "11px", background: "var(--color-surface)", boxShadow: "var(--shadow-md)", borderBottom: "2px solid var(--color-accent)" }}>
               <i className="ph ph-file-magnifying-glass" style={{ fontSize: "16px", color: "var(--color-accent)", flexShrink: "0" }}></i>
@@ -69,8 +58,11 @@ export default function InspectionReports({ vals }) {
               ))}
             </div>
           </div>
-          <div style={{ fontSize: "11px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)", margin: "30px 0 12px" }}>
-            {"Every report · worst condition first"}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", margin: "30px 0 12px" }}>
+            <div style={{ fontSize: "11px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
+              {"Every report · worst condition first"}
+            </div>
+            <CtaRow acts={vals.pageActs} style={{ marginTop: "0", marginLeft: "auto" }} />
           </div>
           <div style={{ borderRadius: "10px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", overflow: "hidden" }}>
             <div style={{ display: vals.inspEmpty, padding: "18px 14px", fontSize: "12px", color: "var(--color-neutral-400)", lineHeight: "1.55", maxWidth: "76ch" }}>
@@ -117,6 +109,7 @@ export default function InspectionReports({ vals }) {
                     <div style={{ fontSize: "11px", marginTop: "4px", padding: "3px 8px", borderRadius: "5px", background: "var(--marker-tint)", display: x.warrShow }}>
                       {x.warranty}
                     </div>
+                    <CtaRow acts={x} />
                   </div>
                 </div>
               </React.Fragment>

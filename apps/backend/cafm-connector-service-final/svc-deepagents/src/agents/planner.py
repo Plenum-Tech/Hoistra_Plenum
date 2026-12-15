@@ -1143,8 +1143,8 @@ READ_THE_RECORDS = ("Read the records now with your tools and answer from what t
 UNTRACED_NOTE = """
 
 FIGURES IN A FIRST DRAFT THAT NO STEP RESULT HOLDS (state each figure exactly as a result gives it; do
-not add up, average or derive a figure the results do not show; leave a figure out rather than invent
-it): """
+not average or derive a figure the results do not show - the one exception is the total of a column of
+rows one result lists, or how many rows it lists; leave a figure out rather than invent it): """
 
 REWRITE_NOTE = """
 
@@ -1152,10 +1152,66 @@ CONTRADICTIONS FOUND IN A FIRST DRAFT (fix every one; state the figures the resu
 """
 
 
+_SCHEMA_TOOL = re.compile(r"schema|table_card|find_tables|list_tables|describe|catalog|columns|ontology", re.I)
+_META_KEYS = frozenset({"column_name", "data_type", "ordinal_position", "is_nullable", "nullable", "table_name",
+                        "column", "columns", "dtype", "null_count", "distinct_count", "sample_values"})
+_NOT_A_MEASURE = re.compile(r"(?:^|_)(?:id|uuid|code|ref|position|ordinal|rank|index|year|month|day|week|quarter|"
+                            r"lat|lng|lon|latitude|longitude|zip|postcode|phone)s?$", re.I)
+_TOTAL_MAX_ROWS = 500
+
+
+def _row_totals(results: dict[str, dict[str, Any]]) -> list[float]:
+    """The figures a result's own rows prove without being written in it: for every list of records
+    a result holds, how many there are and the total of each numeric column.
+
+    "How many work orders are overdue, by trade?" read five trades (14, 9, 6, 3, 2) and the answer
+    said "the total across trades is not provided": 34 is in no result, so the check refused it and
+    the writer was told not to add up (15 Dec 2026). A column total and a row count are checked here
+    against the rows themselves; an average, a share or any other derived figure still is not."""
+    out: list[float] = []
+
+    def walk(v: Any) -> None:
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            recs = [x for x in v if isinstance(x, dict)]
+            # Records of the data itself: not a schema's columns or a table's description, whose
+            # sizes, positions and counts add up to figures that mean nothing.
+            if 2 <= len(recs) <= _TOTAL_MAX_ROWS and len(recs) == len(v) and not any(_META_KEYS & set(r) for r in recs):
+                out.append(float(len(recs)))
+                for k in {k for r in recs for k in r}:
+                    if _NOT_A_MEASURE.search(str(k)):
+                        continue
+                    vals = [r.get(k) for r in recs]
+                    nums = [float(x) for x in vals if isinstance(x, (int, float)) and not isinstance(x, bool)]
+                    if len(nums) == len(recs):
+                        out.append(sum(nums))
+            for x in v:
+                walk(x)
+
+    for r in results.values():
+        # A lookup of the schema, a table's card or the table list describes the database, not
+        # the records: nothing it holds is a total of anything (15 Dec 2026: "102 pending invoices"
+        # passed the check as a sum of such figures - the records held 35).
+        if _SCHEMA_TOOL.search(str(r.get("tool") or "")):
+            continue
+        o = r.get("output")
+        if isinstance(o, str):
+            try:
+                o = json.loads(o)
+            except (ValueError, TypeError):
+                continue
+        walk(o)
+    return out
+
+
 def verify(answer: str, results: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Every figure in the answer must be traceable to a step result. Returns what was checked and
-    what could not be traced (digits compared without separators or symbols)."""
+    what could not be traced (digits compared without separators or symbols). A row count or a
+    column total of rows a result lists is traceable too (_row_totals)."""
     haystack = re.sub(r"[,£$€\s]", "", " ".join(_as_text(r.get("output"), 200000) for r in results.values()))
+    totals: list[float] | None = None
     checked, unmatched = [], []
     for m in _FIGURE.finditer(answer or ""):
         raw = m.group(0)
@@ -1163,8 +1219,18 @@ def verify(answer: str, results: dict[str, dict[str, Any]]) -> dict[str, Any]:
         if len(digits.replace(".", "")) < 2 or re.fullmatch(r"(19|20)\d\d", digits):
             continue  # single digits and years are prose, not findings
         checked.append(raw)
-        if digits not in haystack and digits.rstrip("0").rstrip(".") not in haystack:
-            unmatched.append(raw)
+        # Trailing zeros are dropped only after a decimal point (1,200.50 is 1200.5): "100" is not
+        # "1", which matched any result holding the digit 1 (15 Dec 2026).
+        short = digits.rstrip("0").rstrip(".") if "." in digits else digits
+        if digits not in haystack and short not in haystack:
+            if totals is None:
+                totals = _row_totals(results)
+            try:
+                value = float(digits)
+            except ValueError:
+                value = None
+            if raw.endswith("%") or value is None or not any(abs(value - t) < 0.005 for t in totals):
+                unmatched.append(raw)
     uniq = list(dict.fromkeys(unmatched))
     return {"figures_checked": len(checked), "unmatched": uniq, "ok": not uniq}
 

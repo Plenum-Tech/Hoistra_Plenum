@@ -164,7 +164,7 @@ export default function SessionList({ groups, empty, emptyText, spaces, onFile, 
                         </button>
                         {r.makeReport ? (
                           <button type="button" role="menuitem" className="ss-menu-item" onClick={() => { setMenu(null); r.makeReport(); }}>
-                            <i className="ph ph-chart-bar" aria-hidden="true"></i>{'Make a report'}
+                            <i className="ph ph-chart-bar" aria-hidden="true"></i>{'Make a track'}
                           </button>
                         ) : null}
                         {canFile ? (

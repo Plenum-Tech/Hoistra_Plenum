@@ -118,9 +118,13 @@ def build() -> PlanScope:
     p = caller_principal.get()
     org = caller_organization_id.get() or (str(p.organization_id) if p and p.organization_id else None)
     allowed = None
-    if p is not None and p.building_ids is not None:
+    # What a step may touch is the caller's allocation, not the scope bar's read filter: a write to a
+    # building outside the country on the bar is still the caller's to make, and a building outside it
+    # is not one they "do not have access to" (15 Dec 2026 review). The reads themselves stay narrowed.
+    held = p.allocation if p is not None else None
+    if p is not None and held is not None:
         named = {str(b.get("id")): b for b in (p.buildings or ()) if isinstance(b, dict)}
-        allowed = [named.get(str(i), {"id": str(i)}) for i in p.building_ids]
+        allowed = [named.get(str(i), {"id": str(i)}) for i in held]
     ws = thread_scope.active_scope.get() or {}
     building = {k: ws.get(k) for k in ("building_name", "building_id", "building_code") if ws.get(k)}
     if ws.get("buildings"):

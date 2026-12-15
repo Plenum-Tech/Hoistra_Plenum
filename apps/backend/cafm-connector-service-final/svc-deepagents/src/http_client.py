@@ -155,6 +155,22 @@ def _retry_span(service: str, method: str, path: str, max_attempts: int):
 #: own token is the only thing that carries the right answer to "what may this call see".
 caller_authorization: ContextVar[str | None] = ContextVar("caller_authorization", default=None)
 
+#: The scope bar's country for this request (the client's X-Scope-Country header; the chat
+#: socket's ``scope_country`` query value), forwarded beside the token. The identity service
+#: turns it into the caller's buildings in that country and every service narrows its reads
+#: to them — it can only narrow. None when the caller set no country.
+caller_scope_country: ContextVar[str | None] = ContextVar("caller_scope_country", default=None)
+SCOPE_COUNTRY_HEADER = "X-Scope-Country"
+
+#: The scope bar's portfolio for this request (X-Scope-Portfolio; the socket's ``scope_portfolio``),
+#: forwarded the same way and on the same reads as the country: the identity service holds it to
+#: the caller's company and buildings. None when no portfolio is picked.
+caller_scope_portfolio: ContextVar[str | None] = ContextVar("caller_scope_portfolio", default=None)
+SCOPE_PORTFOLIO_HEADER = "X-Scope-Portfolio"
+#: The scope bar's building (X-Scope-Building; the socket's ``scope_building``), on the same reads.
+caller_scope_building: ContextVar[str | None] = ContextVar("caller_scope_building", default=None)
+SCOPE_BUILDING_HEADER = "X-Scope-Building"
+
 #: A superadmin's viewAsCompany() override (routes/workflow.py sets this on /run,
 #: /run-stateful and /run-stateful-with-files, authorized exactly like the frontend's own
 #: viewAsCompany — a non-superadmin naming a company that is not their own is refused
@@ -167,6 +183,20 @@ caller_authorization: ContextVar[str | None] = ContextVar("caller_authorization"
 #: of the app said they were viewing. Injected centrally here, at the one place every Phase 2
 #: engine's HTTP call already passes through, rather than in each tool function individually.
 caller_organization_id: ContextVar[str | None] = ContextVar("caller_organization_id", default=None)
+
+
+#: The POST routes that only read: svc-udr's SELECT, the document agent's query and the graph's
+#: expansion. Every other POST, PUT, PATCH or DELETE files, changes or removes something.
+_READ_POSTS = ("/api/tables/query/select", "/api/agent/query", "/api/graph/expand-query")
+
+
+def scope_country_reads(method: str, path: str) -> bool:
+    """Whether a call carries the scope bar's country: reads only. The country narrows what is read;
+    a write is held to the buildings the caller may write to, never to the country on the bar
+    (15 Dec 2026 review: "record the BCA filing for <a Singapore building>" with US on the bar
+    was refused by operations-intelligence, because the country rode the POST)."""
+    m = (method or "").upper()
+    return m in ("GET", "HEAD") or (m == "POST" and any((path or "").split("?")[0].endswith(r) for r in _READ_POSTS))
 
 
 def caller_headers() -> dict[str, str]:
@@ -188,6 +218,8 @@ def caller_headers() -> dict[str, str]:
     acting = caller_organization_id.get()
     if acting:
         out["X-Acting-Organization-Id"] = str(acting)
+    # No scope country here: these calls upload, migrate and map (writes). The scope bar's country
+    # narrows what is read, never where something is filed (scope_country_reads).
     return out
 
 #: The services that read `organization_id` as "superadmin: act as this company" and narrow
@@ -337,6 +369,16 @@ async def request(
                         kwargs['headers'] = {**(kwargs.get('headers') or {}), 'Authorization': _auth}
                     # The company a superadmin is acting for travels as a header to every service,
                     # so svc-udr's raw SELECTs are scoped to it too (its principal reads it).
+                    _reads = scope_country_reads(method, path)
+                    _country = caller_scope_country.get() if _reads else None
+                    if _country and SCOPE_COUNTRY_HEADER not in {k.title() for k in (kwargs.get('headers') or {})}:
+                        kwargs['headers'] = {**(kwargs.get('headers') or {}), SCOPE_COUNTRY_HEADER: _country}
+                    _portfolio = caller_scope_portfolio.get() if _reads else None
+                    if _portfolio and SCOPE_PORTFOLIO_HEADER not in {k.title() for k in (kwargs.get('headers') or {})}:
+                        kwargs['headers'] = {**(kwargs.get('headers') or {}), SCOPE_PORTFOLIO_HEADER: _portfolio}
+                    _building = caller_scope_building.get() if _reads else None
+                    if _building and SCOPE_BUILDING_HEADER not in {k.title() for k in (kwargs.get('headers') or {})}:
+                        kwargs['headers'] = {**(kwargs.get('headers') or {}), SCOPE_BUILDING_HEADER: _building}
                     _acting = caller_organization_id.get()
                     if _acting and 'X-Acting-Organization-Id' not in {k.title() for k in (kwargs.get('headers') or {})}:
                         kwargs['headers'] = {**(kwargs.get('headers') or {}), 'X-Acting-Organization-Id': str(_acting)}

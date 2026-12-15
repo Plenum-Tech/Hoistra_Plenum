@@ -3,6 +3,7 @@
 import React from 'react';
 import Assets from './Assets.jsx';
 import Maintenance from './Maintenance.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 // A card that opens what it counts (23 Nov 2026): a button to the keyboard and to a screen reader, Enter or Space to open.
 // A card with no `click` stays a plain figure.
@@ -20,26 +21,8 @@ export default function Module({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1180px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv18" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Home"}
-              </span>
-            </div>
-            <span style={{ color: "var(--color-neutral-700)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-400)" }}>
-              {"Saved spaces"}
-            </span>
-            <span style={{ color: "var(--color-neutral-700)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px" }}>
-              {vals.mod.name}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "11px", padding: "12px 15px", borderRadius: "11px", background: "var(--color-surface)", boxShadow: "var(--shadow-md)", borderBottom: "2px solid var(--color-accent)" }}>
               <i className="ph ph-sparkle" style={{ fontSize: "16px", color: "var(--color-accent)", flexShrink: "0" }}></i>
@@ -59,6 +42,7 @@ export default function Module({ vals }) {
                   </div>
                 </React.Fragment>
               ))}
+              <CtaRow acts={vals.pageActs} style={{ marginTop: "0", marginLeft: "auto" }} />
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "16px 24px", marginTop: "20px" }}>
@@ -195,6 +179,7 @@ export default function Module({ vals }) {
                         <div style={{ display: r.confShow, height: "3px", borderRadius: "2px", background: "var(--color-neutral-900)", overflow: "hidden", marginTop: "5px" }}>
                           <div style={{ height: "100%", borderRadius: "2px", width: r.confPct, background: r.confFg }}></div>
                         </div>
+                        <CtaRow acts={r} />
                       </div>
                     </React.Fragment>
                   ))}
@@ -376,6 +361,13 @@ export default function Module({ vals }) {
                                 </div>
                               </td>
                             </tr>
+                            {r.ctaShow === "flex" && r.rowShow !== "none" ? (
+                              <tr>
+                                <td colSpan="7" style={{ padding: "0 10px 10px" }}>
+                                  <CtaRow acts={r} style={{ marginTop: "0" }} />
+                                </td>
+                              </tr>
+                            ) : null}
                           </React.Fragment>
                         ))}
                       </tbody>
@@ -403,7 +395,7 @@ export default function Module({ vals }) {
                           </div>
                           <div style={{ display: b.rowShow, flexDirection: "column", gap: "5px" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "11.5px" }}>
-                              <span style={{ color: "var(--color-neutral-300)", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <span title={String(b.label || "")} style={{ color: "var(--color-neutral-300)", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {b.label}
                               </span>
                               <span style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" }}>
@@ -499,12 +491,13 @@ export default function Module({ vals }) {
                               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                                 <i className={`ph ${b.caret}`} style={{ fontSize: "11px", color: "var(--color-neutral-500)", flexShrink: "0" }}></i>
                                 <div style={{ minWidth: "0", flex: "1" }}>
-                                  <div style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  <div title={String(b.name || "")} style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                     {b.name}
                                   </div>
                                   <div style={{ fontSize: "10px", color: b.granFg, marginTop: "2px", lineHeight: "1.35", textWrap: "pretty" }}>
                                     {b.route}
                                   </div>
+                                  <CtaRow acts={b} style={{ marginTop: "5px" }} />
                                 </div>
                                 <div className="hv15" onClick={b.investigate} style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "11px", padding: "6px 11px", borderRadius: "7px", border: "1px solid var(--color-accent)", color: "var(--color-accent)", cursor: "pointer", whiteSpace: "nowrap", flexShrink: "0" }}>
                                   <i className="ph ph-magnifying-glass" style={{ fontSize: "11px" }}></i>
@@ -578,6 +571,13 @@ export default function Module({ vals }) {
                                         {"Investigate"}
                                       </span>
                                     </div>
+                                    {a.wo ? (
+                                      <button type="button" className="cta-btn" onClick={a.wo} onKeyDown={(e) => e.stopPropagation()} title={"Create work order · " + a.asset}
+                                        style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "11px", padding: "5px 10px", borderRadius: "7px", border: "1px solid var(--color-accent)", background: "var(--color-accent)", color: "var(--accent-ink)", cursor: "pointer", whiteSpace: "nowrap", flex: "0 0 auto", fontFamily: "inherit" }}>
+                                        <i className="ph ph-wrench" aria-hidden="true" style={{ fontSize: "11px" }}></i>
+                                        <span>{a.woLabel}</span>
+                                      </button>
+                                    ) : null}
                                   </div>
                                 </React.Fragment>
                               ))}
@@ -593,7 +593,7 @@ export default function Module({ vals }) {
                                 <React.Fragment key={$index}>
                                   <div style={{ display: "flex", alignItems: "center", gap: "10px 18px", flexWrap: "wrap", padding: "9px 14px 9px 42px", background: "var(--color-bg)", borderBottom: "1px solid var(--color-divider)" }}>
                                     <div style={{ flex: "1 1 150px", minWidth: "0" }}>
-                                      <div style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                      <div title={String(fl.name || "")} style={{ fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                         {fl.name}
                                       </div>
                                       <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px", textWrap: "pretty" }}>

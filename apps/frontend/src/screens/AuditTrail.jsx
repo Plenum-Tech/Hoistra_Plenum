@@ -109,7 +109,7 @@ export default function AuditTrail({ vals }) {
                     </div>
                     {(vals.auBuildings || []).map((b, $i) => (
                       <div key={$i} className="hv2" onClick={b.pick} title={b.label} style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "10px", alignItems: "center", padding: "8px 12px", cursor: "pointer", background: b.on ? "var(--color-bg)" : "transparent" }}>
-                        <span style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: b.on ? "var(--color-accent)" : "inherit" }}>{b.label}</span>
+                        <span title={String(b.label || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: b.on ? "var(--color-accent)" : "inherit" }}>{b.label}</span>
                         <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", letterSpacing: "0.04em", color: "var(--color-neutral-500)" }}>{b.hint}</span>
                         <span style={{ fontSize: "11px", color: "var(--color-neutral-500)", width: "12px", textAlign: "right" }}>
                           {b.on ? <i className="ph ph-check" style={{ fontSize: "12px", color: "var(--color-accent)" }}></i> : ($i === 0 && vals.auBldQuery ? "\u21b5" : "")}
@@ -153,7 +153,7 @@ export default function AuditTrail({ vals }) {
                 <div style={{ maxHeight: "232px", overflowY: "auto" }}>
                   {(vals.auPeople || []).map((p, $i) => (
                     <div key={$i} className="hv2" onClick={p.pick} style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "10px", alignItems: "center", padding: "8px 12px", cursor: "pointer", background: p.on ? "var(--color-bg)" : "transparent" }}>
-                      <span style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
+                      <span title={String(p.name || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
                       <span style={{ fontSize: "9.5px", letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>{p.role}</span>
                       <span style={{ fontSize: "11px", color: "var(--color-neutral-500)", fontVariantNumeric: "tabular-nums" }}>{p.count}</span>
                     </div>

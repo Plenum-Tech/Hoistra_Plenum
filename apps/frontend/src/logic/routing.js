@@ -27,6 +27,8 @@ import { ownSessions } from './sessions.js';
 
 const PAGES = [
   ['home', ''],
+  ['today', 'today'],
+  ['ledger', 'value-ledger'],
   ['buildings', 'buildings'],
   ['bld', 'building'],
   ['cc', 'compliance'],
@@ -55,10 +57,10 @@ const SLUG_OF_MODULE = { assets: 'assets', ops: 'maintenance', energy: 'energy',
 const MODULE_OF_SLUG = Object.fromEntries(Object.entries(SLUG_OF_MODULE).map(([m, s]) => [s, m]));
 
 const TITLE_OF_VIEW = {
-  buildings: 'Buildings', bld: 'Buildings', cc: 'Compliance', vp: 'Vendors', vh: 'Hoist vendors', hg: 'Compliance Graph',
+  today: 'Today', ledger: 'Value Ledger', buildings: 'Buildings', bld: 'Buildings', cc: 'Compliance', vp: 'Vendors', vh: 'Hoist vendors', hg: 'Compliance Graph',
   insp: 'Inspection reports', sessions: 'Sessions', users: 'Users & access', integ: 'Integrations',
   audit: 'Audit trail', crons: 'Hoist Crons', traces: 'Traces', skilllab: 'Skill lab', memories: 'Memories',
-  chat: 'Orchestrator', space: 'Spaces', report: 'Reports', answer: 'Query'
+  chat: 'Orchestrator', space: 'Spaces', report: 'Tracks', answer: 'Query'
 };
 const TITLE_OF_MODULE = { assets: 'Assets', ops: 'Maintenance', energy: 'Energy', vendors: 'Vendor performance', compliance: 'Compliance' };
 
@@ -143,6 +145,27 @@ function browser() {
 }
 
 export const routingMethods = {
+  // The back path (Hoistra v2, Aasim 14 Dec 2026): the pages walked since Home, at most five,
+  // shown under the top bar as Home › Compliance › Vendors. Going back to one cuts the path
+  // there; Home (or the instance picker) clears it. Kept in state, never in the address.
+  trailAfterChange(prev) {
+    const st = this.state;
+    if (!st.signedIn) return;
+    if (!PLACE_KEYS.some((k) => prev[k] !== st[k])) return;
+    if (st.view === 'home' || st.view === 'instances' || !st.view) {
+      if ((st.trail || []).length) this.setState({ trail: [] });
+      return;
+    }
+    const place = {};
+    PLACE_KEYS.forEach((k) => { place[k] = st[k] === undefined ? null : st[k]; });
+    const k = PLACE_KEYS.map((x) => String(place[x] === null ? '' : place[x])).join('|');
+    const label = titleFor(st).replace(/ · Hoistra$/, '');
+    const t = (st.trail || []).slice();
+    const at = t.findIndex((x) => x.k === k);
+    const next = at > -1 ? t.slice(0, at + 1) : t.concat([{ k, label, place }]).slice(-5);
+    if (next.length !== t.length || next.some((x, i) => x !== t[i])) this.setState({ trail: next });
+  },
+
   // Once, when the shell mounts (core.js componentDidMount, after authBoot has taken the
   // invitation and cron links off the address). A deep link opens its page now, or once the
   // person is through the gate - and stays in the bar until then, so a reload of the gate keeps

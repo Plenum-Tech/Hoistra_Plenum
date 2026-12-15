@@ -101,8 +101,9 @@ test('bars show each figure as written, never rounded (#12)', () => {
   const p = convert('## Unit rates\n\n| Tariff | Rate (£/kWh) |\n|---|---|\n| Day | 0.245 |\n| Night | 0.125 |\n| Weekend | 0.1875 |', ['tariff']);
   assert.match(p, /BarChart\("Unit rates · Rate \(£\/kWh\)", \["Day", "Night", "Weekend"\], \["0\.245", "0\.125", "0\.1875"\]\)/);
   assert.match(render(p), /0\.1875/);
+  // A records table is its table: every figure as written, no bars repeating a column (15 Dec 2026).
   const rec = convert('Scores.\n\n| Vendor | Trade | Score |\n|---|---|---|\n| Apex | HVAC | 86.125 |\n| Brite | Electrical | 86.12 |\n| Coyle | Plumbing | 1,200.50 |');
-  assert.match(rec, /BarChart\("Score", \["Apex", "Brite", "Coyle"\], \["86\.125", "86\.12", "1,200\.50"\]\)/);
+  assert.ok(!/BarChart/.test(rec) && rec.includes('"86.125"') && rec.includes('"1,200.50"'), rec);
 });
 
 test('a 2-column table whose rows carry extra cells keeps them in a table', () => {
@@ -116,8 +117,8 @@ test('fractions over different wholes are not one measure (#14, #26)', () => {
   assert.ok(!/BarChart\("Score"/.test(weights), weights);
   const jobs = convert('Jobs done.\n\n| Vendor | Jobs completed | Trade |\n|---|---|---|\n| Apex | 9/10 | HVAC |\n| Brite | 10/40 | Electrical |\n| Coyle | 3/4 | Plumbing |');
   assert.ok(!/BarChart\(/.test(jobs), jobs);
-  // One whole for every row (all out of 25) is one measure.
-  assert.match(convert('Scores.\n\n| Vendor | SLA | Trade |\n|---|---|---|\n| A | 23.44/25 | HVAC |\n| B | 24.11/25 | Lifts |\n| C | 22.45 / 25 | HVAC |'), /BarChart\("SLA", \["A", "B", "C"\], \["23\.44\/25", "24\.11\/25", "22\.45 \/ 25"\]\)/);
+  // Not even one whole for every row (all out of 25) is drawn again as bars beside its table.
+  assert.ok(!/BarChart\(/.test(convert('Scores.\n\n| Vendor | SLA | Trade |\n|---|---|---|\n| A | 23.44/25 | HVAC |\n| B | 24.11/25 | Lifts |\n| C | 22.45 / 25 | HVAC |')));
 });
 
 // ── Period tables: the line goes above the table, oldest to newest, one unit ─────────────────

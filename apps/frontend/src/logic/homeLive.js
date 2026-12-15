@@ -14,6 +14,10 @@
 //                 the server derives every figure from the store and a module it cannot
 //                 price says so. Budgets stay null (and the card keeps saying why) until
 //                 a budget ledger exists to read.
+//   Exposure      money at risk from the regulation packs in scope — GET /api/energy/ratings
+//                 ?scheme=ll97. Only NYC LL97 prices a penalty ($268 per tonne over the cap,
+//                 us_ratings.py); the UK, UAE and Singapore packs carry none, so a portfolio
+//                 with no LL97 position shows "—" and says why.
 //
 // shapeLiveHome() is a pure function; the methods below are mixed into HoistraLogic.prototype
 // and `this` is the controller.
@@ -21,6 +25,11 @@ import { opsApi } from '../api/opsIntelligence.js';
 import { complianceApi } from '../api/compliance.js';
 import { energyApi } from '../api/energy.js';
 import { isStaleScope } from '../api/client.js';
+import { FX } from './constants.js';
+
+// An LL97 position counts once it stands on this many months — the Energy page's tile rule
+// (us_ratings.MIN_MONTHS_TO_SHOW), so Home and Energy never disagree about one building.
+const LL97_MIN_MONTHS = 3;
 
 const RETRY_MS = 30000;
 const RETRY_MAX = 6;
@@ -233,8 +242,12 @@ export function shapeLiveHome(input, now) {
     hero.buildings = (reg.buildings || []).filter(isBuilding).length;
     hero.certificates = (reg.certs || []).length;
     hero.vendors = (reg.vendors || []).length;
+    // The buildings' own countries. A vendor's accreditation carries the vendor's country, so
+    // counting certificates named the US under a United Kingdom scope (15 Dec 2026 pre-push check:
+    // portfolio nnn + UK read "UK, US"). Certificates count only when no building names a country.
     const seen = {};
-    (reg.certs || []).concat(reg.buildings || []).forEach((x) => { if (x.cc) seen[x.cc] = true; });
+    (reg.buildings || []).filter(isBuilding).forEach((x) => { if (x.cc && x.cc !== '—') seen[x.cc] = true; });
+    if (!Object.keys(seen).length) (reg.certs || []).forEach((x) => { if (x.cc && x.cc !== '—') seen[x.cc] = true; });
     hero.countries = Object.keys(seen).sort((a, b) => {
       const ia = COUNTRY_ORDER.indexOf(a), ib = COUNTRY_ORDER.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
@@ -259,6 +272,13 @@ export function shapeLiveHome(input, now) {
         year: vs.year,
         // The card's headline is everything the engines priced, summed across modules.
         total: money(vs.ledger.total_detected),
+        // The card (Hoistra v2, 14 Dec 2026): what was delivered — a priced finding somebody
+        // actioned and closed — leads; what was detected and not yet actioned sits under it.
+        saved: money(vs.ledger.total_saved),
+        open: num(vs.ledger.total_detected) === null ? "—"
+          : money(Math.max(0, vs.ledger.total_detected - (num(vs.ledger.total_saved) || 0))),
+        savedShare: num(vs.ledger.total_detected) > 0
+          ? Math.max(0, Math.min(1, (num(vs.ledger.total_saved) || 0) / vs.ledger.total_detected)) : null,
         note: (vs.ledger.counted_modules || 0) + " of " + (vs.ledger.modules || []).length
           + " modules priced from the store",
         rows: (vs.ledger.modules || []).map((m) => ({
@@ -294,9 +314,29 @@ export function shapeLiveHome(input, now) {
       }
     : { answered: false };
 
+  // ── Exposure: penalties the regulation packs in scope would levy if nothing changes ──
+  // The latest LL97 position per building; its penalty is in dollars and is put into pounds
+  // at the reporting rate so the card converts like every other figure. Within the cap is a
+  // derived £0; no position at all is "—", never a zero nobody computed.
+  const r97 = raw.ll97 || null;
+  const exposure = r97
+    ? (() => {
+        const rows = (r97.ratings || []).filter((r) => r && r.scheme === "ll97" && (r.months_of_data || 0) >= LL97_MIN_MONTHS);
+        if (!rows.length) {
+          return { answered: true, total: "—", over: 0, buildings: 0,
+                   note: "No priced penalty on record — only NYC LL97 sets one, and no LL97 position has been computed for your buildings" };
+        }
+        const usd = rows.reduce((a, r) => a + (num((r.detail || {}).penalty_usd) || 0), 0);
+        const over = rows.filter((r) => r.status === "over").length;
+        return { answered: true, total: money(usd / FX.USD.r), over: over, buildings: rows.length,
+                 note: "NYC LL97 · " + (over ? over + " of " + rows.length + " buildings over the emissions cap"
+                   : (rows.length === 1 ? "1 building" : rows.length + " buildings") + " within the emissions cap") };
+      })()
+    : { answered: false };
+
   const live = ["coverage", "compliance", "anomalies", "approvals", "value"].some((k) => !!raw[k]);
   return { live: live, score: score, crons: crons, hero: hero, pending: pending,
-           value: valueCard, pnl: pnl };
+           value: valueCard, pnl: pnl, exposure: exposure };
 }
 
 // ── controller methods ──────────────────────────────────────────────────
@@ -329,7 +369,12 @@ export const homeLiveMethods = {
       anomalies: () => opsApi.anomalies(),
       coverage: () => energyApi.hoistScore(),
       // Both money cards in one read — the value ledger and the P&L actuals.
-      value: () => opsApi.valueSummary()
+      // In the scope bar's period when one is set (logic/scope.js); the calendar year otherwise.
+      value: () => opsApi.valueSummary(this.state.scPeriod && this.state.scPeriod !== "ytd" ? { period: this.state.scPeriod } : undefined),
+      // The Value Ledger's lines (logic/ledger.js), for the Home card and the ledger page.
+      ledger: () => opsApi.valueLedger(this.state.scPeriod && this.state.scPeriod !== "ytd" ? { period: this.state.scPeriod } : undefined),
+      // The Exposure card: the latest LL97 position per building in scope.
+      ll97: () => energyApi.ratings({ scheme: "ll97" })
     };
     const keys = Object.keys(reads);
     const settled = await Promise.allSettled(keys.map((k) => reads[k]()));

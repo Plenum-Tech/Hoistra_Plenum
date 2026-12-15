@@ -143,6 +143,8 @@ test('an admin who picks an instance lands in the admin view exactly as before',
   assert.equal(c.state.view, 'home');
   assert.equal(c.state.instance, 'ops');
   assert.equal(v.isPicker, false);
+  // The admin view keeps the full platform's Home (Hussain, 15 Dec 2026: "keep the full platform home view in admin").
+  // Everything else in the admin view is as before too.
   assert.equal(v.isInstHome, false, 'the admin home is not the instance home');
   // The one addition: the top bar names the instance and switches it (Hussain, 12 Oct 2026).
   assert.equal(v.instShow, true, 'the instance chip shows in admin view too');
@@ -361,7 +363,8 @@ test('each instance lists only its own reports, in the navigator order', () => {
     ops: ['Buildings', 'Vendors', 'Maintenance'],
     comp: ['Buildings', 'Compliance Graph', 'Compliance', 'Vendors'],
     assets: ['Buildings', 'Vendors', 'Energy', 'Assets', 'Maintenance'],
-    full: ['Buildings', 'Compliance', 'Vendors', 'Energy', 'Assets', 'Maintenance']
+    // The Value Ledger track is the full platform's (14 Dec 2026); a scoped instance does not list it.
+    full: ['Buildings', 'Compliance', 'Vendors', 'Energy', 'Assets', 'Maintenance', 'Value Ledger']
   };
   Object.keys(want).forEach((k) => {
     c.setState({ view: 'instances' });

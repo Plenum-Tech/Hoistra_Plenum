@@ -676,7 +676,11 @@ async def decide_line(
     verification_id: UUID,
     body: InvoiceLineDecisionRequest,
     session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
 ):
+    # A verification id from another company is not this caller's to decide (404/403), as
+    # an anomaly id is not on /energy/anomalies/{id}/act.
+    await access.assert_owned(session, s, "invoice_verifications", verification_id, action="decide on")
     return await invoice_svc.decide_invoice_line(
         session,
         verification_id,

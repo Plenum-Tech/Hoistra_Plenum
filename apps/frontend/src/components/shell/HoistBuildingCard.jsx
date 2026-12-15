@@ -120,7 +120,7 @@ export default function HoistBuildingCard({ vals }) {
                         {(vals.bcSiteRows || []).map((r) => (
                           <React.Fragment key={r.key}>
                             <div className="hv2" onClick={r.click} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 9px", fontSize: "11.5px", color: r.fg, cursor: "pointer" }}>
-                              <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <span title={String(r.label || "")} style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {r.label}
                               </span>
                               <span style={{ fontSize: "10px", color: "var(--color-neutral-400)", fontFamily: "ui-monospace,monospace", flexShrink: "0" }}>

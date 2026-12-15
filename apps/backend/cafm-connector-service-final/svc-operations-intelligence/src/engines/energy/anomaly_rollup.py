@@ -124,9 +124,15 @@ async def rollup(
     building_ids: list[UUID] | None = None,
     organization_id: UUID | None = None,
     status: str | None = "open",
+    period: str | None = None,
 ) -> dict[str, Any]:
     """Every building's findings, grouped by meter, with a headline that is not a sum."""
+    from .. import period as period_svc  # the scope bar's period: findings detected inside it
+
     clause, params = _scope(building_ids, "a.building_id")
+    pclause, pparams = period_svc.clause("a.detected_at", period_svc.window(period))
+    clause += pclause
+    params.update(pparams)
     if organization_id is not None:
         clause += " AND a.organization_id = CAST(:org AS uuid)"
         params["org"] = str(organization_id)

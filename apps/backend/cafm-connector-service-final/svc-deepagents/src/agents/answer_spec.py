@@ -105,12 +105,40 @@ def _stem(w: str) -> str:
     return w
 
 
+#: The closing line the final writer ends an answer with (final_answer.FINAL_PROMPT): "Ask next: one
+#: question · another". It is follow-ups, drawn as chips - not part of what the answer says.
+#: Written as asked ("Ask next: a · b") or the ways a model drifts from it: the label bold or in
+#: italics, a heading, a dash for the colon, the questions as a list on the lines below (15 Dec
+#: 2026: a live answer's follow-ups were still held as a passage and its layout refused).
+_ASK_NEXT = re.compile(r"(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?[*_]{0,2}[ \t]*Ask next[ \t]*[*_]{0,2}[ \t]*(?:[:—–-]|(?=\n))[ \t]*"
+                       r"[*_]{0,2}([^\n]*(?:\n[ \t]*(?:[-*•]|\d+[.)])[^\n]*)*)\s*\Z", re.I)
+_LIST_MARK = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
+
+
+def split_ask_next(text: str) -> tuple[str, list[str]]:
+    """(the answer without its closing "Ask next:" part, the questions in it). An answer without it
+    comes back whole with no questions. Only a closing part counts: prose after it means it is not."""
+    t = text or ""
+    m = _ASK_NEXT.search(t)
+    if not m:
+        return t, []
+    qs = []
+    for line in m.group(1).split("\n"):
+        for q in line.split("·"):
+            q = _LIST_MARK.sub("", q).strip().strip("*_").strip()
+            if q:
+                qs.append(q)
+    return (t[:m.start()].rstrip(), qs) if qs else (t, [])
+
+
 def uncovered(answer: str, parts: list[str]) -> list[str]:
     """The parts the answer does not speak to: none of a part's own words (a name, a code, the thing
-    asked about) appears in the answer. One part is the whole question and is not checked."""
+    asked about) appears in the answer. One part is the whole question and is not checked. The
+    closing "Ask next:" questions are not the answer: a part they name is still not covered (15 Dec
+    2026: "Ask next: Which vendors work at Kingsway House?" passed a question the answer skipped)."""
     if len(parts) < 2:
         return []
-    a = (answer or "").lower()
+    a = split_ask_next(answer)[0].lower()
     out = []
     for p in parts:
         terms = {_stem(t) for t in _terms(p)}

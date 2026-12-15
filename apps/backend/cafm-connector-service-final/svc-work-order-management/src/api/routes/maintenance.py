@@ -22,6 +22,7 @@ from ...db import get_session
 from ...services import ask as ask_svc
 from ...services import inspection_intelligence as ii
 from ...services import maintenance as mx
+from ...services import period as period_svc
 from ...services.page_access import refusal as page_refusal
 from ...services.principal import (Principal, assert_building, current_principal,
                                    effective_organization_id, scope_building_ids)
@@ -96,11 +97,14 @@ async def list_decisions(
         None, pattern="^(state|source|building|vendor)$", alias="group_by",
         description="Cut the decisions into groups, each with its own counts and cost"),
     limit: int = Query(200, ge=1, le=500),
+    period: Optional[str] = Query(
+        None, pattern=period_svc.PATTERN,
+        description="The scope bar's period: only records dated inside it. Omit for all."),
     session: AsyncSession = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ):
     ids = await _scope(session, principal, building_id, organization_id)
-    out = await mx.decisions(session, building_ids=ids, limit=limit,
+    out = await mx.decisions(session, building_ids=ids, limit=limit, period=period,
                              state=state, source=source, group_by=group_by, **_held(principal))
     log.debug("maintenance.decisions", count=out.get("count"), building_id=building_id)
     return out
@@ -122,11 +126,14 @@ async def list_inspections(
         None, description="Superadmin only: act as this company. Everyone else is scoped to "
                           "their own and gets 403 for any other value."),
     limit: int = Query(200, ge=1, le=500),
+    period: Optional[str] = Query(
+        None, pattern=period_svc.PATTERN,
+        description="The scope bar's period: only records dated inside it. Omit for all."),
     session: AsyncSession = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ):
     ids = await _scope(session, principal, building_id, organization_id)
-    out = await mx.inspections(session, building_ids=ids, limit=limit)
+    out = await mx.inspections(session, building_ids=ids, limit=limit, period=period)
     log.debug("maintenance.inspections", count=out.get("count"), building_id=building_id)
     return out
 
@@ -298,11 +305,14 @@ async def maintenance_overview(
     organization_id: Optional[str] = Query(
         None, description="Superadmin only: act as this company. Everyone else is scoped to "
                           "their own and gets 403 for any other value."),
+    period: Optional[str] = Query(
+        None, pattern=period_svc.PATTERN,
+        description="The scope bar's period: only records dated inside it. Omit for all."),
     session: AsyncSession = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ):
     ids = await _scope(session, principal, building_id, organization_id)
-    out = await mx.overview(session, building_ids=ids, **_held(principal))
+    out = await mx.overview(session, building_ids=ids, period=period, **_held(principal))
     log.debug("maintenance.overview",
               **{k: v["value"] for k, v in out["cards"].items() if isinstance(v.get("value"), int)})
     return out

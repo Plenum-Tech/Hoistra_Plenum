@@ -106,10 +106,10 @@ export default function VendorAuditTrail({ vals }) {
                     <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px" }}>{r.role}</div>
                   </div>
                   <div style={{ minWidth: "0" }}>
-                    <div style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.vendor}</div>
+                    <div title={String(r.vendor || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.vendor}</div>
                     <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.change}</div>
                   </div>
-                  <div style={{ fontSize: "11.5px", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.building}</div>
+                  <div title={String(r.building || "")} style={{ fontSize: "11.5px", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.building}</div>
                   <span style={{ fontSize: "10.5px", padding: "3px 9px", borderRadius: "5px", background: r.bg, color: r.fg, textAlign: "center", whiteSpace: "nowrap" }}>{r.badge}</span>
                   <i className={r.open ? "ph ph-caret-down" : "ph ph-caret-right"} style={{ fontSize: "12px", color: "var(--color-neutral-500)", justifySelf: "end" }}></i>
                 </div>
