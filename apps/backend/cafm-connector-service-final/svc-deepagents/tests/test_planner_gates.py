@@ -111,6 +111,19 @@ def test_a_field_that_belongs_to_another_thing_does_not_contradict_the_answer():
                            "Expiry is unavailable for all five."):
         found = planner.verify_claims(false_sentence, q, results)
         assert any("warranty_expiry populated" in f for f in found), false_sentence
-    # A column with no owner in its name (expiry_date) contradicts any of them, as before.
+    # A column with no owner in its name (expiry_date) contradicts it when the step is about permits...
     plain = {"t1": {"ok": True, "output": {"ok": True, "rows": [{"permit": "P-1", "expiry_date": "2027-01-01"}]}}}
     assert planner.verify_claims("Permit expiry dates are not recorded.", q, plain) != []
+    by_tool = {"t1": {"ok": True, "tool": "list_installation_permits", "output": {"ok": True, "rows": [{"ref": "P-1", "expiry_date": "2027-01-01"}]}}}
+    assert planner.verify_claims("Permit expiry dates are not recorded.", q, by_tool) != []
+    # ...and not when the dates are a certificate register's. 17 Dec 2026, live: "step t7 returned
+    # 157 rows with expiry_date populated" against the same true sentence.
+    register = {"t1": {"ok": True, "output": log},
+                "t7": {"ok": True, "tool": "list_building_certificates",
+                       "output": {"ok": True, "certificates": [{"certificate_type_code": "US_ELEVATOR_A17", "building": "Harbor Hospital",
+                                                                "expiry_date": "2026-12-31", "status": "Overdue"} for _ in range(157)]}}}
+    said = "Permit expiry dates are not recorded, so their active or expired status cannot be determined; a closed installation permit is not a recurring certificate."
+    assert planner.verify_claims(said, q, register) == []
+    # The register still contradicts a sentence about its own dates, or one that names no owner.
+    assert any("expiry_date populated" in f for f in planner.verify_claims("Certificate expiry dates are not recorded.", q, register))
+    assert any("populated" in f for f in planner.verify_claims("Expiry dates are not recorded.", q, register))

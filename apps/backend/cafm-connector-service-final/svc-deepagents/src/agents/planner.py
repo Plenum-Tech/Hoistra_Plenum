@@ -1100,26 +1100,42 @@ _NOT_A_QUALIFIER = frozenset("the a an no its their any of and or with each some
                              "was were for by on in recorded stored exact dated".split())
 
 
-def _keys_the_sentence_means(phrase: str, window: str) -> tuple[str, ...]:
-    """The columns that would contradict a sentence calling `phrase` unavailable.
-
-    "Permit expiry dates are not recorded" is true of an equipment log whose rows carry
-    warranty_expiry: the column belongs to another thing. On 15 Dec 2026 that sentence was flagged
-    twice ("the answer calls 'expir' unavailable, but step t1 returned 5 rows with warranty_expiry
-    populated") and both chats showed as failed. A column that names whose field it is
-    (warranty_expiry) only contradicts a sentence that names the same owner, or names none."""
-    keys = FIELD_KEYS[phrase]
+def _owner_named(phrase: str, window: str) -> str:
+    """Whose field the sentence means: "permit" in "permit expiry dates are not recorded"; "" when
+    it names nobody ("the expiry is not recorded")."""
     m = re.search(r"([a-z][a-z-]+)[\s-]+" + re.escape(phrase), (window or "").lower())
     owner = m.group(1) if m else ""
-    if not owner or owner in _NOT_A_QUALIFIER or len(owner) < 4:
+    return "" if (owner in _NOT_A_QUALIFIER or len(owner) < 4) else owner
+
+
+def _keys_that_contradict(phrase: str, owner: str, step: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[str, ...]:
+    """The columns in this step's rows that would contradict a sentence calling `phrase` unavailable.
+
+    "Permit expiry dates are not recorded" is true of an equipment log whose rows carry
+    warranty_expiry, and of a certificate register whose rows carry expiry_date: the dates belong to
+    something else. On 15 Dec 2026 that sentence was flagged against the first, and on 17 Dec, after
+    a fix for the first alone, against the second ("step t7 returned 157 rows with expiry_date
+    populated"); both times the chat showed as failed. When the sentence names whose field it is:
+    a column that names an owner (warranty_expiry) counts only for the same owner, and a column
+    that names none (expiry_date) counts only when the step itself is about that owner - its tool
+    or a column of its rows says so."""
+    keys = FIELD_KEYS[phrase]
+    if not owner:
         return keys
+    stem = owner[:5]
+    said = " ".join([str(step.get("tool") or ""), str(step.get("target") or ""),
+                     *[str(c.get("name") or c.get("tool") or "") for c in step.get("tool_calls") or [] if isinstance(c, dict)],
+                     *{k for row in rows[:50] for k in row}]).lower()
+    about_owner = stem in said
     kept = []
     for k in keys:
         head, _, tail = k.rpartition("_")
         owned = bool(head) and tail.startswith(phrase[:4]) and not head.startswith(phrase[:4])
-        if owned and not (head.startswith(owner[:5]) or owner.startswith(head[:5])):
-            continue
-        kept.append(k)
+        if owned:
+            if head.startswith(stem) or owner.startswith(head[:5]):
+                kept.append(k)
+        elif about_owner:
+            kept.append(k)
     return tuple(kept)
 
 
@@ -1142,9 +1158,10 @@ def verify_claims(answer: str, question: str, results: dict[str, dict[str, Any]]
         # unavailable"), not anywhere in a table row that also says "Priority: P2".
         window = sentence[max(0, m_un.start() - 80):m_un.end() + 20]
         for phrase in fields_asked(window):
-            keys = _keys_the_sentence_means(phrase, window)
+            owner = _owner_named(phrase, window)
             for sid, r in steps.items():
                 rows = _rows_of(r.get("output"))
+                keys = _keys_that_contradict(phrase, owner, r, rows) if rows else ()
                 if rows and keys and _has_key(rows, keys):
                     n = sum(1 for row in rows if any(row.get(k) not in (None, "") for k in keys))
                     out.append(f"The answer calls '{phrase}' unavailable, but step {sid} returned {n} rows with "
