@@ -114,7 +114,13 @@ async def read_turnaround(session: AsyncSession, *, organization_id: UUID | None
              WHERE {r_expr} >= :a AND {r_expr} < :b{org_w}{w_scope}"""
     is_open = f"lower(coalesce(w.status, '')) NOT IN {_DONE}"
     ok_time = f"{d_expr} IS NOT NULL AND {d_expr} >= {r_expr}"
+    # Jobs that name no building are the company's, so they are counted, but no per-building report
+    # can show them. On 15 Dec 2026 the chat spent a turn reconciling this total (10,370, 2,075 open)
+    # with the per-building reports (7,813, 136 open): 3,606 imported jobs had no building.
+    no_bld = "count(*) FILTER (WHERE w.building_id IS NULL)" if "building_id" in cols else "0"
     agg = f"""count(*) AS total,
+              {no_bld} AS no_bld,
+              count(*) FILTER (WHERE {is_open} AND {'w.building_id IS NULL' if 'building_id' in cols else 'FALSE'}) AS no_bld_open,
               count(*) FILTER (WHERE {is_open}) AS open,
               count(*) FILTER (WHERE {ok_time}) AS completed,
               avg({hrs}) FILTER (WHERE {ok_time}) AS avg_h,
@@ -128,6 +134,10 @@ async def read_turnaround(session: AsyncSession, *, organization_id: UUID | None
     out["totals"] = {"work_orders": total, "open": open_n, "completed_with_time": int(tot["completed"] or 0),
                      "avg_completion_hours": _hours(tot["avg_h"]), "median_completion_hours": _hours(tot["median_h"]),
                      "p90_completion_hours": _hours(tot["p90_h"])}
+    without = int(tot.get("no_bld") or 0)
+    if without:
+        out["totals"]["without_a_building"] = without
+        out["totals"]["open_without_a_building"] = int(tot.get("no_bld_open") or 0)
 
     async def grouped(expr: str, key: str) -> list[dict[str, Any]] | dict[str, Any]:
         rows = await _grab_rows(session, f"SELECT {expr} AS g, {agg} {frm} GROUP BY 1 ORDER BY count(*) DESC LIMIT {LIMIT}", base)
@@ -164,6 +174,11 @@ async def read_turnaround(session: AsyncSession, *, organization_id: UUID | None
         "share_of_all_pct is the category's share of every work order in scope; share_of_open_pct its share of the open ones.",
         "Equipment category comes from the work order or its asset; 'Not recorded' is a real group, not an error.",
         "completions_per_day covers the last days that hold completions; name its date range, it may end before today."]
+    if without:
+        out["answer_rules"].append(
+            f"{without} of these work orders ({out['totals']['open_without_a_building']} of the open ones) name no building. "
+            "They are counted here and cannot appear in any per-building figure, so a per-building report totals less by that "
+            "number: say so in one line instead of treating the two totals as a conflict.")
     return out
 
 

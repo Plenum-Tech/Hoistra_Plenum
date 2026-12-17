@@ -460,3 +460,90 @@ test('entering a session re-kicks the held-document sync, mount being too early 
   assert.equal(called, 2, 'and so does a fresh sign-in');
   cleanup();
 });
+
+// ───────────────────────── a case this chat did not open is offered, not answered
+//
+// 15 Dec 2026, asking 85 questions through the live chat. After a page reload ccCaseSync
+// adopted a document somebody else had uploaded, and the next two questions typed -
+// "Generate a CapEx reforecast..." and "Show property performance against budget quarter
+// over quarter." - were put to that document's check: never sent to the orchestrator, and
+// written onto the case as the reader's reason. Finding a held document is not the reader
+// choosing to answer it.
+
+const SERVER_CASE = { id: 'server-case-1', document_name: 'abc_ppm_schedules.csv', question: 'Why this building?', verdict: 'held' };
+const found = async () => {
+  handlers['GET ' + DA + '/ingestion/cases'] = [200, { ok: true, cases: [SERVER_CASE] }];
+  handlers['POST ' + DA + '/workflow/run-stateful'] = [200, { success: true, answer: 'the reforecast', tool_calls: [] }];
+  handlers['POST ' + DA + '/ingestion/cases/server-case-1/clarify'] = [200, { ok: true, question: 'and which building?', verdict: 'held' }];
+  handlers['POST ' + DA + '/ingestion/cases/server-case-1/decide'] = [200, { ok: true, verdict: 'accepted', bound: { documents: 1 } }];
+  await c.ccCaseSync();
+  calls = [];
+};
+
+test('a question typed after a held document was found goes to the orchestrator', async () => {
+  await found();
+  await c.ccAsk('Generate a CapEx reforecasts so that we can see which CapEx projects are on track and which ones are behind.');
+  await settle();
+  assert.ok(!calls.some((x) => x.path.includes('/ingestion/cases/')),
+    'the question was written onto somebody else\'s held document as a reason');
+  assert.ok(calls.some((x) => x.path.includes('run-stateful')), 'and never reached the orchestrator');
+  assert.equal(c.state.ccCaseId, 'server-case-1', 'the document is still held and still shown');
+  cleanup();
+});
+
+test('a yes typed after a held document was found files nothing', async () => {
+  // The orchestrator asks questions too. A "yes" to one of those must not release a document.
+  await found();
+  await c.ccAsk('yes');
+  await settle();
+  assert.ok(!calls.some((x) => x.path.endsWith('/decide')), 'a yes meant for the orchestrator filed a held document');
+  cleanup();
+});
+
+test('the marker for a found document offers it instead of claiming the composer', async () => {
+  await found();
+  const v = c.renderVals();
+  assert.equal(v.ccCaseShow, 'flex');
+  assert.match(v.ccCaseLabel, /still held/i);
+  assert.doesNotMatch(v.ccCaseLabel, /^Answering/);
+  assert.notEqual(v.ccCaseTakeShow, 'none', 'there must be a way to answer it from here');
+  assert.match(v.ccCaseQuestion, /orchestrator/i, 'the reader is told where the next message goes');
+  cleanup();
+});
+
+test('once the reader takes it, the next message goes to that case', async () => {
+  await found();
+  c.renderVals().ccCaseTake();
+  assert.equal(c.renderVals().ccCaseTakeShow, 'none');
+  assert.match(c.renderVals().ccCaseLabel, /^Answering/);
+  await c.ccAsk('it is the planned maintenance list for the same campus');
+  await settle();
+  assert.ok(calls.some((x) => x.path.endsWith('/clarify')), 'taking the case must point the composer at it');
+  assert.ok(!calls.some((x) => x.path.includes('run-stateful')), 'a reply to the case is not a question for the orchestrator');
+  cleanup();
+});
+
+test('this chat\'s own held upload is never downgraded to an offer', async () => {
+  await held();
+  assert.equal(c.state.ccCaseOffered, false);
+  assert.equal(c.renderVals().ccCaseTakeShow, 'none');
+  assert.match(c.renderVals().ccCaseLabel, /^Answering/);
+  cleanup();
+});
+
+test('a reload keeps an answered case answering, and offers one it cannot vouch for', async () => {
+  const S = await import('../src/logic/session.js');
+  const base = { signedIn: true, email: 'pm@t', refreshToken: 'r', account: { id: 'u1', email: 'pm@t', role: 'admin' },
+    sessionId: 'sess-1', ccCaseId: CASE, ccCaseDoc: 'abc_04_WKU.pdf', ccCaseQuestion: 'Why?' };
+  S.saveSession({ ...base, ccCaseOffered: false }, { signedIn: false });
+  assert.equal(S.loadSession().ccCaseOffered, false, 'the reader was mid-answer');
+  S.saveSession({ ...base, ccCaseOffered: true }, { signedIn: false });
+  assert.equal(S.loadSession().ccCaseOffered, true);
+  // A slice written before the flag existed: nothing says the reader chose to answer it.
+  const key = Object.keys(mem).find((k) => /"ccCaseId"/.test(mem[k]));
+  const old = JSON.parse(mem[key]);
+  const strip = (o) => { if (o && typeof o === 'object') { delete o.ccCaseOffered; Object.values(o).forEach(strip); } };
+  strip(old); mem[key] = JSON.stringify(old);
+  assert.equal(S.loadSession().ccCaseOffered, true, 'offering is the side that never files anything unasked');
+  cleanup();
+});

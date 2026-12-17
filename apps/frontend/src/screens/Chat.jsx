@@ -569,6 +569,9 @@ export default function Chat({ vals }) {
                 <span style={{ flex: "1", minWidth: "0", fontSize: "12px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {vals.ccCaseLabel}
                 </span>
+                <button type="button" className="hv13" onClick={vals.ccCaseTake} title="Send your next message to this document's check instead of the orchestrator" style={{ ...BARE, display: vals.ccCaseTakeShow || "none", fontSize: "11px", padding: "4px 10px", borderRadius: "6px", border: "1px solid var(--color-accent)", cursor: "pointer", whiteSpace: "nowrap" }}>
+                  {"Answer it here"}
+                </button>
                 <button type="button" className="hv13" onClick={vals.ccCaseDrop} title="Leave it held and go back to asking questions" style={{ ...BARE, fontSize: "11px", padding: "4px 10px", borderRadius: "6px", border: "1px solid var(--color-divider)", cursor: "pointer", whiteSpace: "nowrap" }}>
                   {"Not now"}
                 </button>

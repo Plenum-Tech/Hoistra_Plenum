@@ -92,3 +92,25 @@ def test_a_table_row_that_says_priority_is_not_a_claim_that_priority_is_unavaila
     assert planner.verify_claims(row, "what needs my decision and what does delay cost?", results) == []
     # but a field named right before "unavailable" that the rows hold IS a contradiction
     assert planner.verify_claims("The vendor is unavailable in the records.", "which vendor?", results)
+
+
+def test_a_field_that_belongs_to_another_thing_does_not_contradict_the_answer():
+    """15 Dec 2026: "Permit expiry dates are not recorded" was flagged against rows that carry
+    warranty_expiry, and both equipment-report chats showed as failed in Trace Lab."""
+    log = {"ok": True, "rows": [{"asset_code": f"B-753-E{i}", "warranty_expiry": "2027-12-31", "permit": f"P-0{i}", "permit_status": "Final closed"}
+                                for i in range(1, 6)]}
+    results = {"t1": {"ok": True, "output": log}}
+    q = "Generate a report of equipment - include warranties, inspection certificates and installation permits."
+    for true_sentence in ("Permit expiry dates are not recorded, so open or closed status cannot establish whether a permit has expired.",
+                          "Permit expiry dates are not recorded in the equipment log, so permits are shown by their recorded status.",
+                          "| B-753-E5 | Inspection expiry: not recorded |"):
+        assert planner.verify_claims(true_sentence, q, results) == [], true_sentence
+    # The same column still contradicts a sentence about its own field, or one that names no owner.
+    for false_sentence in ("Warranty expiry dates are not recorded for these assets.",
+                           "The expiry dates are not recorded.",
+                           "Expiry is unavailable for all five."):
+        found = planner.verify_claims(false_sentence, q, results)
+        assert any("warranty_expiry populated" in f for f in found), false_sentence
+    # A column with no owner in its name (expiry_date) contradicts any of them, as before.
+    plain = {"t1": {"ok": True, "output": {"ok": True, "rows": [{"permit": "P-1", "expiry_date": "2027-01-01"}]}}}
+    assert planner.verify_claims("Permit expiry dates are not recorded.", q, plain) != []

@@ -205,6 +205,9 @@ function readSlice(storage) {
     out.ccCaseId = d.ccCaseId;
     out.ccCaseDoc = typeof d.ccCaseDoc === 'string' ? d.ccCaseDoc : '';
     out.ccCaseQuestion = typeof d.ccCaseQuestion === 'string' ? d.ccCaseQuestion : '';
+    // Only an explicit false means the reader was answering it. A slice saved before the
+    // flag existed cannot say, and offering is the side that never files anything unasked.
+    out.ccCaseOffered = d.ccCaseOffered !== false;
   }
 
   // Signing out must not leave a restorable page behind.
@@ -357,7 +360,8 @@ function buildSlice(state) {
     // UI pointing at it.
     ccCaseId: state.ccCaseId || null,
     ccCaseDoc: state.ccCaseDoc || '',
-    ccCaseQuestion: state.ccCaseQuestion || ''
+    ccCaseQuestion: state.ccCaseQuestion || '',
+    ccCaseOffered: state.ccCaseId ? !!state.ccCaseOffered : false
   };
 }
 

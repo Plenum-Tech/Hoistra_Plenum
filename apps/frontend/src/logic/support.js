@@ -334,7 +334,7 @@ export const supportMethods = {
     this.setState({
       sessionId: null, ccChat: [], ccBusy: false, ccStream: null, ccTraceIdx: null, ccStepsOpen: {}, ccEditIdx: null, ccEditText: '',
       flow: null, flowDone: '', orchOpen: false, orchTask: null, orchDone: 0, acctOpen: false, queueOpen: false, paletteOpen: false, detail: null,
-      cbBuildingId: null, cbBuildingName: '', cbPickerOpen: false, ccCaseId: null, ccCaseDoc: '', ccCaseQuestion: '',
+      cbBuildingId: null, cbBuildingName: '', cbPickerOpen: false, ccCaseId: null, ccCaseDoc: '', ccCaseQuestion: '', ccCaseOffered: false,
       supportPending: true, supFrom: from, supTopic: o.topic || s.supTopic || SUPPORT_TOPICS[0].key, supNotYet: null,
       supAskedTopic: '', supCustom: ''
     });

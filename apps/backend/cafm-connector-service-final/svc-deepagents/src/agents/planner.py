@@ -1095,6 +1095,34 @@ _FIGURE = re.compile(r"(?<![\w.])(?:£|\$|AED\s?|€)?\d[\d,]*(?:\.\d+)?%?(?![\w
 _UNAVAILABLE = re.compile(r"\b(unavailable|not (?:recorded|available|returned|held|present)|no (?:\w+ ){0,3}(?:records?|values?|figures?|costs?) (?:were|was|are|is) (?:returned|recorded|available)|cannot be (?:calculated|determined))\b", re.I)
 
 
+#: Words before a field that do not say whose field it is ("the expiry", "no expiry").
+_NOT_A_QUALIFIER = frozenset("the a an no its their any of and or with each some all this that these those has have is are "
+                             "was were for by on in recorded stored exact dated".split())
+
+
+def _keys_the_sentence_means(phrase: str, window: str) -> tuple[str, ...]:
+    """The columns that would contradict a sentence calling `phrase` unavailable.
+
+    "Permit expiry dates are not recorded" is true of an equipment log whose rows carry
+    warranty_expiry: the column belongs to another thing. On 15 Dec 2026 that sentence was flagged
+    twice ("the answer calls 'expir' unavailable, but step t1 returned 5 rows with warranty_expiry
+    populated") and both chats showed as failed. A column that names whose field it is
+    (warranty_expiry) only contradicts a sentence that names the same owner, or names none."""
+    keys = FIELD_KEYS[phrase]
+    m = re.search(r"([a-z][a-z-]+)[\s-]+" + re.escape(phrase), (window or "").lower())
+    owner = m.group(1) if m else ""
+    if not owner or owner in _NOT_A_QUALIFIER or len(owner) < 4:
+        return keys
+    kept = []
+    for k in keys:
+        head, _, tail = k.rpartition("_")
+        owned = bool(head) and tail.startswith(phrase[:4]) and not head.startswith(phrase[:4])
+        if owned and not (head.startswith(owner[:5]) or owner.startswith(head[:5])):
+            continue
+        kept.append(k)
+    return tuple(kept)
+
+
 def verify_claims(answer: str, question: str, results: dict[str, dict[str, Any]]) -> list[str]:
     """Claims in the answer that the step results contradict. Deterministic, two checks:
 
@@ -1114,12 +1142,13 @@ def verify_claims(answer: str, question: str, results: dict[str, dict[str, Any]]
         # unavailable"), not anywhere in a table row that also says "Priority: P2".
         window = sentence[max(0, m_un.start() - 80):m_un.end() + 20]
         for phrase in fields_asked(window):
+            keys = _keys_the_sentence_means(phrase, window)
             for sid, r in steps.items():
                 rows = _rows_of(r.get("output"))
-                if rows and _has_key(rows, FIELD_KEYS[phrase]):
-                    n = sum(1 for row in rows if any(row.get(k) not in (None, "") for k in FIELD_KEYS[phrase]))
+                if rows and keys and _has_key(rows, keys):
+                    n = sum(1 for row in rows if any(row.get(k) not in (None, "") for k in keys))
                     out.append(f"The answer calls '{phrase}' unavailable, but step {sid} returned {n} rows with "
-                               + "/".join(k for k in FIELD_KEYS[phrase] if any(k in row for row in rows)) + " populated.")
+                               + "/".join(k for k in keys if any(k in row for row in rows)) + " populated.")
                     break
     if _QUALIFIER.search(question or ""):
         for sid, r in steps.items():

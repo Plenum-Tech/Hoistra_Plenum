@@ -2573,8 +2573,14 @@ export const renderValsMethods = {
         const doc = docLabel(s.ccCaseDoc);
         return {
           ccCaseShow: open ? "flex" : "none",
-          ccCaseLabel: open ? "Answering a held document — " + doc : "",
-          ccCaseQuestion: open ? (s.ccCaseQuestion || "") : "",
+          // A case this chat opened takes the next message. One found on the server is only
+          // offered: the label says so, and "Answer it here" is what points the composer at it.
+          ccCaseLabel: !open ? "" : (s.ccCaseOffered ? "A document is still held — " : "Answering a held document — ") + doc,
+          ccCaseQuestion: !open ? "" : s.ccCaseOffered
+            ? ((s.ccCaseQuestion ? s.ccCaseQuestion + " " : "") + "Your messages still go to the orchestrator; choose Answer it here to reply to this instead.")
+            : (s.ccCaseQuestion || ""),
+          ccCaseTakeShow: open && s.ccCaseOffered ? "inline-block" : "none",
+          ccCaseTake: () => this.ccCaseTake(),
           ccCaseDrop: () => this.ccCaseClear()
         };
       })(),

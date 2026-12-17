@@ -72,6 +72,24 @@ def test_turnaround_measures_from_the_reported_time_not_the_import_time():
     assert "coalesce(w.reported_at, w.created_at)" in agg and "sv_b" in agg and "w.organization_id::text = :o" in agg
 
 
+def test_turnaround_says_how_many_jobs_name_no_building():
+    """15 Dec 2026: 3,606 imported jobs had no building. This total counted them, the per-building
+    reports could not, and the chat spent a turn reconciling 2,075 open with 136."""
+    s = Fake({"reported_at", "created_at", "completed_at", "status", "building_id"},
+             one={"total": 10370, "open": 2075, "completed": 8295, "avg_h": 63.3, "median_h": 38.4, "p90_h": 139.7,
+                  "no_bld": 2559, "no_bld_open": 1939})
+    out = asyncio.run(M.read_turnaround(s, organization_id=uuid4(), today=date(2026, 12, 15)))
+    assert out["totals"]["without_a_building"] == 2559 and out["totals"]["open_without_a_building"] == 1939
+    assert any("name no building" in r and "2559" in r and "1939" in r for r in out["answer_rules"])
+    agg = next(q for q, _ in s.sql if "percentile_cont(0.5)" in q)
+    assert "count(*) FILTER (WHERE w.building_id IS NULL) AS no_bld" in agg
+    # Nothing is said when every job has its building.
+    clean = Fake({"reported_at", "completed_at", "status", "building_id"},
+                 one={"total": 10, "open": 2, "completed": 8, "avg_h": 1.0, "median_h": 1.0, "p90_h": 1.0, "no_bld": 0, "no_bld_open": 0})
+    out = asyncio.run(M.read_turnaround(clean, organization_id=uuid4()))
+    assert "without_a_building" not in out["totals"] and not any("name no building" in r for r in out["answer_rules"])
+
+
 def test_turnaround_without_a_completion_time_says_so():
     s = Fake({"created_at", "status"})
     out = asyncio.run(M.read_turnaround(s, organization_id=None))

@@ -755,7 +755,7 @@ export const sessionsMethods = {
       // place — the reader would have no reason to look at a control they never opened.
       cbBuildingId: null, cbBuildingName: '', cbPickerOpen: false, cbQuery: '', declForId: null, declFor: '',
       // A held document belongs to the conversation that uploaded it.
-      ccCaseId: null, ccCaseDoc: '', ccCaseQuestion: '',
+      ccCaseId: null, ccCaseDoc: '', ccCaseQuestion: '', ccCaseOffered: false,
       // Support pressed and left unasked is dropped with it (logic/support.js).
       supportPending: false, supNotYet: null
     });

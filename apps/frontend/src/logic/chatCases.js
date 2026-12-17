@@ -29,11 +29,23 @@
 //
 //   THERE IS ALWAYS A WAY OUT. "Not now" drops the case back to the queue, where the
 //   Ingestion page can still decide it. Nobody gets trapped answering.
+//
+//   A CASE THIS CHAT DID NOT OPEN IS OFFERED, NOT ANSWERED. ccCaseSync adopts whatever the
+//   server still holds, so the reader can find it. On 15 Dec 2026 that adoption took the
+//   composer too: after a page reload, "Generate a CapEx reforecast..." and "Show property
+//   performance against budget quarter over quarter." were put to the check of a document
+//   somebody else had uploaded ("Put to the check ... filed against Vasiliki tower 3"), were
+//   never sent to the orchestrator, and were written onto that case as the reader's reason.
+//   A held upload from this chat still takes the next message, as promised. A case found on
+//   the server shows the marker with "Answer it here"; until that is pressed, every message
+//   goes to the orchestrator.
 import { deepAgentsApi } from '../api/deepAgents.js';
 
 const CC_CASE_DEFAULTS = {
   // The held case this session is answering, its question, and the document it is about.
-  ccCaseId: null, ccCaseDoc: "", ccCaseQuestion: ""
+  ccCaseId: null, ccCaseDoc: "", ccCaseQuestion: "",
+  // True while the case is one the server held and this chat only found: shown, not answered.
+  ccCaseOffered: false
 };
 
 // A verdict that is no longer waiting on anybody. The case closes and the composer goes
@@ -88,11 +100,16 @@ export const chatCaseMethods = {
     this.setState({
       ccCaseId: String(held.id),
       ccCaseDoc: String(held.document_name || held.document || ""),
-      ccCaseQuestion: String(held.question || "")
+      ccCaseQuestion: String(held.question || ""),
+      // This chat's own upload: the reply promised the next message goes to the check.
+      ccCaseOffered: false
     });
   },
 
-  ccCaseClear() { this.setState({ ccCaseId: null, ccCaseDoc: "", ccCaseQuestion: "" }); },
+  ccCaseClear() { this.setState({ ccCaseId: null, ccCaseDoc: "", ccCaseQuestion: "", ccCaseOffered: false }); },
+
+  // The reader chose to answer a case this chat only found. From here it behaves as its own.
+  ccCaseTake() { if (this.state.ccCaseId) this.setState({ ccCaseOffered: false }); },
 
   // Ask the server what is still held. Storage alone cannot answer this: a document held in
   // another browser, or before this code existed, is invisible to it. On 21 Sep five cases
@@ -118,7 +135,9 @@ export const chatCaseMethods = {
       this.setState({
         ccCaseId: String(held.id),
         ccCaseDoc: String(held.document_name || held.document || ""),
-        ccCaseQuestion: String(held.question || "")
+        ccCaseQuestion: String(held.question || ""),
+        // Found, not opened here: the reader has typed nothing about it. It is offered.
+        ccCaseOffered: true
       });
     } catch (e) {
       // Deliberately nothing.
@@ -126,8 +145,9 @@ export const chatCaseMethods = {
   },
 
   // Whether this message should answer the open case rather than go to the orchestrator.
-  // Files mean an ingest, always: the reader is starting something, not explaining.
-  ccCaseShouldAnswer(hasFiles) { return !!this.state.ccCaseId && !hasFiles; },
+  // Files mean an ingest, always: the reader is starting something, not explaining. A case
+  // that is only offered answers nothing until the reader takes it.
+  ccCaseShouldAnswer(hasFiles) { return !!this.state.ccCaseId && !this.state.ccCaseOffered && !hasFiles; },
 
   // Put the reader's reason to the check. Returns the bot turn to append.
   async ccCaseAnswer(text) {
