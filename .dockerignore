@@ -52,3 +52,9 @@
 # hoist-engine binaries built on a laptop (engine/scripts/dev.sh build-linux): the image builds
 # its own in the engine stage.
 **/engine/bin/
+
+# Not part of the image, and large: local agent tooling (worktrees, 249 MB on 17 Dec 2026) and
+# the untracked deliverables folder. Nothing in deploy/allinone/Dockerfile copies from either.
+# Excluded so a build whose context is uploaded (az acr build) sends ~50 MB, not ~330 MB.
+.claude/
+deliverables/
