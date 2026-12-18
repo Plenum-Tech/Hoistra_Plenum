@@ -66,6 +66,7 @@ async def lifespan(app: FastAPI):
         except Exception as exc:  # noqa: BLE001 — a demo seed must never block startup
             log.warning("portfolio_buildings.seed_failed", error=str(exc))
     from .engines.compliance.country_pack import (
+        seed_au_pack,
         seed_uae_pack,
         seed_uk_pack,
         seed_us_pack,
@@ -75,6 +76,7 @@ async def lifespan(app: FastAPI):
         ("UK", settings.auto_seed_uk_pack, seed_uk_pack),
         ("UAE", settings.auto_seed_uae_pack, seed_uae_pack),
         ("US", settings.auto_seed_us_pack, seed_us_pack),
+        ("AU", settings.auto_seed_au_pack, seed_au_pack),
     )
     for country, enabled, seed_fn in seeders:
         if not enabled:

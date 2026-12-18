@@ -20,12 +20,14 @@ _REFERENCE_DIR = Path(__file__).resolve().parents[2] / "reference"
 _PACK_PATH = _REFERENCE_DIR / "uk_compliance_pack_v1_1.json"
 _UAE_PACK_PATH = _REFERENCE_DIR / "uae_compliance_pack_v1.json"
 _US_PACK_PATH = _REFERENCE_DIR / "us_compliance_pack_v1.json"
+_AU_PACK_PATH = _REFERENCE_DIR / "au_compliance_pack_v1.json"
 
 # country_code -> reference JSON path (drives startup auto-seed + admin re-seed).
 PACK_PATHS: dict[str, Path] = {
     "UK": _PACK_PATH,
     "UAE": _UAE_PACK_PATH,
     "US": _US_PACK_PATH,
+    "AU": _AU_PACK_PATH,
 }
 
 
@@ -60,8 +62,13 @@ async def seed_us_pack(session: AsyncSession, *, force: bool = False) -> dict[st
     return await seed_pack_from_path(session, _US_PACK_PATH, force=force)
 
 
+async def seed_au_pack(session: AsyncSession, *, force: bool = False) -> dict[str, Any]:
+    """Load the Australian FM compliance pack into country_certificate_packs."""
+    return await seed_pack_from_path(session, _AU_PACK_PATH, force=force)
+
+
 async def seed_all_packs(session: AsyncSession, *, force: bool = False) -> dict[str, Any]:
-    """Seed every bundled country pack (UK + UAE + US). Idempotent unless force=True."""
+    """Seed every bundled country pack (UK + UAE + US + AU). Idempotent unless force=True."""
     results: dict[str, Any] = {}
     for country, path in PACK_PATHS.items():
         try:

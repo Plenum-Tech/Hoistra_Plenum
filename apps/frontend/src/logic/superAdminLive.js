@@ -41,7 +41,7 @@ const REFRESH_AFTER_WRITE_MS = 1500;
 
 // Canonical wire codes → the seed's display vocabulary. An unknown code passes through
 // as itself (the API accepts any bare 2–3-letter uppercase code), null reads as "—".
-const CC_DISPLAY = { UK: "UK", US: "US", AE: "UAE", SG: "Singapore" };
+const CC_DISPLAY = { UK: "UK", US: "US", AE: "UAE", SG: "Singapore", AU: "Australia" };
 export function ccLabel(code) {
   const c = String(code || "").toUpperCase();
   return c ? CC_DISPLAY[c] || c : "—";

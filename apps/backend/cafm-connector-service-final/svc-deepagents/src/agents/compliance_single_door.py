@@ -371,6 +371,76 @@ _US_TYPES: dict[str, str] = {
 _KNOWN_CODES |= set(_US_TYPES)
 _SCOPE_BY_CODE.update(_US_TYPES)
 
+# Australian CountryPack types, for the same reason. The list is the pack's own
+# (svc-operations-intelligence/src/reference/au_compliance_pack_v1.json); a test compares the two.
+_AU_TYPES: dict[str, str] = {
+    "AU_FIRE_SAFETY_STATEMENT": "Building",
+    "AU_FIRE_DETECTION_AS1851": "Building",
+    "AU_SPRINKLER_AS1851": "Building",
+    "AU_HYDRANT_AS1851": "Building",
+    "AU_HOSE_REEL_AS1851": "Building",
+    "AU_EXTINGUISHER_AS1851": "Building",
+    "AU_EMERGENCY_LIGHTING_AS2293": "Building",
+    "AU_FIRE_DOORS_AS1851": "Building",
+    "AU_PASSIVE_FIRE_AS1851": "Building",
+    "AU_SMOKE_CONTROL_AS1851": "Building",
+    "AU_EWIS_AS1851": "Building",
+    "AU_GAS_SUPPRESSION_AS1851": "Building",
+    "AU_KITCHEN_EXHAUST_AS1851": "Building",
+    "AU_EMERGENCY_PLAN_AS3745": "Building",
+    "AU_RCD_TEST_AS3760": "Building",
+    "AU_TEST_TAG_AS3760": "Building",
+    "AU_SWITCHBOARD_THERMOGRAPHY": "Building",
+    "AU_LIGHTNING_PROTECTION_AS1768": "Building",
+    "AU_GENERATOR_SERVICE": "Building",
+    "AU_LIFT_REGISTRATION": "Building",
+    "AU_LIFT_INSPECTION_AS1735": "Building",
+    "AU_PRESSURE_EQUIPMENT_AS3788": "Building",
+    "AU_HEIGHT_SAFETY_AS1891": "Building",
+    "AU_BMU_INSPECTION": "Building",
+    "AU_COOLING_TOWER_AUDIT": "Building",
+    "AU_COOLING_TOWER_RMP": "Building",
+    "AU_AIR_WATER_SYSTEMS_AS3666": "Building",
+    "AU_BACKFLOW_AS2845": "Building",
+    "AU_TMV_AS4032": "Building",
+    "AU_GAS_APPLIANCE_SERVICE": "Building",
+    "AU_ASBESTOS_REGISTER": "Building",
+    "AU_HAZCHEM_REGISTER": "Building",
+    "AU_NABERS_ENERGY": "Building",
+    "AU_BEEC": "Building",
+    "AU_TENANCY_LIGHTING_ASSESSMENT": "Building",
+    "AU_PUBLIC_LIABILITY": "Vendor",
+    "AU_WORKERS_COMPENSATION": "Vendor",
+    "AU_PROFESSIONAL_INDEMNITY": "Vendor",
+    "AU_ABN_REGISTRATION": "Vendor",
+    "AU_ISO_45001": "Vendor",
+    "AU_ISO_9001": "Vendor",
+    "AU_ISO_14001": "Vendor",
+    "AU_WHS_PREQUALIFICATION": "Vendor",
+    "AU_SWMS": "Vendor",
+    "AU_LABOUR_HIRE_LICENCE": "Vendor",
+    "AU_WORKING_WITH_CHILDREN_CHECK": "Vendor",
+    "AU_ELECTRICAL_CONTRACTOR_LICENCE": "Vendor",
+    "AU_PLUMBING_GASFITTING_LICENCE": "Vendor",
+    "AU_REFRIGERANT_TRADING_AUTHORISATION": "Vendor",
+    "AU_REFRIGERANT_HANDLING_LICENCE": "Vendor",
+    "AU_FIRE_PROTECTION_ACCREDITATION": "Vendor",
+    "AU_ASBESTOS_REMOVAL_LICENCE": "Vendor",
+    "AU_ASBESTOS_ASSESSOR_LICENCE": "Vendor",
+    "AU_HIGH_RISK_WORK_LICENCE": "Vendor",
+    "AU_CONSTRUCTION_INDUCTION_CARD": "Vendor",
+    "AU_SECURITY_MASTER_LICENCE": "Vendor",
+    "AU_SECURITY_OPERATIVE_LICENCE": "Vendor",
+    "AU_PEST_MANAGEMENT_LICENCE": "Vendor",
+    "AU_BUILDING_CONTRACTOR_LICENCE": "Vendor",
+    "AU_WASTE_TRANSPORT_LICENCE": "Vendor",
+    "AU_NABERS_ASSESSOR": "Vendor",
+    "AU_LIFT_CONTRACTOR_COMPETENCY": "Vendor",
+    "AU_COOLING_WATER_AUDITOR_APPROVAL": "Vendor",
+}
+_KNOWN_CODES |= set(_AU_TYPES)
+_SCOPE_BY_CODE.update(_AU_TYPES)
+
 
 def _detect_country_single_door(
     code: str | None,
@@ -385,13 +455,15 @@ def _detect_country_single_door(
     carry no prefix), then a US_/UAE_ code prefix, then document standards / authorities.
     """
     hc = (hint_country or "").strip().upper()
-    if hc in {"UK", "US", "UAE"}:
+    if hc in {"UK", "US", "UAE", "AU"}:
         return hc
     c = (code or "").upper()
     if c.startswith("US_"):
         return "US"
     if c.startswith("UAE_"):
         return "UAE"
+    if c.startswith("AU_"):
+        return "AU"
     hay = f"{file_name or ''} {(source_text or '')[:6000]}".lower()
     us = sum(
         1
@@ -410,6 +482,20 @@ def _detect_country_single_door(
         )
         if s in hay
     )
+    au = sum(
+        1
+        for s in (
+            "as 1851", "as/nzs", "annual fire safety statement", "essential safety measures",
+            "safework", "worksafe", "workcover", "icare", "nabers", "arctick", "fpas", "qbcc",
+            "fair trading", "certificate of currency", "pty ltd", "abn ", "abn:", "australia",
+            "new south wales", " nsw", "queensland",
+        )
+        if s in hay
+    )
+    # Two Australian marks, and more of them than of either other country: "workers
+    # compensation" and "backflow" are on the US list too.
+    if au >= 2 and au > us and au > uae:
+        return "AU"
     if us and us >= uae:
         return "US"
     if uae:

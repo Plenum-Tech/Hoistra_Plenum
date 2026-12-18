@@ -63,7 +63,7 @@ def _descriptor(t: dict[str, Any]) -> str:
 # match its OWN pack type (e.g. US_EPA_608) instead of being forced onto the closest UK
 # type (REFCOM_COMPANY), which then cascaded into UK-only forensics checklists and a UK
 # register lookup. Country routing downstream uses the winning code's own country.
-CATALOGUE_COUNTRIES: tuple[str, ...] = ("UK", "US", "UAE")
+CATALOGUE_COUNTRIES: tuple[str, ...] = ("UK", "US", "UAE", "AU")
 
 
 def _unwrap(data: Any) -> list[dict[str, Any]]:
@@ -207,8 +207,9 @@ async def _llm_pick(
     )
     prompt = (
         "You classify a compliance/accreditation certificate, which may be from the UK, "
-        "the US or the UAE. Pick the candidate from that document's OWN country - a US "
-        "document must match a US_ type, never the nearest UK equivalent. From the "
+        "the US, the UAE or Australia. Pick the candidate from that document's OWN country - a US "
+        "document must match a US_ type and an Australian one an AU_ type, never the nearest UK "
+        "equivalent. From the "
         "candidate list "
         "below (already ranked by semantic similarity), return the single best-matching "
         'certificate_type_code as JSON: {"certificate_type_code": "<code or null>"}. '

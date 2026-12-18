@@ -40,6 +40,7 @@ SCHEMA_SQL_FILE = "compliance_verification_sources_country.sql"
 COUNTRY_SQL_FILES = (
     "compliance_verification_sources_us.sql",
     "compliance_verification_sources_uae.sql",
+    "compliance_verification_sources_country_au.sql",
 )
 
 # Pack codes → CCC §1 canonical codes (also stored as code_aliases in DB)
@@ -102,7 +103,7 @@ DEFAULT_COUNTRY = "UK"
 
 
 def normalize_country(country_code: str | None) -> str:
-    """Normalise a country to the codes used by the packs (UK / US / UAE)."""
+    """Normalise a country to the codes used by the packs (UK / US / UAE / AU)."""
     c = str(country_code or "").strip().upper()
     if not c:
         return DEFAULT_COUNTRY
@@ -116,6 +117,8 @@ def normalize_country(country_code: str | None) -> str:
     # country that has no register.
     if c in {"AE", "ARE", "UNITED ARAB EMIRATES"}:
         return "UAE"
+    if c in {"AUS", "AUSTRALIA", "COMMONWEALTH OF AUSTRALIA"}:
+        return "AU"
     return c
 
 

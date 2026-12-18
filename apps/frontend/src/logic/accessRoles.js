@@ -277,7 +277,7 @@ const PINNED_PAGES = {
 };
 
 // Country codes as the hero line prints them (renderVals COUNTRY_SHORT).
-const COUNTRY_NAME = { GB: 'UK', UK: 'UK', US: 'US', SG: 'Singapore', AE: 'UAE' };
+const COUNTRY_NAME = { GB: 'UK', UK: 'UK', US: 'US', SG: 'Singapore', AE: 'UAE', AU: 'Australia' };
 const isLive = (note) => /^Live\b/.test(String(note || ''));
 
 // The Home values a role user sees in place of the full platform's, or null for an account

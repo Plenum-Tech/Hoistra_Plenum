@@ -106,9 +106,9 @@ export function fmtDateTime(iso) {
 // The register's pseudo-buildings — certificates with no building named on them — are not
 // buildings anyone hoisted.
 const isBuilding = (b) => b && b.name && !/no building on certificate/i.test(b.name);
-const COUNTRY_ORDER = ["UK", "US", "SG", "AE"];
+const COUNTRY_ORDER = ["UK", "US", "SG", "AE", "AU"];
 // How the hero line names a market — the shell's spelling, not the ISO name.
-export const COUNTRY_SHORT = { UK: "UK", US: "US", SG: "Singapore", AE: "UAE" };
+export const COUNTRY_SHORT = { UK: "UK", US: "US", SG: "Singapore", AE: "UAE", AU: "Australia" };
 
 // ── the shaping ─────────────────────────────────────────────────────────
 // input.raw       the reads, each null when that request failed:

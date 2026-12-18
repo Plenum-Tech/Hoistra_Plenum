@@ -118,6 +118,13 @@ _COUNTRY_ALIASES = {
     # United States
     "US": "US", "USA": "US", "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US",
     "NEW YORK": "US",
+    # Australia - the country and the states whose names mean nothing else. The two-letter
+    # codes WA and SA are left out (also Washington and South Africa), and so is Victoria
+    # (also British Columbia's capital): an ambiguous name returns nothing rather than a guess.
+    "AU": "AU", "AUS": "AU", "AUSTRALIA": "AU", "COMMONWEALTH OF AUSTRALIA": "AU",
+    "NEW SOUTH WALES": "AU", "NSW": "AU", "QUEENSLAND": "AU", "QLD": "AU",
+    "WESTERN AUSTRALIA": "AU", "SOUTH AUSTRALIA": "AU", "TASMANIA": "AU",
+    "NORTHERN TERRITORY": "AU", "AUSTRALIAN CAPITAL TERRITORY": "AU",
     # United Arab Emirates — all seven emirates, each unambiguous.
     "AE": "AE", "UAE": "AE", "ARE": "AE", "UNITED ARAB EMIRATES": "AE",
     "ABU DHABI": "AE", "AJMAN": "AE", "DUBAI": "AE", "FUJAIRAH": "AE",

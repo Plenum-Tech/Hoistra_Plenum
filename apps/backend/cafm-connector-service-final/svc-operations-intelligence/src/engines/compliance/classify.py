@@ -105,6 +105,72 @@ _KEYWORD_HINTS: dict[str, str] = {
 }
 
 # Name tokens too generic to carry signal on their own.
+# Australia, kept apart because several of its keywords ("public liability", "sprinkler") are
+# also UK hints and one keyword holds one code. A hint only scores inside the pack that
+# holds its code, so these never pull a UK or US document.
+_AU_KEYWORD_HINTS: dict[str, str] = {
+    "sprinkler": "AU_SPRINKLER_AS1851",
+    "fire alarm": "AU_FIRE_DETECTION_AS1851",
+    "hydrant": "AU_HYDRANT_AS1851",
+    "hose reel": "AU_HOSE_REEL_AS1851",
+    "extinguisher": "AU_EXTINGUISHER_AS1851",
+    "emergency lighting": "AU_EMERGENCY_LIGHTING_AS2293",
+    "backflow": "AU_BACKFLOW_AS2845",
+    "annual fire safety statement": "AU_FIRE_SAFETY_STATEMENT",
+    "afss": "AU_FIRE_SAFETY_STATEMENT",
+    "essential safety measures": "AU_FIRE_SAFETY_STATEMENT",
+    "aesmr": "AU_FIRE_SAFETY_STATEMENT",
+    "occupier's statement": "AU_FIRE_SAFETY_STATEMENT",
+    "as 1670": "AU_FIRE_DETECTION_AS1851",
+    "as 2118": "AU_SPRINKLER_AS1851",
+    "as 2419": "AU_HYDRANT_AS1851",
+    "as 2441": "AU_HOSE_REEL_AS1851",
+    "as 2444": "AU_EXTINGUISHER_AS1851",
+    "2293": "AU_EMERGENCY_LIGHTING_AS2293",
+    "as 1905": "AU_FIRE_DOORS_AS1851",
+    "as 3745": "AU_EMERGENCY_PLAN_AS3745",
+    "evacuation diagram": "AU_EMERGENCY_PLAN_AS3745",
+    "safety switch": "AU_RCD_TEST_AS3760",
+    "rcd": "AU_RCD_TEST_AS3760",
+    "test and tag": "AU_TEST_TAG_AS3760",
+    "thermograph": "AU_SWITCHBOARD_THERMOGRAPHY",
+    "as 1768": "AU_LIGHTNING_PROTECTION_AS1768",
+    "plant item registration": "AU_LIFT_REGISTRATION",
+    "as 1735": "AU_LIFT_INSPECTION_AS1735",
+    "3788": "AU_PRESSURE_EQUIPMENT_AS3788",
+    "1891.4": "AU_HEIGHT_SAFETY_AS1891",
+    "anchor point": "AU_HEIGHT_SAFETY_AS1891",
+    "building maintenance unit": "AU_BMU_INSPECTION",
+    "cooling water system audit": "AU_COOLING_TOWER_AUDIT",
+    "risk management plan": "AU_COOLING_TOWER_RMP",
+    "2845": "AU_BACKFLOW_AS2845",
+    "thermostatic mixing": "AU_TMV_AS4032",
+    "4032.3": "AU_TMV_AS4032",
+    "5601": "AU_GAS_APPLIANCE_SERVICE",
+    "asbestos register": "AU_ASBESTOS_REGISTER",
+    "asbestos management plan": "AU_ASBESTOS_REGISTER",
+    "nabers energy": "AU_NABERS_ENERGY",
+    "building energy efficiency certificate": "AU_BEEC",
+    "beec": "AU_BEEC",
+    "tenancy lighting assessment": "AU_TENANCY_LIGHTING_ASSESSMENT",
+    "public liability": "AU_PUBLIC_LIABILITY",
+    "workers compensation": "AU_WORKERS_COMPENSATION",
+    "professional indemnity": "AU_PROFESSIONAL_INDEMNITY",
+    "abn lookup": "AU_ABN_REGISTRATION",
+    "australian business number": "AU_ABN_REGISTRATION",
+    "labour hire": "AU_LABOUR_HIRE_LICENCE",
+    "working with children": "AU_WORKING_WITH_CHILDREN_CHECK",
+    "refrigerant trading authorisation": "AU_REFRIGERANT_TRADING_AUTHORISATION",
+    "refrigerant handling licence": "AU_REFRIGERANT_HANDLING_LICENCE",
+    "fpas": "AU_FIRE_PROTECTION_ACCREDITATION",
+    "asbestos removal licence": "AU_ASBESTOS_REMOVAL_LICENCE",
+    "high risk work": "AU_HIGH_RISK_WORK_LICENCE",
+    "white card": "AU_CONSTRUCTION_INDUCTION_CARD",
+    "master licence": "AU_SECURITY_MASTER_LICENCE",
+    "safe work method statement": "AU_SWMS",
+    "swms": "AU_SWMS",
+}
+
 _STOP_TOKENS = {
     "certificate",
     "report",
@@ -134,6 +200,12 @@ def _tokens(text: str) -> list[str]:
 # Country signals for auto-routing an ingested document to the right CountryPack. Matched on a
 # lowercased haystack (filename + extracted text). Order is priority only for ties.
 _COUNTRY_SIGNALS: dict[str, tuple[str, ...]] = {
+    "AU": (
+        "as 1851", "as/nzs", "annual fire safety statement", "essential safety measures",
+        "safework", "worksafe", "workcover", "icare", "nabers", "arctick", "fpas", "qbcc",
+        "fair trading", "certificate of currency", "pty ltd", "abn ", "abn:", "australia",
+        "new south wales", " nsw", "queensland", "whs regulation",
+    ),
     "US": (
         "nfpa", "asme", "epa ", "osha", "ansi", "ashrae", "ul listed", "section 608",
         "niosh", "united states", "u.s.", "acord", "certificate of liability", "backflow",
@@ -149,6 +221,13 @@ _COUNTRY_SIGNALS: dict[str, tuple[str, ...]] = {
         "electrical installation condition report",
     ),
 }
+
+
+# How many signals a country needs before a document is routed to it. Australia needs two:
+# its list holds words a UK or US document also carries ("Pty Ltd" as an owner, "fair
+# trading", "Queensland" in an address), and one of them must not move a document off the
+# country it was uploaded under.
+_MIN_SIGNALS: dict[str, int] = {"AU": 2}
 
 
 async def _seeded_countries(session: AsyncSession) -> set[str]:
@@ -174,6 +253,8 @@ async def _detect_country(session: AsyncSession, haystack: str, *, fallback: str
         if country not in seeded:
             continue
         score = sum(1 for s in sigs if s in text_l)
+        if score < _MIN_SIGNALS.get(country, 1):
+            continue
         if score > best_score:
             best, best_score = country, score
     if best_score > 0:
@@ -304,7 +385,7 @@ def _heuristic_pick(packs: list[Any], haystack: str) -> tuple[Any | None, str]:
 
     scores: dict[int, float] = {}
     # Keyword hints — strong signal.
-    for kw, canon in _KEYWORD_HINTS.items():
+    for kw, canon in (*_KEYWORD_HINTS.items(), *_AU_KEYWORD_HINTS.items()):
         if kw in hay:
             target = by_canon.get(canon.upper())
             if target is not None:

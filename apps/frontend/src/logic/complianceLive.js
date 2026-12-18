@@ -35,7 +35,8 @@ const COUNTRY = {
   UK: { code: "UK", api: "UK", flag: "🇬🇧", name: "United Kingdom" },
   US: { code: "US", api: "US", flag: "🇺🇸", name: "United States" },
   AE: { code: "AE", api: "UAE", flag: "🇦🇪", name: "UAE" },
-  SG: { code: "SG", api: "SG", flag: "🇸🇬", name: "Singapore" }
+  SG: { code: "SG", api: "SG", flag: "🇸🇬", name: "Singapore" },
+  AU: { code: "AU", api: "AU", flag: "🇦🇺", name: "Australia" }
 };
 // A streamed note as the reader sees it: "data.. Answering" → "data. Answering". Exactly two
 // dots only, so an ellipsis ("...") someone wrote on purpose is left alone.
@@ -77,6 +78,7 @@ export function normCountry(raw) {
   if (u === "GB" || u === "UK" || u === "GBR") return "UK";
   if (u === "US" || u === "USA") return "US";
   if (u === "SG" || u === "SGP") return "SG";
+  if (u === "AU" || u === "AUS" || u === "AUSTRALIA") return "AU";
   return u;
 }
 export function countryMeta(code) { return COUNTRY[code] || { code: code, api: code, flag: "🏳", name: code }; }

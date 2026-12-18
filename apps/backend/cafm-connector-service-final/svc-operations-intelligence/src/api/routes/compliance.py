@@ -712,6 +712,14 @@ async def seed_us_pack(
     return await pack_svc.seed_us_pack(session, force=force)
 
 
+@router.post("/country-pack/seed-au")
+async def seed_au_pack(
+    force: bool = False,
+    session: AsyncSession = Depends(get_session),
+):
+    return await pack_svc.seed_au_pack(session, force=force)
+
+
 @router.post("/country-pack/seed-all")
 async def seed_all_packs(
     force: bool = False,

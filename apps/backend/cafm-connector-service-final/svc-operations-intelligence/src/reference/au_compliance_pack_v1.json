@@ -1,0 +1,2072 @@
+{
+  "pack_id": "AU-COMPLIANCE-v1.0",
+  "country_code": "AU",
+  "pack_version": "1.0",
+  "description": "Australian FM compliance pack: national standards and model WHS law, with the state form named where states differ (NSW, VIC, QLD).",
+  "source_docx": null,
+  "type_counts": {
+    "building": 35,
+    "vendor": 28,
+    "total": 63
+  },
+  "verification_registers": [
+    {
+      "register": "ABN Lookup (Australian Business Register)",
+      "trade": "General",
+      "prefills_number": true,
+      "verification_url": "https://abr.business.gov.au/",
+      "aliases": [
+        "ABN",
+        "ABR",
+        "AU_ABN_REGISTRATION"
+      ]
+    },
+    {
+      "register": "Service NSW licence check (builders, electricians, plumbers, gasfitters)",
+      "trade": "Electrical",
+      "prefills_number": false,
+      "verification_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "aliases": [
+        "NSW Fair Trading",
+        "AU_ELECTRICAL_CONTRACTOR_LICENCE",
+        "AU_PLUMBING_GASFITTING_LICENCE",
+        "AU_BUILDING_CONTRACTOR_LICENCE",
+        "AU_LIFT_CONTRACTOR_COMPETENCY"
+      ]
+    },
+    {
+      "register": "QBCC licensee register (Queensland)",
+      "trade": "General",
+      "prefills_number": false,
+      "verification_url": "https://www.qbcc.qld.gov.au/",
+      "aliases": [
+        "QBCC"
+      ]
+    },
+    {
+      "register": "Building and Plumbing Commission practitioner register (Victoria)",
+      "trade": "General",
+      "prefills_number": false,
+      "verification_url": "https://www.bpc.vic.gov.au/",
+      "aliases": [
+        "BPC",
+        "VBA"
+      ]
+    },
+    {
+      "register": "ARCtick licence check (Australian Refrigeration Council)",
+      "trade": "HVAC/F-Gas",
+      "prefills_number": false,
+      "verification_url": "https://arctick.org/",
+      "aliases": [
+        "ARC",
+        "ARCtick",
+        "AU_REFRIGERANT_TRADING_AUTHORISATION",
+        "AU_REFRIGERANT_HANDLING_LICENCE"
+      ]
+    },
+    {
+      "register": "FPAS accredited practitioner register (FPA Australia)",
+      "trade": "Fire",
+      "prefills_number": false,
+      "verification_url": "https://www.fpaa.com.au/",
+      "aliases": [
+        "FPAS",
+        "FPAA",
+        "AU_FIRE_PROTECTION_ACCREDITATION"
+      ]
+    },
+    {
+      "register": "JAS-ANZ register of certified organisations",
+      "trade": "General",
+      "prefills_number": false,
+      "verification_url": "https://www.jas-anz.org/",
+      "aliases": [
+        "JAS-ANZ",
+        "AU_ISO_9001",
+        "AU_ISO_14001",
+        "AU_ISO_45001"
+      ]
+    },
+    {
+      "register": "NABERS ratings register",
+      "trade": "Energy",
+      "prefills_number": false,
+      "verification_url": "https://www.nabers.gov.au/",
+      "aliases": [
+        "NABERS",
+        "AU_NABERS_ENERGY",
+        "AU_NABERS_ASSESSOR"
+      ]
+    },
+    {
+      "register": "CBD Program Building Energy Efficiency Register",
+      "trade": "Energy",
+      "prefills_number": false,
+      "verification_url": "https://www.cbd.gov.au/",
+      "aliases": [
+        "BEEC",
+        "CBD",
+        "AU_BEEC",
+        "AU_TENANCY_LIGHTING_ASSESSMENT"
+      ]
+    },
+    {
+      "register": "Labour Hire Licensing Queensland register",
+      "trade": "General",
+      "prefills_number": false,
+      "verification_url": "https://www.labourhire.qld.gov.au/",
+      "aliases": [
+        "AU_LABOUR_HIRE_LICENCE"
+      ]
+    },
+    {
+      "register": "SafeWork NSW plant item registration",
+      "trade": "Lifts",
+      "prefills_number": false,
+      "verification_url": "https://www.safework.nsw.gov.au/licences-and-registrations/plant-registrations/plant-item-registration",
+      "aliases": [
+        "AU_LIFT_REGISTRATION",
+        "AU_PRESSURE_EQUIPMENT_AS3788"
+      ]
+    },
+    {
+      "register": "NSW Health approved cooling water system auditors",
+      "trade": "Water",
+      "prefills_number": false,
+      "verification_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+      "aliases": [
+        "AU_COOLING_WATER_AUDITOR_APPROVAL",
+        "AU_COOLING_TOWER_AUDIT"
+      ]
+    }
+  ],
+  "certificate_types": [
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_SAFETY_STATEMENT",
+      "certificate_type_name": "Annual Fire Safety Statement / Essential Safety Measures Report",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "NSW EP&A (Development Certification and Fire Safety) Regulation 2021 Pt 12; VIC Building Regulations 2018 Pt 15; QLD Building Fire Safety Regulation 2008",
+      "regulation_url": "https://www.planning.nsw.gov.au/the-planning-system/buildings/fire-safety-in-buildings/fire-safety-certification",
+      "frequency_months": 12,
+      "issuing_body": "Building owner, on assessment by an accredited fire safety practitioner",
+      "required_contractor_accreditation": "Accredited Practitioner (Fire Safety) - FPAS (NSW)",
+      "verification_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/fire-safety-practitioners",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "Statement type (AFSS / AESMR / Occupier's Statement)",
+          "Fire safety measures listed",
+          "Practitioner name and accreditation number",
+          "Date of assessment",
+          "Date lodged"
+        ]
+      },
+      "frequency_text": "Annual. State form: NSW Annual Fire Safety Statement (to council and Fire and Rescue NSW), VIC Annual Essential Safety Measures Report, QLD Occupier's Statement."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_DETECTION_AS1851",
+      "certificate_type_name": "Fire Detection and Alarm System Annual Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 1670.1",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Panel make / model",
+          "Routine level",
+          "Devices tested",
+          "Defects (critical / non-critical)",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Monthly, six-monthly and annual routines; the annual survey is the certificate."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SPRINKLER_AS1851",
+      "certificate_type_name": "Automatic Fire Sprinkler System Annual Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 2118.1",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "System type",
+          "Valve set",
+          "Flow / pressure results",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Monthly, six-monthly, annual and 5-yearly routines."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HYDRANT_AS1851",
+      "certificate_type_name": "Fire Hydrant System and Pumpset Annual Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 2419.1; AS 2941",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Hydrant count",
+          "Flow and pressure results",
+          "Pumpset run test",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Six-monthly and annual routines; flow test annually; 5-yearly hydrostatic test."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HOSE_REEL_AS1851",
+      "certificate_type_name": "Fire Hose Reel Six-Monthly Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 2441",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 6,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Hose reel count",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Six-monthly."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_EXTINGUISHER_AS1851",
+      "certificate_type_name": "Portable Fire Extinguisher and Fire Blanket Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 2444",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 6,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Extinguisher count",
+          "Types",
+          "Failures / replacements",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Six-monthly; pressure test and recharge 5-yearly."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_EMERGENCY_LIGHTING_AS2293",
+      "certificate_type_name": "Emergency and Exit Lighting Six-Monthly Test (AS/NZS 2293.2)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS/NZS 2293.2 Emergency lighting and exit signs - Routine service and maintenance",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 6,
+      "issuing_body": "Licensed electrical contractor",
+      "required_contractor_accreditation": "State electrical contractor licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Luminaire / exit sign count",
+          "Duration achieved (minutes)",
+          "Failures",
+          "Technician",
+          "Test date"
+        ]
+      },
+      "frequency_text": "Six-monthly 90-minute discharge test; annual inspection."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_DOORS_AS1851",
+      "certificate_type_name": "Fire and Smoke Door Inspection (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 1905.1",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 6,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Door count",
+          "Tag numbers",
+          "Defects",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Six-monthly for common-area fire doors; annual for others."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PASSIVE_FIRE_AS1851",
+      "certificate_type_name": "Passive Fire and Smoke Containment Inspection (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment (passive fire and smoke systems); AS 4072.1",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Areas inspected",
+          "Penetrations / barriers checked",
+          "Defects",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Annual."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SMOKE_CONTROL_AS1851",
+      "certificate_type_name": "Smoke Hazard Management and Fire-Mode HVAC Annual Test (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 1668.1",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection or mechanical services contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Systems tested",
+          "Interface test result",
+          "Defects",
+          "Technician",
+          "Test date"
+        ]
+      },
+      "frequency_text": "Monthly, six-monthly and annual routines."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_EWIS_AS1851",
+      "certificate_type_name": "Emergency Warning and Intercom System Annual Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 1670.4",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Zones tested",
+          "Speech intelligibility / sound level",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Monthly, six-monthly and annual routines."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_GAS_SUPPRESSION_AS1851",
+      "certificate_type_name": "Gaseous and Special Hazard Fire Suppression Service (AS 1851)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS ISO 14520",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Fire protection contractor",
+      "required_contractor_accreditation": "FPAS accreditation (FPA Australia) or state fire protection licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Protected space",
+          "Agent and cylinder weights",
+          "Room integrity test",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Six-monthly and annual routines."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_KITCHEN_EXHAUST_AS1851",
+      "certificate_type_name": "Kitchen Exhaust System Inspection and Clean",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "AS 1851-2012 Routine service of fire protection systems and equipment; AS 1668.2",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Kitchen exhaust cleaning contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Hoods / ducts cleaned",
+          "Grease depth before / after",
+          "Access panels",
+          "Technician",
+          "Clean date"
+        ]
+      },
+      "frequency_text": "Inspected at least annually; cleaning interval set by use."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_EMERGENCY_PLAN_AS3745",
+      "certificate_type_name": "Emergency Plan, Evacuation Diagrams and Evacuation Exercise (AS 3745)",
+      "certificate_scope": "Building",
+      "trade_category": "H&S",
+      "regulation_reference": "AS 3745-2010 Planning for emergencies in facilities; model WHS Regulations r.43",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Emergency planning committee / emergency management consultant",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Exercise date",
+          "Chief warden",
+          "Diagram validity date",
+          "Findings"
+        ]
+      },
+      "frequency_text": "Evacuation exercise and plan review annually; evacuation diagrams valid 5 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_RCD_TEST_AS3760",
+      "certificate_type_name": "Residual Current Device (Safety Switch) Testing (AS/NZS 3760)",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "AS/NZS 3760 In-service safety inspection and testing of electrical equipment and RCDs; model WHS Regulations r.165",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Licensed electrician",
+      "required_contractor_accreditation": "State electrical contractor licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Board / circuit",
+          "Trip time (ms)",
+          "Pass / Fail",
+          "Technician",
+          "Test date"
+        ]
+      },
+      "frequency_text": "Push-button test six-monthly; operating-time test every 12 to 24 months by environment."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_TEST_TAG_AS3760",
+      "certificate_type_name": "Electrical Equipment Test and Tag Register (AS/NZS 3760)",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "AS/NZS 3760; model WHS Regulations r.150",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Competent person (test and tag)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Items tested",
+          "Failures",
+          "Retest date",
+          "Technician",
+          "Test date"
+        ]
+      },
+      "frequency_text": "Interval by environment: 3 months (construction) to 5 years (low-risk office)."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SWITCHBOARD_THERMOGRAPHY",
+      "certificate_type_name": "Switchboard Thermographic Survey and Maintenance",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "AS/NZS 3000 Wiring Rules; AS/NZS 3019 Periodic assessment; insurer requirement",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Licensed electrical contractor / certified thermographer",
+      "required_contractor_accreditation": "State electrical contractor licence",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Boards surveyed",
+          "Exceptions found",
+          "Severity",
+          "Thermographer",
+          "Survey date"
+        ]
+      },
+      "frequency_text": "Annual."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LIGHTNING_PROTECTION_AS1768",
+      "certificate_type_name": "Lightning Protection System Inspection (AS 1768)",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "AS 1768 Lightning protection",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Lightning protection contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Earth resistance (ohm)",
+          "Continuity",
+          "Defects",
+          "Technician",
+          "Test date"
+        ]
+      },
+      "frequency_text": "Annual visual inspection and earth test."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_GENERATOR_SERVICE",
+      "certificate_type_name": "Standby Generator Service and Load Test",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "AS/NZS 3010; AS 1851-2012 where the generator supplies fire or life-safety systems",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Generator service contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Generator rating (kVA)",
+          "Load test result",
+          "Fuel",
+          "Defects",
+          "Technician",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Monthly run test; annual service and load bank test."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LIFT_REGISTRATION",
+      "certificate_type_name": "Lift, Escalator and Moving Walk Plant Item Registration",
+      "certificate_scope": "Building",
+      "trade_category": "Lifts",
+      "regulation_reference": "Model WHS Regulations Part 5.3 and Schedule 5 (registration of an item of plant)",
+      "regulation_url": "https://www.safework.nsw.gov.au/licences-and-registrations/plant-registrations/plant-item-registration",
+      "frequency_months": 12,
+      "issuing_body": "State WHS regulator (SafeWork NSW, WorkSafe QLD, WorkSafe VIC and others)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.safework.nsw.gov.au/licences-and-registrations/plant-registrations/plant-item-registration",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Plant registration number",
+          "Plant type",
+          "Regulator",
+          "Renewal date"
+        ]
+      },
+      "frequency_text": "Renewal period set by each state: annual in NSW and QLD, up to 5 years elsewhere."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LIFT_INSPECTION_AS1735",
+      "certificate_type_name": "Lift and Escalator Annual Safety Inspection (AS 1735)",
+      "certificate_scope": "Building",
+      "trade_category": "Lifts",
+      "regulation_reference": "AS 1735 Lifts, escalators and moving walks; model WHS Regulations r.213 (maintenance and inspection of plant)",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Lift maintenance contractor / independent lift inspector",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Lift number",
+          "Inspection result",
+          "Defects",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Annual inspection by a competent person; maintenance at the interval the manufacturer sets."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PRESSURE_EQUIPMENT_AS3788",
+      "certificate_type_name": "Pressure Equipment In-Service Inspection (AS/NZS 3788)",
+      "certificate_scope": "Building",
+      "trade_category": "Pressure Systems",
+      "regulation_reference": "AS/NZS 3788 Pressure equipment - In-service inspection; model WHS Regulations Part 5.3 (registrable pressure vessels)",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 24,
+      "issuing_body": "In-service pressure equipment inspector",
+      "required_contractor_accreditation": "AICIP-certified in-service inspector",
+      "verification_url": "https://www.safework.nsw.gov.au/licences-and-registrations/plant-registrations/plant-item-registration",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Vessel / boiler ID",
+          "Hazard level",
+          "Plant registration number",
+          "Inspection type",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Boilers every 12 months; air receivers and most vessels external inspection every 24 months."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HEIGHT_SAFETY_AS1891",
+      "certificate_type_name": "Roof Anchor, Static Line and Height Safety System Certification (AS/NZS 1891.4)",
+      "certificate_scope": "Building",
+      "trade_category": "H&S",
+      "regulation_reference": "AS/NZS 1891.4 Industrial fall-arrest systems - Selection, use and maintenance; AS/NZS 5532",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Height safety contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Anchor / system count",
+          "Rating",
+          "Failures",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Anchors and static lines at most every 12 months; harnesses and lanyards six-monthly."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_BMU_INSPECTION",
+      "certificate_type_name": "Building Maintenance Unit Inspection (AS 1418.13 / AS 2550.13)",
+      "certificate_scope": "Building",
+      "trade_category": "Lifts",
+      "regulation_reference": "AS 1418.13 and AS 2550.13 Building maintenance units; model WHS Regulations Part 5.3 (registered plant design)",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "BMU maintenance contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "BMU ID",
+          "Load test",
+          "Defects",
+          "Inspector",
+          "Inspection date"
+        ]
+      },
+      "frequency_text": "Annual major inspection; routine maintenance quarterly."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_COOLING_TOWER_AUDIT",
+      "certificate_type_name": "Cooling Water System Annual Audit Certificate (Legionella)",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "NSW Public Health Regulation 2022; VIC Public Health and Wellbeing Regulations 2019; AS/NZS 3666.3",
+      "regulation_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/legionella-taskforce.aspx",
+      "frequency_months": 12,
+      "issuing_body": "Approved independent auditor",
+      "required_contractor_accreditation": "Auditor approved by the state health authority",
+      "verification_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Cooling water system ID",
+          "Auditor name and approval number",
+          "Audit outcome",
+          "Audit date",
+          "Date lodged"
+        ]
+      },
+      "frequency_text": "Annual independent audit, lodged with the council (NSW). Monthly inspection and testing under the risk management plan."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_COOLING_TOWER_RMP",
+      "certificate_type_name": "Cooling Water System Risk Management Plan",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "NSW Public Health Regulation 2022; VIC Public Health and Wellbeing Regulations 2019; AS/NZS 3666.3",
+      "regulation_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/legionella-taskforce.aspx",
+      "frequency_months": 60,
+      "issuing_body": "Competent person (AS/NZS 3666.3)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Cooling water system ID",
+          "Risk rating",
+          "Author",
+          "Plan date",
+          "Date lodged"
+        ]
+      },
+      "frequency_text": "Risk assessment every 5 years in NSW, yearly where the system is high risk; reviewed annually in VIC."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_AIR_WATER_SYSTEMS_AS3666",
+      "certificate_type_name": "Air-Handling and Water System Microbial Control Maintenance (AS/NZS 3666.2)",
+      "certificate_scope": "Building",
+      "trade_category": "HVAC",
+      "regulation_reference": "AS/NZS 3666.2 Air-handling and water systems of buildings - Microbial control - Operation and maintenance",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Mechanical services contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Systems covered",
+          "Inspection findings",
+          "Cleaning date",
+          "Technician"
+        ]
+      },
+      "frequency_text": "Monthly inspections; annual clean and record review."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_BACKFLOW_AS2845",
+      "certificate_type_name": "Backflow Prevention Device Annual Test (AS/NZS 2845.3)",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "AS/NZS 2845.3 Backflow prevention devices - Field testing and maintenance; AS/NZS 3500.1; water utility requirement",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Licensed plumber with backflow accreditation",
+      "required_contractor_accreditation": "State plumbing licence with backflow prevention endorsement",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Device type and serial number",
+          "Hazard rating",
+          "Test result",
+          "Plumber licence number",
+          "Test date"
+        ]
+      },
+      "frequency_text": "At commissioning and every 12 months; result lodged with the water utility."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_TMV_AS4032",
+      "certificate_type_name": "Thermostatic Mixing Valve Annual Service (AS 4032.3)",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "AS 4032.3 Water supply - Valves for the control of heated water supply temperatures - Field testing and maintenance",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Licensed plumber with TMV accreditation",
+      "required_contractor_accreditation": "State plumbing licence with TMV endorsement",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Valve ID / location",
+          "Outlet temperature (deg C)",
+          "Fail-safe test",
+          "Plumber licence number",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Annual service and temperature test; 5-yearly element replacement."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_GAS_APPLIANCE_SERVICE",
+      "certificate_type_name": "Gas Appliance and Installation Safety Check (AS/NZS 5601.1)",
+      "certificate_scope": "Building",
+      "trade_category": "Gas",
+      "regulation_reference": "AS/NZS 5601.1 Gas installations; AS 3814 Industrial and commercial gas-fired appliances; state gas safety legislation",
+      "regulation_url": "https://store.standards.org.au/",
+      "frequency_months": 12,
+      "issuing_body": "Licensed gasfitter",
+      "required_contractor_accreditation": "State gasfitting licence (Type B authorisation for commercial plant)",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Appliance",
+          "Type A / Type B",
+          "Combustion test result",
+          "Gasfitter licence number",
+          "Service date"
+        ]
+      },
+      "frequency_text": "Annual service to the manufacturer's instructions."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ASBESTOS_REGISTER",
+      "certificate_type_name": "Asbestos Register and Asbestos Management Plan",
+      "certificate_scope": "Building",
+      "trade_category": "Asbestos",
+      "regulation_reference": "Model WHS Regulations Part 8.3 (asbestos register r.425, management plan r.429)",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/asbestos",
+      "frequency_months": 60,
+      "issuing_body": "Licensed asbestos assessor / competent person",
+      "required_contractor_accreditation": "Licensed asbestos assessor",
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Survey date",
+          "Asbestos present (Y/N)",
+          "Locations",
+          "Condition",
+          "Assessor name and licence",
+          "Next review date"
+        ]
+      },
+      "frequency_text": "Reviewed at least every 5 years, and whenever asbestos is disturbed, removed or found."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HAZCHEM_REGISTER",
+      "certificate_type_name": "Hazardous Chemicals Register and Manifest",
+      "certificate_scope": "Building",
+      "trade_category": "H&S",
+      "regulation_reference": "Model WHS Regulations r.346 (register) and r.347 (manifest above Schedule 11 quantities)",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/law-and-regulation/model-whs-laws",
+      "frequency_months": 12,
+      "issuing_body": "Person conducting the business (site operator)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Site",
+          "Chemicals listed",
+          "SDS current (Y/N)",
+          "Manifest quantity reached (Y/N)",
+          "Review date"
+        ]
+      },
+      "frequency_text": "Kept current; reviewed annually and when chemicals change."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_NABERS_ENERGY",
+      "certificate_type_name": "NABERS Energy Rating",
+      "certificate_scope": "Building",
+      "trade_category": "Energy",
+      "regulation_reference": "NABERS (National Australian Built Environment Rating System); Building Energy Efficiency Disclosure Act 2010",
+      "regulation_url": "https://www.nabers.gov.au/",
+      "frequency_months": 12,
+      "issuing_body": "NABERS National Administrator, via an accredited assessor",
+      "required_contractor_accreditation": "NABERS Accredited Assessor",
+      "verification_url": "https://www.nabers.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "Rating (stars)",
+          "Rating scope (base building / whole building / tenancy)",
+          "Rated area (m2)",
+          "Assessor name",
+          "Valid to"
+        ]
+      },
+      "frequency_text": "Valid 12 months."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_BEEC",
+      "certificate_type_name": "Building Energy Efficiency Certificate (Commercial Building Disclosure)",
+      "certificate_scope": "Building",
+      "trade_category": "Energy",
+      "regulation_reference": "Building Energy Efficiency Disclosure Act 2010 (office space of 1,000 m2 or more, on sale, lease or sublease)",
+      "regulation_url": "https://www.cbd.gov.au/",
+      "frequency_months": 12,
+      "issuing_body": "CBD Program (Australian Government), via a CBD Accredited Assessor",
+      "required_contractor_accreditation": "CBD Accredited Assessor",
+      "verification_url": "https://www.cbd.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "BEEC number",
+          "NABERS Energy rating",
+          "Tenancy Lighting Assessment (W/m2)",
+          "Assessor name",
+          "Valid to"
+        ]
+      },
+      "frequency_text": "Valid up to 12 months: until the NABERS Energy rating or the Tenancy Lighting Assessment expires, whichever is first."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_TENANCY_LIGHTING_ASSESSMENT",
+      "certificate_type_name": "Tenancy Lighting Assessment (CBD Program)",
+      "certificate_scope": "Building",
+      "trade_category": "Energy",
+      "regulation_reference": "Building Energy Efficiency Disclosure Act 2010",
+      "regulation_url": "https://www.cbd.gov.au/",
+      "frequency_months": 60,
+      "issuing_body": "CBD Accredited Assessor",
+      "required_contractor_accreditation": "CBD Accredited Assessor",
+      "verification_url": "https://www.cbd.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "Functional space",
+          "Nominal lighting power density (W/m2)",
+          "Assessor name",
+          "Valid to"
+        ]
+      },
+      "frequency_text": "Valid 5 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PUBLIC_LIABILITY",
+      "certificate_type_name": "Public and Products Liability Insurance Certificate of Currency",
+      "certificate_scope": "Vendor",
+      "trade_category": "Insurance",
+      "regulation_reference": "Contract requirement (commonly AUD 10M to 20M any one occurrence)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "APRA-authorised insurer",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Insured name",
+          "Insurer",
+          "Policy number",
+          "Limit of indemnity",
+          "Period of insurance"
+        ]
+      },
+      "frequency_text": "Annual."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WORKERS_COMPENSATION",
+      "certificate_type_name": "Workers Compensation Certificate of Currency",
+      "certificate_scope": "Vendor",
+      "trade_category": "Insurance",
+      "regulation_reference": "State workers compensation law (e.g. NSW Workers Compensation Act 1987; VIC Workplace Injury Rehabilitation and Compensation Act 2013; QLD Workers' Compensation and Rehabilitation Act 2003)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "State scheme or licensed insurer (icare NSW, WorkSafe Victoria, WorkCover Queensland and others)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Insured name",
+          "Insurer",
+          "Policy number",
+          "Limit of indemnity",
+          "Period of insurance",
+          "State",
+          "Industry classification",
+          "Declared wages"
+        ]
+      },
+      "frequency_text": "Annual; principal contractors should hold a current certificate for every subcontractor."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PROFESSIONAL_INDEMNITY",
+      "certificate_type_name": "Professional Indemnity Insurance Certificate of Currency",
+      "certificate_scope": "Vendor",
+      "trade_category": "Insurance",
+      "regulation_reference": "Contract requirement; statutory for some registered practitioners",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "APRA-authorised insurer",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Insured name",
+          "Insurer",
+          "Policy number",
+          "Limit of indemnity",
+          "Period of insurance"
+        ]
+      },
+      "frequency_text": "Annual."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ABN_REGISTRATION",
+      "certificate_type_name": "ABN and GST Registration (Australian Business Register)",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "A New Tax System (Australian Business Number) Act 1999",
+      "regulation_url": "https://abr.business.gov.au/",
+      "frequency_months": 12,
+      "issuing_body": "Australian Business Register (ATO)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://abr.business.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Entity name",
+          "ABN",
+          "ACN",
+          "ABN status",
+          "GST registered from"
+        ]
+      },
+      "frequency_text": "No expiry; re-checked annually on ABN Lookup (status active, GST registered)."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ISO_45001",
+      "certificate_type_name": "ISO 45001:2018 Occupational Health and Safety Management Certificate",
+      "certificate_scope": "Vendor",
+      "trade_category": "H&S",
+      "regulation_reference": "AS/NZS ISO 45001:2018",
+      "regulation_url": "https://www.jas-anz.org/",
+      "frequency_months": 36,
+      "issuing_body": "JAS-ANZ accredited certification body",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.jas-anz.org/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Certificate number",
+          "Scope",
+          "Certification body",
+          "Issue date",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "3-year cycle; annual surveillance audits."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ISO_9001",
+      "certificate_type_name": "ISO 9001:2015 Quality Management Certificate",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "AS/NZS ISO 9001:2016",
+      "regulation_url": "https://www.jas-anz.org/",
+      "frequency_months": 36,
+      "issuing_body": "JAS-ANZ accredited certification body",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.jas-anz.org/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Certificate number",
+          "Scope",
+          "Certification body",
+          "Issue date",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "3-year cycle; annual surveillance audits."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ISO_14001",
+      "certificate_type_name": "ISO 14001:2015 Environmental Management Certificate",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "AS/NZS ISO 14001:2016",
+      "regulation_url": "https://www.jas-anz.org/",
+      "frequency_months": 36,
+      "issuing_body": "JAS-ANZ accredited certification body",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.jas-anz.org/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Certificate number",
+          "Scope",
+          "Certification body",
+          "Issue date",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "3-year cycle; annual surveillance audits."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WHS_PREQUALIFICATION",
+      "certificate_type_name": "Contractor WHS Prequalification (Cm3 or equivalent)",
+      "certificate_scope": "Vendor",
+      "trade_category": "H&S",
+      "regulation_reference": "Model WHS Act s.19 and s.46 (duty to consult, cooperate and coordinate); client requirement",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "Prequalification scheme (Cm3, Avetta, Rapid Global or equivalent)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Scheme",
+          "Membership number",
+          "Risk category",
+          "Valid to"
+        ]
+      },
+      "frequency_text": "Annual."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SWMS",
+      "certificate_type_name": "Safe Work Method Statements for High Risk Construction Work",
+      "certificate_scope": "Vendor",
+      "trade_category": "H&S",
+      "regulation_reference": "Model WHS Regulations r.299",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/law-and-regulation/model-whs-laws",
+      "frequency_months": 12,
+      "issuing_body": "Contractor (person conducting the business)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Task",
+          "High risk category",
+          "Reviewed by",
+          "Review date"
+        ]
+      },
+      "frequency_text": "Before the work starts; reviewed when the work or its controls change, and annually for standing work."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LABOUR_HIRE_LICENCE",
+      "certificate_type_name": "Labour Hire Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "QLD Labour Hire Licensing Act 2017; VIC Labour Hire Licensing Act 2018; SA Labour Hire Licensing Act 2017; ACT Labour Hire Licensing Act 2020",
+      "regulation_url": "https://www.labourhire.qld.gov.au/",
+      "frequency_months": 12,
+      "issuing_body": "State labour hire regulator (Labour Hire Licensing Queensland, Labour Hire Authority Victoria and others)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.labourhire.qld.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Provider name",
+          "Licence number",
+          "State",
+          "Licence status",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Required in QLD, VIC, SA and the ACT only. Annual in QLD; up to 3 years in VIC."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WORKING_WITH_CHILDREN_CHECK",
+      "certificate_type_name": "Working With Children Check",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "State child protection law (e.g. NSW Child Protection (Working with Children) Act 2012; VIC Worker Screening Act 2020; QLD blue card)",
+      "regulation_url": null,
+      "frequency_months": 60,
+      "issuing_body": "State screening unit (Office of the Children's Guardian NSW, Working with Children Check Victoria, Blue Card Services QLD)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Worker name",
+          "Check number",
+          "State",
+          "Clearance type",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "5 years in NSW and VIC; 3 years in QLD. Needed only where the site is a school, childcare or similar."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ELECTRICAL_CONTRACTOR_LICENCE",
+      "certificate_type_name": "Electrical Contractor Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "Electrical",
+      "regulation_reference": "State electrical safety law (e.g. NSW Home Building Act 1989; VIC Electricity Safety Act 1998; QLD Electrical Safety Act 2002)",
+      "regulation_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "frequency_months": 12,
+      "issuing_body": "State regulator (NSW Fair Trading, Energy Safe Victoria, Electrical Safety Office QLD and others)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Licensee name",
+          "Licence number",
+          "State",
+          "Licence class",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual in VIC and QLD; 1, 3 or 5 years in NSW."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PLUMBING_GASFITTING_LICENCE",
+      "certificate_type_name": "Plumbing, Drainage and Gasfitting Contractor Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "Water",
+      "regulation_reference": "State plumbing law (e.g. NSW Plumbing and Drainage Act 2011; VIC Building Act 1993 Pt 12A; QLD Plumbing and Drainage Act 2018)",
+      "regulation_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "frequency_months": 12,
+      "issuing_body": "State regulator (NSW Fair Trading, Building and Plumbing Commission VIC, QBCC and others)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Licensee name",
+          "Licence number",
+          "State",
+          "Classes (plumbing / drainage / gasfitting / backflow / TMV)",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual in VIC; 1, 3 or 5 years in NSW."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_REFRIGERANT_TRADING_AUTHORISATION",
+      "certificate_type_name": "Refrigerant Trading Authorisation (ARCtick)",
+      "certificate_scope": "Vendor",
+      "trade_category": "HVAC/F-Gas",
+      "regulation_reference": "Ozone Protection and Synthetic Greenhouse Gas Management Regulations 1995",
+      "regulation_url": "https://arctick.org/",
+      "frequency_months": 24,
+      "issuing_body": "Australian Refrigeration Council (ARC)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://arctick.org/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Business name",
+          "Authorisation number (AU number)",
+          "Authorisation type",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Issued for 1, 2 or 3 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_REFRIGERANT_HANDLING_LICENCE",
+      "certificate_type_name": "Refrigerant Handling Licence (ARCtick)",
+      "certificate_scope": "Vendor",
+      "trade_category": "HVAC/F-Gas",
+      "regulation_reference": "Ozone Protection and Synthetic Greenhouse Gas Management Regulations 1995",
+      "regulation_url": "https://arctick.org/",
+      "frequency_months": 24,
+      "issuing_body": "Australian Refrigeration Council (ARC)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://arctick.org/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Technician name",
+          "Licence number (L number)",
+          "Licence type",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Issued for 1, 2 or 3 years; held by each technician."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_PROTECTION_ACCREDITATION",
+      "certificate_type_name": "Fire Protection Accreditation or Licence (FPAS / state)",
+      "certificate_scope": "Vendor",
+      "trade_category": "Fire",
+      "regulation_reference": "NSW EP&A (Development Certification and Fire Safety) Regulation 2021 (accredited practitioner); QLD QBCC Act 1991 (fire protection licence); VIC plumbing registration (fire protection)",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/fire-safety-practitioners",
+      "frequency_months": 12,
+      "issuing_body": "FPA Australia (FPAS); QBCC; Building and Plumbing Commission VIC",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.fpaa.com.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Practitioner / company name",
+          "Accreditation or licence number",
+          "Classes",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual renewal."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ASBESTOS_REMOVAL_LICENCE",
+      "certificate_type_name": "Asbestos Removal Licence (Class A / Class B)",
+      "certificate_scope": "Vendor",
+      "trade_category": "Asbestos",
+      "regulation_reference": "Model WHS Regulations Part 8.10",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/asbestos",
+      "frequency_months": 60,
+      "issuing_body": "State WHS regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Licensee name",
+          "Licence number",
+          "Class (A / B)",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "5 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ASBESTOS_ASSESSOR_LICENCE",
+      "certificate_type_name": "Licensed Asbestos Assessor",
+      "certificate_scope": "Vendor",
+      "trade_category": "Asbestos",
+      "regulation_reference": "Model WHS Regulations Part 8.10 (asbestos assessor licence)",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/asbestos",
+      "frequency_months": 60,
+      "issuing_body": "State WHS regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Assessor name",
+          "Licence number",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "5 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HIGH_RISK_WORK_LICENCE",
+      "certificate_type_name": "High Risk Work Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "H&S",
+      "regulation_reference": "Model WHS Regulations Part 4.5 and Schedule 3",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/law-and-regulation/model-whs-laws",
+      "frequency_months": 60,
+      "issuing_body": "State WHS regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Worker name",
+          "Licence number",
+          "Classes",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "5 years; held by each operator (EWP over 11 m, rigging, scaffolding, dogging, cranes, forklifts)."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_CONSTRUCTION_INDUCTION_CARD",
+      "certificate_type_name": "General Construction Induction Card (White Card)",
+      "certificate_scope": "Vendor",
+      "trade_category": "H&S",
+      "regulation_reference": "Model WHS Regulations r.316 to r.319",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/law-and-regulation/model-whs-laws",
+      "frequency_months": null,
+      "issuing_body": "State WHS regulator, via a registered training organisation",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Worker name",
+          "Card number",
+          "State of issue",
+          "Issue date"
+        ]
+      },
+      "frequency_text": "No expiry; lapses if the holder has done no construction work for 2 years."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SECURITY_MASTER_LICENCE",
+      "certificate_type_name": "Security Master / Business Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "Security",
+      "regulation_reference": "State security industry law (e.g. NSW Security Industry Act 1997; VIC Private Security Act 2004; QLD Security Providers Act 1993)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "State police or fair trading (NSW Police SLED, Victoria Police LRD, QLD Office of Fair Trading)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Business name",
+          "Master licence number",
+          "State",
+          "Classes",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "1 or 5 years in NSW; 3 years in VIC; 1 or 3 years in QLD."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SECURITY_OPERATIVE_LICENCE",
+      "certificate_type_name": "Individual Security Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "Security",
+      "regulation_reference": "State security industry law (e.g. NSW Security Industry Act 1997; VIC Private Security Act 2004; QLD Security Providers Act 1993)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "State police or fair trading (NSW Police SLED, Victoria Police LRD, QLD Office of Fair Trading)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Guard name",
+          "Licence number",
+          "State",
+          "Classes",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "1 or 5 years in NSW; 3 years in VIC; 1 or 3 years in QLD. Carried on duty."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PEST_MANAGEMENT_LICENCE",
+      "certificate_type_name": "Pest Management Technician Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "Pest Control",
+      "regulation_reference": "State pesticides and health law (e.g. NSW Pesticides Act 1999; VIC Public Health and Wellbeing Act 2008; QLD Medicines and Poisons Act 2019)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "State regulator (NSW EPA, Victorian Department of Health, Queensland Health)",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Technician name",
+          "Licence number",
+          "State",
+          "Authorised activities",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "1 or 5 years in NSW; 3 years in VIC; up to 5 years in QLD."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_BUILDING_CONTRACTOR_LICENCE",
+      "certificate_type_name": "Building / Trade Contractor Licence",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "NSW Home Building Act 1989; QLD QBCC Act 1991; VIC Building Act 1993",
+      "regulation_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "frequency_months": 12,
+      "issuing_body": "State regulator (NSW Fair Trading, QBCC, Building and Plumbing Commission VIC)",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Licensee name",
+          "Licence number",
+          "State",
+          "Licence class",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual in QLD and VIC; 1, 3 or 5 years in NSW."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WASTE_TRANSPORT_LICENCE",
+      "certificate_type_name": "Waste Transport Licence / Permit",
+      "certificate_scope": "Vendor",
+      "trade_category": "General",
+      "regulation_reference": "State environment protection law (e.g. NSW POEO Act 1997; VIC Environment Protection Act 2017; QLD Environmental Protection Act 1994)",
+      "regulation_url": null,
+      "frequency_months": 12,
+      "issuing_body": "State EPA",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Transporter name",
+          "Licence / permit number",
+          "State",
+          "Waste types",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual; needed for trackable, controlled or reportable waste."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_NABERS_ASSESSOR",
+      "certificate_type_name": "NABERS / CBD Accredited Assessor",
+      "certificate_scope": "Vendor",
+      "trade_category": "Energy",
+      "regulation_reference": "NABERS Assessor accreditation; Building Energy Efficiency Disclosure Act 2010 (CBD accredited assessor)",
+      "regulation_url": "https://www.nabers.gov.au/",
+      "frequency_months": 12,
+      "issuing_body": "NABERS National Administrator; CBD Program",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.nabers.gov.au/",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Assessor name",
+          "Accreditation number",
+          "Rating types",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Annual renewal."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LIFT_CONTRACTOR_COMPETENCY",
+      "certificate_type_name": "Lift Contractor Electrical Licence and Competency",
+      "certificate_scope": "Vendor",
+      "trade_category": "Lifts",
+      "regulation_reference": "State electrical safety law (lift work is electrical work); AS 1735; model WHS Regulations r.213",
+      "regulation_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "frequency_months": 12,
+      "issuing_body": "State electrical regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.service.nsw.gov.au/transaction/check-builder-or-tradespersons-licence",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Company name",
+          "Licence number",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Per the state electrical licence term."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_COOLING_WATER_AUDITOR_APPROVAL",
+      "certificate_type_name": "Approved Cooling Water System Auditor",
+      "certificate_scope": "Vendor",
+      "trade_category": "Water",
+      "regulation_reference": "NSW Public Health Regulation 2022 (auditors approved by NSW Health); VIC Public Health and Wellbeing Regulations 2019",
+      "regulation_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+      "frequency_months": 12,
+      "issuing_body": "State health authority",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Auditor name",
+          "Approval number",
+          "State",
+          "Expiry date"
+        ]
+      },
+      "frequency_text": "Per the approval term."
+    }
+  ]
+}

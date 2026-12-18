@@ -1,0 +1,210 @@
+"""The Australian compliance pack.
+
+Until 17 Dec 2026 Hoistra knew three countries. "AU", "AUS" and "Australia" each matched no
+pack: the live pack route answered "No pack types for AU", an Australian certificate uploaded
+without a country was read against the UK certificate types, and a building in Australia
+showed nothing as missing because nothing was required of it.
+
+The pack is national standards and model WHS law. Where the states differ (the annual fire
+statement is the AFSS in NSW, the AESMR in Victoria, the Occupier's Statement in Queensland)
+it is ONE certificate type whose wording names the state forms, because a type per state
+would show every building two false gaps.
+"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from src.engines.compliance import classify
+from src.engines.compliance.certificates import _normalize_state
+from src.engines.compliance.country_pack import PACK_PATHS, load_pack_json
+from src.engines.compliance.verification_sources import canonicalize_type_code, normalize_country
+from src.engines.energy.buildings import country_code_for
+from src.models import CountryCertificatePack
+
+
+def _pack() -> dict:
+    return load_pack_json(PACK_PATHS["AU"])
+
+
+def _rows() -> list[SimpleNamespace]:
+    return [SimpleNamespace(**t) for t in _pack()["certificate_types"]]
+
+
+def test_the_pack_is_bundled_and_says_what_it_is():
+    pack = _pack()
+    assert pack["country_code"] == "AU" and pack["pack_id"] == "AU-COMPLIANCE-v1.0"
+    types = pack["certificate_types"]
+    building = [t for t in types if t["certificate_scope"] == "Building"]
+    vendor = [t for t in types if t["certificate_scope"] == "Vendor"]
+    assert pack["type_counts"] == {"building": len(building), "vendor": len(vendor), "total": len(types)}
+    assert len(building) + len(vendor) == len(types), "a type has a scope that is neither Building nor Vendor"
+    assert len(building) >= 30 and len(vendor) >= 25
+
+
+def test_no_type_is_listed_twice_and_every_code_is_australian():
+    types = _pack()["certificate_types"]
+    codes = [t["certificate_type_code"] for t in types]
+    names = [t["certificate_type_name"] for t in types]
+    assert len(codes) == len(set(codes))
+    assert len(names) == len(set(names))
+    # The chat's intake routes a winning type to its country by this prefix.
+    assert all(c.startswith("AU_") for c in codes)
+    assert all(t["country_code"] == "AU" and t["pack_version"] == "1.0" for t in types)
+
+
+def test_every_type_fits_the_table_it_is_loaded_into():
+    limits = {c.name: c.type.length for c in CountryCertificatePack.__table__.columns if getattr(c.type, "length", None)}
+    for t in _pack()["certificate_types"]:
+        for col, limit in limits.items():
+            value = t.get(col)
+            assert value is None or len(str(value)) <= limit, (t["certificate_type_code"], col, len(str(value)))
+        assert t["frequency_months"] is None or t["frequency_months"] > 0
+        assert t["regulation_reference"], t["certificate_type_code"]
+        assert set(t["key_fields_schema"]) == {"required", "optional"}
+
+
+def test_a_state_form_is_one_type_not_one_per_state():
+    types = {t["certificate_type_code"]: t for t in _pack()["certificate_types"]}
+    statement = types["AU_FIRE_SAFETY_STATEMENT"]
+    for state_form in ("NSW", "VIC", "QLD"):
+        assert state_form in statement["regulation_reference"]
+    fire_statements = [c for c in types if "FIRE_SAFETY_STATEMENT" in c or "AESMR" in c or "OCCUPIER" in c]
+    assert fire_statements == ["AU_FIRE_SAFETY_STATEMENT"]
+
+
+@pytest.mark.parametrize("spelling", ["AU", "au", " Australia ", "AUS", "Commonwealth of Australia"])
+def test_every_spelling_of_the_country_reaches_the_pack(spelling: str):
+    assert normalize_country(spelling) == "AU"
+    assert normalize_country(spelling) in PACK_PATHS
+
+
+def test_a_building_in_australia_resolves_to_the_same_code():
+    for name in ("Australia", "AUS", "AU", "New South Wales", "Queensland", "NSW", "Tasmania"):
+        assert country_code_for(name) == "AU", name
+    # "WA" and "SA" are also Washington and South Africa: a bare code stays itself. Victoria is
+    # also a city in Canada: a name that could mean two places resolves to nothing.
+    assert country_code_for("WA") == "WA"
+    assert country_code_for("Victoria") is None
+
+
+def test_the_other_countries_resolve_as_before():
+    assert normalize_country("GB") == "UK" and normalize_country("USA") == "US" and normalize_country("AE") == "UAE"
+    assert normalize_country(None) == "UK"
+
+
+def test_states_are_spelled_out():
+    assert _normalize_state("nsw", "AU") == "New South Wales"
+    assert _normalize_state("VIC", "AU") == "Victoria"
+    assert _normalize_state("Queensland", "AUS") == "Queensland"
+    assert _normalize_state("Jervis Bay", "AU") == "Jervis Bay", "an unmapped place is kept as written"
+
+
+def test_an_australian_code_is_not_rewritten_to_a_uk_scheme():
+    # CODE_ALIASES maps onto UK scheme codes and applies to the UK only.
+    assert canonicalize_type_code("AU_PUBLIC_LIABILITY", "AU") == "AU_PUBLIC_LIABILITY"
+    assert canonicalize_type_code("AU_PUBLIC_LIABILITY") == "AU_PUBLIC_LIABILITY"
+
+
+class _Seeded:
+    """Stands in for the session: only the seeded-countries query is asked of it."""
+
+    def __init__(self, countries):
+        self._countries = countries
+
+    async def execute(self, *_a, **_k):
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: list(self._countries)))
+
+
+AFSS = ("Annual Fire Safety Statement. Harbour Quay Tower, 12 Wharf Street, Sydney NSW 2000. "
+        "Assessed by an accredited practitioner (fire safety) FPAS F012345A under AS 1851-2012. "
+        "Owner: Harbour Quay Holdings Pty Ltd ABN 12 345 678 901.")
+CURRENCY = ("Certificate of Currency. Workers Compensation. icare NSW. Employer: Coastline Mechanical Pty Ltd "
+            "ABN 98 765 432 109. Period of insurance 30 June 2026 to 30 June 2027.")
+UK_EICR = "Electrical Installation Condition Report. NICEIC approved contractor. BS 7671. 14 King Street, Manchester, United Kingdom."
+US_COI = "ACORD Certificate of Liability Insurance. Workers Compensation and Employers' Liability. State of New York. OSHA."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text,country", [(AFSS, "AU"), (CURRENCY, "AU"), (UK_EICR, "UK"), (US_COI, "US")])
+async def test_a_document_is_routed_to_its_own_country(text: str, country: str):
+    session = _Seeded(["UK", "US", "UAE", "AU"])
+    assert await classify._detect_country(session, text.lower(), fallback="UK") == country
+
+
+@pytest.mark.asyncio
+async def test_before_the_pack_is_seeded_nothing_is_routed_to_it():
+    # A country whose pack is not in the database is never the answer: the document would
+    # be classified against no types at all.
+    session = _Seeded(["UK", "US", "UAE"])
+    assert await classify._detect_country(session, AFSS.lower(), fallback="UK") != "AU"
+
+
+@pytest.mark.parametrize("text,code", [
+    (AFSS, "AU_FIRE_SAFETY_STATEMENT"),
+    (CURRENCY, "AU_WORKERS_COMPENSATION"),
+    ("Certificate of Currency - Public and Products Liability. Limit of indemnity AUD 20,000,000.", "AU_PUBLIC_LIABILITY"),
+    ("Backflow prevention device test report to AS/NZS 2845.3. RPZD serial 44120. Pass.", "AU_BACKFLOW_AS2845"),
+    ("Cooling water system audit certificate. Approved auditor. Public Health Regulation 2022.", "AU_COOLING_TOWER_AUDIT"),
+    ("NABERS Energy rating certificate. 5.5 stars. Base building. Valid to 14 March 2027.", "AU_NABERS_ENERGY"),
+    ("ARCtick Refrigerant Trading Authorisation AU12345. Australian Refrigeration Council.", "AU_REFRIGERANT_TRADING_AUTHORISATION"),
+    ("Asbestos register and asbestos management plan, reviewed under WHS Regulation Part 8.3.", "AU_ASBESTOS_REGISTER"),
+    ("Emergency lighting and exit sign six-monthly discharge test to AS/NZS 2293.2.", "AU_EMERGENCY_LIGHTING_AS2293"),
+    ("Thermostatic mixing valve annual service report AS 4032.3. Outlet 43.5 deg C.", "AU_TMV_AS4032"),
+])
+def test_the_commonest_documents_land_on_their_type(text: str, code: str):
+    picked, _confidence = classify._heuristic_pick(_rows(), text)
+    assert picked is not None and picked.certificate_type_code == code
+
+
+def test_an_australian_hint_never_scores_inside_another_countrys_pack():
+    uk = [SimpleNamespace(**t) for t in load_pack_json(PACK_PATHS["UK"])["certificate_types"]]
+    picked, _ = classify._heuristic_pick(uk, "Annual fire safety statement AFSS for a building in Sydney")
+    assert picked is None or not picked.certificate_type_code.startswith("AU_")
+    # And every hint names a type the pack really holds.
+    codes = {t["certificate_type_code"] for t in _pack()["certificate_types"]}
+    assert set(classify._AU_KEYWORD_HINTS.values()) <= codes
+
+
+def test_the_register_table_names_real_types():
+    pack = _pack()
+    codes = {t["certificate_type_code"] for t in pack["certificate_types"]}
+    for reg in pack["verification_registers"]:
+        assert reg["verification_url"].startswith("https://")
+        named = {a for a in reg["aliases"] if a.startswith("AU_")}
+        assert named <= codes, (reg["register"], named - codes)
+
+
+def test_every_type_has_a_verification_source_and_the_seed_runs_in_order():
+    """A pack type with no row in compliance_verification_sources strands every "verify" on it
+    at not_configured. The seed is generated from the pack; this fails if one is edited alone."""
+    import re
+
+    from src.engines.compliance import verification_sources as vs
+
+    name = "compliance_verification_sources_country_au.sql"
+    assert name in vs.COUNTRY_SQL_FILES
+    sql = (vs.SOURCES_SQL.parent / name).read_text(encoding="utf-8")
+    seeded = re.findall(r"^\('(AU_[A-Z0-9_]+)','AU','(building|vendor)','[^']+','(website|self_produced)'", sql, re.M)
+    by_code = {code: scope for code, scope, _channel in seeded}
+    types = _pack()["certificate_types"]
+    assert set(by_code) == {t["certificate_type_code"] for t in types}
+    assert all(by_code[t["certificate_type_code"]] == t["certificate_scope"].lower() for t in types)
+    # No register here has a connected API, and the file must not claim one.
+    assert "'yes'" not in sql and "public_api" not in sql
+    # The migration runner applies files in name order: the column this file writes is added
+    # by ..._country.sql, which must sort first.
+    names = sorted(p.name for p in vs.SOURCES_SQL.parent.glob("compliance_verification_sources*.sql"))
+    assert names.index("compliance_verification_sources_country.sql") < names.index(name)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", [
+    "Gas safety record CP12 for a flat owned by Smith Holdings Pty Ltd.",
+    "Certificate issued following an Office of Fair Trading approved code inspection.",
+    "Contractor's head office: 4 Albert Street, Queensland Road, London.",
+])
+async def test_one_australian_looking_word_does_not_move_a_document(text: str):
+    session = _Seeded(["UK", "US", "UAE", "AU"])
+    assert await classify._detect_country(session, text.lower(), fallback="UK") == "UK"

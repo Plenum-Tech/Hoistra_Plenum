@@ -1242,6 +1242,17 @@ _UAE_EMIRATES = {
     "fuj": "Fujairah", "fujairah": "Fujairah",
 }
 
+_AU_STATES = {
+    "nsw": "New South Wales", "new south wales": "New South Wales",
+    "vic": "Victoria", "victoria": "Victoria",
+    "qld": "Queensland", "queensland": "Queensland",
+    "wa": "Western Australia", "western australia": "Western Australia",
+    "sa": "South Australia", "south australia": "South Australia",
+    "tas": "Tasmania", "tasmania": "Tasmania",
+    "act": "Australian Capital Territory", "australian capital territory": "Australian Capital Territory",
+    "nt": "Northern Territory", "northern territory": "Northern Territory",
+}
+
 
 def _normalize_state(value: Any, country: str | None) -> str | None:
     """Canonical first-level division for the certificate's country, spelled out in full.
@@ -1263,6 +1274,8 @@ def _normalize_state(value: Any, country: str | None) -> str | None:
         return _US_STATES.get(key, _US_STATES.get(key.replace(".", ""), raw[:64]))
     if cc in ("UAE", "AE"):
         return _UAE_EMIRATES.get(key, raw[:64])
+    if cc in ("AU", "AUS"):
+        return _AU_STATES.get(key, raw[:64])
     return raw[:64]
 
 
