@@ -6,14 +6,8 @@ export default function Answer({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1080px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "26px 0 0" }}>
-            <div className="hv18" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"New question"}
-              </span>
-            </div>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ marginTop: "18px", padding: "14px 17px", borderRadius: "10px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", display: "flex", alignItems: "center", gap: "11px" }}>
             <i className="ph ph-sparkle" style={{ fontSize: "15px", color: "var(--color-accent)" }}></i>
             <span style={{ fontSize: "14px", color: "var(--color-neutral-200)" }}>

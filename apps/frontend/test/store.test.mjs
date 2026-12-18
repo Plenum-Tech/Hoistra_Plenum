@@ -237,7 +237,7 @@ test('creating a report card against a dead backend fails cleanly, with nothing 
   c.setState({ reportName: 'Risky buildings', reportCad: 0 });
   await c.rpCreate();
   assert.equal(c.state.reports.length, 0, 'no report was fabricated locally');
-  assert.match(c.state.toast, /Could not create the report card/);
+  assert.match(c.state.toast, /Could not create the track card/);
   cleanup();
 });
 

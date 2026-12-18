@@ -4,25 +4,14 @@ import React from 'react';
 import UnreachableState from '../components/shell/UnreachableState.jsx';
 import CertificateList from '../components/shell/CertificateList.jsx';
 import VendorDeleteDialog from '../components/shell/VendorDeleteDialog.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 export default function Vendors({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "flex-start", padding: "0 40px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1400px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Home"}
-              </span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"Vendors"}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "11px", padding: "12px 15px", borderRadius: "11px", background: "var(--color-surface)", boxShadow: "var(--shadow-md)", borderBottom: "2px solid var(--color-accent)" }}>
               <i className="ph ph-sparkle" style={{ fontSize: "16px", color: "var(--color-accent)", flexShrink: "0" }}></i>
@@ -42,6 +31,7 @@ export default function Vendors({ vals }) {
                   </div>
                 </React.Fragment>
               ))}
+              <CtaRow acts={vals.pageActs} style={{ marginTop: "0", marginLeft: "auto" }} />
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "16px 24px", marginTop: "18px" }}>
@@ -261,7 +251,7 @@ export default function Vendors({ vals }) {
                     {(t.rows || []).map((r, $index) => (
                       <React.Fragment key={$index}>
                         <div className="hv20" onClick={r.click} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 34px auto", gap: "8px", alignItems: "center", cursor: "pointer" }}>
-                          <span style={{ fontSize: "10.5px", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span title={String(r.label || "")} style={{ fontSize: "10.5px", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {r.label}
                           </span>
                           <div style={{ height: "3px", borderRadius: "2px", background: "var(--color-neutral-900)", overflow: "hidden" }}>
@@ -418,6 +408,7 @@ export default function Vendors({ vals }) {
                           <div style={{ height: "5px", borderRadius: "3px", background: "var(--color-neutral-900)", overflow: "hidden", marginTop: "9px" }}>
                             <div style={{ height: "100%", borderRadius: "3px", width: m.bar, background: m.color }}></div>
                           </div>
+                          <CtaRow acts={m} />
                         </div>
                       </React.Fragment>
                     ))}
@@ -486,7 +477,7 @@ export default function Vendors({ vals }) {
                     {(vals.vp.terms || []).map((t, $index) => (
                       <React.Fragment key={$index}>
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: "12px", alignItems: "center", padding: "8px 16px", borderBottom: "1px solid var(--color-divider)", fontSize: "12px" }}>
-                          <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span title={String(t.label || "")} style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {t.label}
                           </span>
                           {t.editing ? (
@@ -797,7 +788,7 @@ export default function Vendors({ vals }) {
                     {(vals.vp.certs || []).map((c, $index) => (
                       <React.Fragment key={$index}>
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) 0.6fr 0.8fr 0.8fr 1fr 74px", gap: "10px", alignItems: "center", padding: "9px 16px", borderBottom: "1px solid var(--color-divider)", fontSize: "11.5px" }}>
-                          <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span title={String(c.name || "")} style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {c.name}
                           </span>
                           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10.5px", color: c.reqFg }}>
@@ -821,6 +812,7 @@ export default function Vendors({ vals }) {
                               {"Request"}
                             </button>
                           ) : <span></span>}
+                          <CtaRow acts={c} style={{ gridColumn: "1 / -1", marginTop: "0" }} />
                         </div>
                       </React.Fragment>
                     ))}
@@ -864,7 +856,7 @@ export default function Vendors({ vals }) {
                         title={b.open ? "Open " + b.name + " in Compliance" : b.name + " has nothing on file in Compliance yet"}
                         style={{ flex: "1", minWidth: "0", display: "grid", gridTemplateColumns: "minmax(0,1.6fr) 0.9fr 0.7fr auto 14px", gap: "12px", alignItems: "center", padding: "11px 16px", border: "none", background: "transparent", fontFamily: "inherit", textAlign: "left", color: "inherit", cursor: b.open ? "pointer" : "default" }}>
                         <span style={{ minWidth: "0" }}>
-                          <span style={{ display: "block", fontSize: "12.5px", fontWeight: 500, color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
+                          <span title={String(b.name || "")} style={{ display: "block", fontSize: "12.5px", fontWeight: 500, color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
                           <span style={{ display: "block", fontSize: "11px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.state + " · " + b.tag}</span>
                         </span>
                         <span style={{ fontSize: "11px", color: "var(--color-neutral-500)", fontVariantNumeric: "tabular-nums" }}>
@@ -927,6 +919,7 @@ export default function Vendors({ vals }) {
                           <div style={{ fontSize: "10.5px", color: "var(--st-warn)", lineHeight: "1.45", marginTop: "5px", display: i.flagShow }}>
                             {i.flag}
                           </div>
+                          <CtaRow acts={i} />
                         </div>
                       </React.Fragment>
                     ))}
@@ -978,7 +971,7 @@ function DirectoryList({ rows, empty, clear }) {
           style={{ position: "relative", display: "grid", gridTemplateColumns: v.covShow === false ? "minmax(0,1fr) 44px" : "minmax(0,1fr) 44px 64px", gap: "10px", alignItems: "center", padding: "7px 14px 7px 17px", borderBottom: "1px solid var(--color-divider)", cursor: "pointer", background: v.bg }}>
           <div style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: "3px", background: v.edge }}></div>
           <div style={{ minWidth: "0" }}>
-            <div style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.name}</div>
+            <div title={String(v.name || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.name}</div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "2px", minWidth: "0" }}>
               <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: "0", flex: "0 1 auto" }}>{v.meta}</span>
               {v.capShow !== "none" ? (

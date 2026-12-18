@@ -18,18 +18,12 @@ function ReportsGrid({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1180px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>{"Home"}</span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-600)" }}>{"/"}</span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>{"Reports"}</span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "24px", marginTop: "16px", flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "7px", minWidth: "0" }}>
-              <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>{"Custom reports · dynamic"}</div>
-              <h1 style={{ fontSize: "31px", margin: "0", lineHeight: "1.1" }}>{"Report cards"}</h1>
+              <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>{"Custom tracks · dynamic"}</div>
+              <h1 style={{ fontSize: "31px", margin: "0", lineHeight: "1.1" }}>{"Track cards"}</h1>
               <div style={{ fontSize: "12.5px", color: "var(--color-neutral-400)", maxWidth: "76ch", lineHeight: "1.5" }}>{"Each card is a pinned question, refreshed on its own cadence by the server — no tab needs to stay open. Select the ones you don't want and remove them together."}</div>
             </div>
             {vals.reportAnySelected ? (
@@ -49,19 +43,19 @@ function ReportsGrid({ vals }) {
           {vals.reportsLoading && vals.reportGridEmpty ? (
             <div style={{ marginTop: "34px", padding: "34px", borderRadius: "12px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "var(--color-neutral-400)" }}>
               <i className="ph ph-circle-notch" style={{ fontSize: "16px", animation: "spin 1s linear infinite" }}></i>
-              <span>{"Loading your report cards…"}</span>
+              <span>{"Loading your track cards…"}</span>
             </div>
           ) : vals.reportGridFailed ? (
             <div role="status" style={{ marginTop: "34px", padding: "34px", borderRadius: "12px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-start", border: "1px solid var(--st-risk)" }}>
               <i className="ph ph-warning-circle" style={{ fontSize: "21px", color: "var(--st-risk)" }}></i>
-              <div style={{ fontSize: "15px" }}>{"Report cards could not be read"}</div>
+              <div style={{ fontSize: "15px" }}>{"Track cards could not be read"}</div>
               <div style={{ fontSize: "12.5px", color: "var(--color-neutral-400)", maxWidth: "62ch", lineHeight: "1.55" }}>{vals.reportGridFailText}</div>
             </div>
           ) : vals.reportGridEmpty ? (
             <div style={{ marginTop: "34px", padding: "34px", borderRadius: "12px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-start" }}>
               <i className="ph ph-sparkle" style={{ fontSize: "21px", color: "var(--color-accent)" }}></i>
-              <div style={{ fontSize: "15px" }}>{"No report cards yet"}</div>
-              <div style={{ fontSize: "12.5px", color: "var(--color-neutral-400)", maxWidth: "62ch", lineHeight: "1.55" }}>{"Ask something in a session, then use the + next to Reports to pin it and pick a refresh cadence."}</div>
+              <div style={{ fontSize: "15px" }}>{"No track cards yet"}</div>
+              <div style={{ fontSize: "12.5px", color: "var(--color-neutral-400)", maxWidth: "62ch", lineHeight: "1.55" }}>{"Ask something in a session, then use the + next to Tracks to pin it and pick a refresh cadence."}</div>
             </div>
           ) : (
             (vals.reportGroups || []).map((g) => (
@@ -105,7 +99,7 @@ function ReportsGrid({ vals }) {
                   </div>
                 ) : (
                   <div style={{ marginTop: "12px", fontSize: "11.5px", color: "var(--color-neutral-500)" }}>
-                    {"No cards on this report — delete it, or pin a question to it with the + next to Reports."}
+                    {"No cards on this track — delete it, or pin a question to it with the + next to Tracks."}
                   </div>
                 )}
               </div>
@@ -122,14 +116,8 @@ export default function CustomReport({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1180px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>{"Home"}</span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-600)" }}>{"/"}</span>
-            <span className="hv6" onClick={vals.openReportsGrid} style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}>{"Reports"}</span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", flexDirection: "column", gap: "9px", marginTop: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "11px", padding: "12px 15px", borderRadius: "11px", background: "var(--color-surface)", boxShadow: "var(--shadow-md)", borderBottom: "2px solid var(--color-accent)" }}>
               <i className="ph ph-sparkle" style={{ fontSize: "16px", color: "var(--color-accent)", flexShrink: "0" }}></i>
@@ -152,7 +140,7 @@ export default function CustomReport({ vals }) {
 
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "24px", marginTop: "18px", flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "7px", minWidth: "0" }}>
-              <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>{"Custom report · dynamic"}</div>
+              <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>{"Custom track · dynamic"}</div>
               <h1 style={{ fontSize: "31px", margin: "0", lineHeight: "1.1" }}>{r.title}</h1>
               <div style={{ fontSize: "12.5px", color: "var(--color-neutral-400)", maxWidth: "76ch", lineHeight: "1.5" }}>{r.kicker}</div>
             </div>

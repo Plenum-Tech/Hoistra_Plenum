@@ -39,8 +39,14 @@ test('a tile with nothing of theirs in it is not drawn', () => {
   const v = LIVE();
   v.pvRows = []; v.pnlTop = [];
   const out = A.roleHome(role(['buildings']), v, HERO);
-  assert.deepEqual(out.homeTiles, { score: false, pnl: false, value: false });
-  assert.deepEqual(A.roleHome(OFFICER, LIVE(), HERO).homeTiles, { score: true, pnl: true, value: true });
+  assert.deepEqual(out.homeTiles, { score: false, pnl: false, value: false, exposure: false });
+  assert.deepEqual(A.roleHome(OFFICER, LIVE(), HERO).homeTiles, { score: true, pnl: true, value: true, exposure: false });
+});
+
+// Exposure is the LL97 penalty from the Energy page's ratings (14 Dec 2026): only for a holder of Energy.
+test('the Exposure card is drawn for a holder of Energy only', () => {
+  assert.equal(A.roleHome(role(['energy']), LIVE(), HERO).homeTiles.exposure, true);
+  assert.equal(A.roleHome(OFFICER, LIVE(), HERO).homeTiles.exposure, false);
 });
 
 test('sample figures never stand in for a read that has not answered', () => {
@@ -55,7 +61,7 @@ test('sample figures never stand in for a read that has not answered', () => {
   assert.deepEqual(out.hoistBars, []);
   assert.deepEqual(out.pvRows, []);
   assert.deepEqual(out.pnlTop, []);
-  assert.deepEqual(out.homeTiles, { score: false, pnl: false, value: false });
+  assert.deepEqual(out.homeTiles, { score: false, pnl: false, value: false, exposure: false });
   assert.deepEqual(out.heroStats, []);
 });
 

@@ -58,6 +58,37 @@ from contextvars import ContextVar as _ContextVar
 #: The answer this turn follows, when it is a follow-up: the final answer step may quote its figures
 #: (agents/final_answer.py). Set where the conversation step reads it, seen by the engine task.
 _turn_previous: _ContextVar[str | None] = _ContextVar("orchestrator_turn_previous", default=None)
+#: The scope bar's setting in words ("portfolio nnn, building ABC"), when the user set one: the chat
+#: sends it in the turn's context (frontend logic/scope.js scopeForChat). The final answer step names
+#: it, and the answer check reads it as part of the request (15 Dec 2026).
+_turn_bar_scope: _ContextVar[str] = _ContextVar("orchestrator_turn_bar_scope", default="")
+_BAR_SCOPE = re.compile(r"The user has set a scope on the scope bar: (.+?)\. Answer only for that scope", re.S)
+
+
+def _bar_scope_of(extra_context: str | None) -> str:
+    """The scope bar's setting named in the turn's context, or "" when none is set."""
+    m = _BAR_SCOPE.search(extra_context or "")
+    return " ".join(m.group(1).split()) if m else ""
+
+
+def _thinking_off(model: str) -> dict[str, str] | None:
+    """The `thinking` setting that turns thinking off on this model, or None where it cannot be
+    turned off (Claude Opus 5.5, Fable, Mythos: lower effort is the only lever). Claude Sonnet 5.5
+    spells it `between_tools` (effort `high` or below - the retry asks at `low`); the earlier models
+    take `disabled`."""
+    m = (model or "").lower()
+    if "opus-5-5" in m or "fable" in m or "mythos" in m:
+        return None
+    if "sonnet-5-5" in m:
+        return {"type": "between_tools"}
+    return {"type": "disabled"}
+
+
+def _with_bar_scope(user_message: str) -> str:
+    """The request as the answer check reads it: with the scope bar's setting, which narrowed every
+    read, so an answer that names that scope is not marked unsupported for it."""
+    bar = _turn_bar_scope.get()
+    return f"{user_message}\n\n(Scope bar: every read was narrowed to {bar}.)" if bar else user_message
 from .compliance_engine_agent import COMPLIANCE_ENGINE_TOOLS
 from .property_reports import PROPERTY_REPORT_TOOLS  # one named report tool per property-records section
 from .compliance_offers import offers_for_missing_type, offers_for_row
@@ -5394,6 +5425,7 @@ class DeepAgentOrchestrator:
         _effort: str | None = None,
         _max_tokens: int | None = None,
         _cut: str = "",
+        _no_think: bool = False,
     ) -> dict[str, Any] | None:
         """Reasoning pass: returns the typed compliance response object, or None.
 
@@ -5408,6 +5440,12 @@ class DeepAgentOrchestrator:
         cards). When the reply ran out of room, the second ask thinks less and has twice the room.
         When that is cut as well, the zones either cut reply finished are kept
         (_salvage_cut_analysis, 25 Nov 2026); `_cut` carries the first reply to the second ask.
+
+        A first reply that spent ALL its room thinking and wrote nothing is asked again with
+        thinking off where the model allows it (`_no_think`, 15 Dec 2026): "Build the audit pack for
+        Compliance" thought through 6,000 tokens, was asked again at low effort with 12,000, thought
+        through those too - 189 s, $0.50 and no cards. Thinking counts against max_tokens, so a lower
+        effort alone did not leave room for the answer.
         """
         api_key = (getattr(settings, "anthropic_api_key", "") or "").strip()
         if not api_key:
@@ -5447,14 +5485,16 @@ class DeepAgentOrchestrator:
                         "data_json": data_json,
                     },
                     "params": {"effort": effort, "taxonomy": taxonomy, "max_tokens": max_tokens,
-                               "thinking": "adaptive", "schema": "compliance_response",
+                               "thinking": (_thinking_off(model) or {}).get("type", "adaptive")
+                               if _no_think else "adaptive", "schema": "compliance_response",
                                "attempt": _attempt},
                 },
             )
+            thinking = (_thinking_off(model) if _no_think else None) or {"type": "adaptive"}
             async with client.messages.stream(
                 model=model,
                 max_tokens=max_tokens,
-                thinking={"type": "adaptive"},
+                thinking=thinking,
                 output_config={
                     "effort": effort,
                     "format": {
@@ -5551,6 +5591,8 @@ class DeepAgentOrchestrator:
                 _effort="low" if out_of_room else effort,
                 _max_tokens=max_tokens * 2 if out_of_room else max_tokens,
                 _cut=raw if out_of_room else "",
+                # Nothing written at all: the room went to thinking. Ask without it.
+                _no_think=out_of_room and not raw.strip(),
             )
 
         activity_log.fire(
@@ -7302,7 +7344,7 @@ class DeepAgentOrchestrator:
         return await final_step.write(question, str(draft or ""), results=results, drafts=drafts,
                                         llm=self._planner_llm, first=first if on_delta is not None else None,
                                         previous=_turn_previous.get(), scope=thread_scope.describe(ws) if ws else "",
-                                        shown=shown,
+                                        shown=shown, bar=_turn_bar_scope.get(),
                                         lead=final_step.RECORDS_ALONGSIDE_LEAD if _turn_records_alongside.get() else "")
 
     #: The prose zones of an analyst's card. Once the orchestrator has written the answer they are
@@ -8642,10 +8684,12 @@ class DeepAgentOrchestrator:
                 answer_source = "orchestrator_direct"
             final_step.audit(str(answer or ""), tool_calls, answer_source, where="invoke")
         if has_udr_tool_calls(tool_calls) and interrupt_payload is None:
+            # The judge sees what the writer saw: the sub-agents' own tool results as well as the
+            # turn's calls (see stream()).
             answer, _ = await evaluate_udr_response(
-                user_message=_latest_user_message(input_),
+                user_message=_with_bar_scope(_latest_user_message(input_)),
                 answer=answer,
-                tool_calls=tool_calls,
+                tool_calls=[*tool_calls, *trace.tool_outputs()],
                 llm=self._llm,
             )
         if (routing_note or not record_turn) and interrupt_payload is None:
@@ -8886,6 +8930,7 @@ class DeepAgentOrchestrator:
         _turn_page_engines.set(frozenset())
         _turn_catalogue_via_task.set(False)
         chat_memories.turn_recall.set("")
+        _turn_bar_scope.set(_bar_scope_of(extra_context))
         if engine is None and route_intent not in core_routes:
             step = await self._conversation_step(session_id, user_message, extra_context, session_state)
             user_message, extra_context = step["message"], step["context"]
@@ -9418,6 +9463,7 @@ class DeepAgentOrchestrator:
         _turn_catalogue_via_task.set(False)
         chat_memories.turn_recall.set("")
         _turn_previous.set(None)
+        _turn_bar_scope.set(_bar_scope_of(extra_context))
         if route_intent in phase2_core_routes:
             # Every turn records its plan (see run_stateful).
             trace.on_plan(planner.one_step_plan(
@@ -9767,10 +9813,15 @@ class DeepAgentOrchestrator:
         else:
             answer_source = "orchestrator_direct"
         if has_udr_tool_calls(streamed_tool_calls):
+            # The judge sees what the writer saw (15 Dec 2026). It was given the turn's calls only, so
+            # a records sub-agent's own results - the building row behind "25 floors, 10,000 m²" -
+            # reached it as the one word `task`; it called those figures unsupported and cut the
+            # answer back to a single line. trace.tool_outputs() holds every sub-agent's tool results,
+            # the same list the final answer was written from.
             final_answer, _ = await evaluate_udr_response(
-                user_message=user_message,
+                user_message=_with_bar_scope(user_message),
                 answer=final_answer,
-                tool_calls=streamed_tool_calls,
+                tool_calls=[*streamed_tool_calls, *trace.tool_outputs()],
                 llm=self._llm,
             )
         final_step.audit(final_answer, streamed_tool_calls, answer_source, where="stream loop")

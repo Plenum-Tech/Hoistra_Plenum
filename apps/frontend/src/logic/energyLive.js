@@ -146,15 +146,17 @@ export const energyLiveMethods = {
       // The market-profile table rides along: it is small, it is scoped the same way, and
       // a page that shows live anomalies against a hardcoded benchmark table is telling two
       // different stories. It is optional — a failure here must not take the anomalies down.
+      // The scope bar's period (logic/scope.js): findings detected, and floor kWh, inside it.
+      const sp = typeof this.scopePeriod === "function" ? this.scopePeriod() : { q: {}, days: 30 };
       const [anomRes, meterRes, profRes, rollRes, floorRes] = await Promise.all([
-        energyApi.anomalies(), energyApi.meters(),
+        energyApi.anomalies(sp.q), energyApi.meters(),
         energyApi.marketProfiles().catch(() => null),
         // The per-meter rollup. Optional: without it the page falls back to its own
         // arithmetic, which adds findings that overlap — so the fallback is marked.
-        energyApi.anomalyRollup().catch(() => null),
+        energyApi.anomalyRollup(sp.q).catch(() => null),
         // Sub-meters by floor, for the floor view under an open building. Optional too: a
         // building read at its incoming supply only has nothing here, and says so.
-        energyApi.metersByFloor().catch(() => null)
+        energyApi.metersByFloor({ days: sp.days }).catch(() => null)
       ]);
       const anomalies = (anomRes && anomRes.anomalies) || [];
       const meters = (meterRes && meterRes.meters) || [];
@@ -194,6 +196,57 @@ export const energyLiveMethods = {
   },
 
   enRetryNow() { this._enAttempts = 0; return this.energyLoad({ announce: true }); },
+
+  // Saves a decision on one anomaly and refreshes what reads its status. Throws when the
+  // service refuses, so no caller can say it was recorded when it was not.
+  async enAnomalySave(id, action, reason) {
+    const r = await energyApi.actOnAnomaly(id, action, reason || null);
+    if (!r || r.ok === false) throw new Error((r && r.error) || "the energy service refused it");
+    // The open register, the Critical queue and the ledger all read the status just changed.
+    this.energyLoad({ announce: false });
+    if (typeof this.queueRefresh === "function") this.queueRefresh();
+    if (typeof this.homeLoad === "function") this.homeLoad();
+    return r;
+  },
+
+  // Acknowledge / Monitor / Mark expected on a live anomaly's drawer: the decision is saved on
+  // the anomaly (POST /api/energy/anomalies/{id}/act), which is what moves its Value Ledger
+  // line from Detected to Actioned and takes it off the open register and the Critical queue.
+  // Nothing is said to be recorded until the service says it was. No work order is created.
+  async enAnomalyAct(a, action, reason) {
+    if (!a || !a.id || this.state.anActBusy) return false;
+    const why = (reason || "").trim();
+    if (action === "mark_expected" && !why) {
+      this.setState({ anActMsg: "Say why this is expected — the reason is kept with the anomaly." });
+      return false;
+    }
+    this.setState({ anActBusy: true, anActMsg: "" });
+    try {
+      const r = await this.enAnomalySave(a.id, action, why);
+      const status = String(r.status || "");
+      const done = Object.assign({}, a, {
+        status: status ? status.charAt(0).toUpperCase() + status.slice(1) : a.status,
+        pmAction: r.pm_action || action, pmReason: why || null
+      });
+      const word = { acknowledge: "Acknowledged", monitor: "Put on monitoring", mark_expected: "Marked expected" }[action] || "Saved";
+      // Whether the ledger moves depends on whether this finding is one of its lines: it lists
+      // overlapping findings once — per meter its largest, per building and fuel the meter
+      // level whose findings are largest (value_lines.py) — so most findings are not.
+      const led = (this.state.homeRaw || {}).ledger;
+      const lines = led && Array.isArray(led.lines) ? led.lines : null;
+      const onLedger = lines ? lines.some((x) => x && x.id === "EN-" + a.id) : null;
+      const said = onLedger === true ? " Its Value Ledger line moves to Actioned."
+        : onLedger === false ? " The Value Ledger does not change: it lists each meter once, by its largest finding in the period, and this finding is not the one it lists."
+        : "";
+      this.setState({ anActBusy: false, anReasonOpen: false, anReason: "",
+        anActMsg: word + "." + said, detail: this.anomalyDetailLive(done) });
+      return true;
+    } catch (e) {
+      if (isStaleScope(e)) { this.setState({ anActBusy: false }); return false; }
+      this.setState({ anActBusy: false, anActMsg: "Not saved — " + ((e && e.message) || String(e)) });
+      return false;
+    }
+  },
 
   // "Run energy scan" runs the scan. It used to hand the words to the orchestrator and let
   // a model choose a tool, which is the right shape for a question and the wrong one for a

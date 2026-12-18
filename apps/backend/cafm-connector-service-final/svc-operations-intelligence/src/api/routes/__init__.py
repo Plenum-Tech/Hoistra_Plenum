@@ -15,6 +15,7 @@ from .replacement_candidates import router as replacement_candidates_router
 from .work_order_blockers import router as work_order_blockers_router
 from .maintenance_reads import router as maintenance_reads_router
 from .public_records import router as public_records_router
+from .portfolios import router as portfolios_router
 
 __all__ = [
     "admin_router",
@@ -34,4 +35,5 @@ __all__ = [
     "work_order_blockers_router",
     "maintenance_reads_router",
     "public_records_router",
+    "portfolios_router",
 ]

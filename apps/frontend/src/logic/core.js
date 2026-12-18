@@ -1,6 +1,6 @@
 // core — session, orchestrator, queries, drawers, shared table helpers.
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
-import { GB, PACKS, CC_OF, ENC, ACTION_SPECS, TONE, t, MODULES } from './constants.js';
+import { GB, PACKS, CC_OF, ENC, ACTION_SPECS, TONE, t, FX, MODULES } from './constants.js';
 import { HOISTWAY } from '../data/hoistway-data.js';
 import { makeSession, newSessionId, trimSessions } from './sessions.js';
 import { flattenCards } from './reports.js';
@@ -267,7 +267,7 @@ export const coreMethods = {
   D() { return HOISTWAY; },
 
   cvt(x) {
-    const C = { GBP: { s: "£", r: 1 }, USD: { s: "$", r: 1.27 }, AED: { s: "AED ", r: 4.66 }, SGD: { s: "S$", r: 1.71 } }[this.state.currency];
+    const C = FX[this.state.currency];
     if (!C || C.r === 1) return x;
     const one = (str) => str.replace(/£([\d,]+(?:\.\d+)?)(k|m|bn)?/g, (m, num, suf) => {
       let v = parseFloat(num.replace(/,/g, "")) * C.r;
@@ -402,7 +402,7 @@ export const coreMethods = {
     if (s.view === "cc") return "Compliance";
     if (s.view === "vp") return "Vendors";
     if (s.view === "module" && MODULES[s.module]) return MODULES[s.module].name;
-    if (s.view === "report") { const c = flattenCards(s.reports).find((x) => x.id === s.reportKey); return c ? c.name : "Reports"; }
+    if (s.view === "report") { const c = flattenCards(s.reports).find((x) => x.id === s.reportKey); return c ? c.name : "Tracks"; }
     if (s.view === "buildings" || s.view === "bld") return "Buildings";
     if (s.view === "hg") return "Compliance Graph";
     if (s.view === "vh") return "Hoist vendors";

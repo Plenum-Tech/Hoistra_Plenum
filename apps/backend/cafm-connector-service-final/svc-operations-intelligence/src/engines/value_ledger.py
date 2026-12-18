@@ -28,7 +28,7 @@ What "saved" means per module:
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -113,14 +113,18 @@ async def read_value_summary(
     organization_id: UUID | None,
     building_ids: tuple[UUID, ...] | None = None,
     year: int | None = None,
+    period: str | None = None,
 ) -> dict[str, Any]:
     """Every read the two cards need, one source at a time, then the pure shaping."""
     now = datetime.now(timezone.utc)
     yr = int(year or now.year)
+    # The window every read below shares. The calendar year unless the scope bar names a
+    # period (period_window); the reads only ever see the two bounds.
+    start, end, label = period_window(period, now) if period else (None, None, None)
+    if start is None:
+        start, end = datetime(yr, 1, 1, tzinfo=timezone.utc), datetime(yr + 1, 1, 1, tzinfo=timezone.utc)
     base: dict[str, Any] = {
-        "y0": datetime(yr, 1, 1, tzinfo=timezone.utc),
-        "y1": datetime(yr + 1, 1, 1, tzinfo=timezone.utc),
-        "y0d": date(yr, 1, 1), "y1d": date(yr + 1, 1, 1),
+        "y0": start, "y1": end, "y0d": start.date(), "y1d": end.date(),
     }
     org = ""
     if organization_id is not None:
@@ -397,7 +401,34 @@ async def read_value_summary(
         got["type_column"] = None if "error" in got else type_col
         raw["pnl_unplanned"] = got
 
-    return shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None)
+    out = shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None)
+    if label:
+        # Said in the period's own words: "this year" on a seven-day figure would be wrong.
+        out["period"] = {"key": period, "label": label, "from": start.isoformat(), "to": end.isoformat()}
+        for m in out["ledger"]["modules"]:
+            if isinstance(m.get("note"), str):
+                m["note"] = m["note"].replace("this year", label)
+    return out
+
+
+#: The scope bar's periods (the client's scPeriod) as a half-open window ending tomorrow at
+#: midnight UTC, and the words a note uses for it. "ytd" is the calendar year the cards always
+#: read, so it is not listed: no period and "ytd" are the same read.
+def period_window(period: str | None, now: datetime) -> tuple[datetime | None, datetime | None, str | None]:
+    day = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+    end = day + timedelta(days=1)
+    key = str(period or "").strip().lower()
+    if key == "today":
+        return day, end, "today"
+    if key == "7d":
+        return end - timedelta(days=7), end, "in the last 7 days"
+    if key == "mtd":
+        return day.replace(day=1), end, "this month"
+    if key == "qtd":
+        return day.replace(month=3 * ((day.month - 1) // 3) + 1, day=1), end, "this quarter"
+    if key == "12m":
+        return end - timedelta(days=365), end, "in the last 12 months"
+    return None, None, None
 
 
 # ── the shaping — pure, so the tests need no database ────────────────────

@@ -19,6 +19,8 @@ conversation costs one round trip, not fifteen.
 from __future__ import annotations
 
 import hashlib
+import uuid
+import re
 import os
 import time
 from dataclasses import dataclass, field
@@ -33,7 +35,7 @@ from sqlalchemy import table as sa_table
 from uuid import UUID
 
 import httpx
-from fastapi import Header, HTTPException, status
+from fastapi import Header, HTTPException, status, Query
 
 #: The service that owns identity. Same container on the deployed app, so loopback.
 OPS_BASE_URL = os.environ.get("OPERATIONS_INTELLIGENCE_BASE_URL", "http://127.0.0.1:8009").rstrip("/")
@@ -120,6 +122,12 @@ def _from_me(payload: dict[str, Any]) -> Principal:
     # A selected building narrows what this caller sees, exactly as Scope does upstream —
     # only if it is one they may see. /me only ever returns a selection that passed that
     # check, but the rule is cheap to restate and expensive to get wrong.
+    # The scope bar's country (X-Scope-Country, forwarded to /me by resolve below) arrives
+    # already resolved to buildings, and already inside the allocation: it can only narrow.
+    scoped = user.get("scope_building_ids")
+    if scoped is not None:
+        held = tuple(UUID(str(b)) for b in scoped)
+        building_ids = held if building_ids is None else tuple(b for b in held if b in building_ids)
     sel = user.get("selected_building_id")
     selected = UUID(str(sel)) if sel else None
     if selected is not None and (building_ids is None or selected in building_ids):
@@ -136,18 +144,58 @@ def _from_me(payload: dict[str, Any]) -> Principal:
     )
 
 
-async def resolve(authorization: str | None) -> Principal:
+#: The scope bar's country, as the client sends it. Forwarded to the identity service, which
+#: resolves it to the caller's buildings there; a value that is not a country code is dropped.
+SCOPE_COUNTRY_HEADER = "X-Scope-Country"
+_COUNTRY_CODE = re.compile(r"^[A-Za-z]{2,3}$")
+
+
+#: The scope bar's portfolio (a portfolio id), forwarded the same way: the identity service holds
+#: it to the caller's company and buildings; a value that is not an id is dropped.
+SCOPE_PORTFOLIO_HEADER = "X-Scope-Portfolio"
+
+
+def scope_portfolio(raw: str | None) -> str | None:
+    try:
+        return str(uuid.UUID(str(raw or "").strip()))
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def scope_country(raw: str | None) -> str | None:
+    code = str(raw or "").strip()
+    return code.upper() if _COUNTRY_CODE.match(code) else None
+
+
+async def resolve(authorization: str | None, country: str | None = None, portfolio: str | None = None,
+                  building: str | None = None, acting: str | None = None) -> Principal:
     scheme, _, token = (authorization or "").partition(" ")
     token = token.strip()
     if scheme.lower() != "bearer" or not token:
         raise _unauthorized("Send an Authorization: Bearer <token> header.", "missing_token")
-    key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    country = scope_country(country)
+    portfolio = scope_portfolio(portfolio)
+    # The scope bar's building, and the company a superadmin is acting for: the identity service
+    # works the scope out for that company, not the superadmin's own (15 Dec 2026).
+    building = scope_portfolio(building)
+    acting = scope_portfolio(acting)
+    # The country is part of who is asking for what: one token under two scopes is two answers.
+    key = hashlib.sha256("|".join((token, country or "", portfolio or "", building or "", acting or "")).encode("utf-8")).hexdigest()
     hit = _cache.get(key)
     if hit and hit[0] > time.monotonic():
         return hit[1]
     try:
         async with httpx.AsyncClient(base_url=OPS_BASE_URL, timeout=8.0) as client:
-            resp = await client.get("/api/auth/me", headers={"Authorization": authorization})
+            headers = {"Authorization": authorization}
+            if country:
+                headers[SCOPE_COUNTRY_HEADER] = country
+            if portfolio:
+                headers[SCOPE_PORTFOLIO_HEADER] = portfolio
+            if building:
+                headers["X-Scope-Building"] = building
+            if acting:
+                headers["X-Acting-Organization-Id"] = acting
+            resp = await client.get("/api/auth/me", headers=headers)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_detail(
             "The identity service is unreachable.", "identity_unavailable", detail=str(exc)[:120])) from exc
@@ -166,9 +214,17 @@ async def resolve(authorization: str | None) -> Principal:
     return principal
 
 
-async def current_principal(authorization: str | None = Header(default=None)) -> Principal:
+async def current_principal(authorization: str | None = Header(default=None),
+                            x_scope_country: str | None = Header(default=None),
+                            x_scope_portfolio: str | None = Header(default=None),
+                            x_scope_building: str | None = Header(default=None),
+                            x_acting_organization_id: str | None = Header(default=None),
+                            organization_id: str | None = Query(default=None)) -> Principal:
     """FastAPI dependency: the signed-in caller, or 401."""
-    return await resolve(authorization)
+    # A superadmin acts for a company with ?organization_id (every /api/maintenance route) or the
+    # header the orchestrator sends; the identity service only honours it for a superadmin.
+    return await resolve(authorization, x_scope_country, x_scope_portfolio, x_scope_building,
+                         x_acting_organization_id or organization_id)
 
 
 def building_clause(principal: Principal, column: str, *, param: str = "scope_buildings") -> tuple[str, dict]:

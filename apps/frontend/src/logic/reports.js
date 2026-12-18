@@ -119,8 +119,17 @@ export function flattenCards(reports) {
 // started with. A task (an orchestrator action: an upload, an email, a request) has no question
 // of its own, so it is asked about — where it stands now. Either is shown in the builder and can
 // be reworded before the card is made.
+// The builder's source when a page's "Schedule track" opened it: the page itself.
+export const PAGE_SRC = '__page';
+export function pageSource(s) {
+  const p = s && s.reportPageSrc;
+  return p ? { id: PAGE_SRC, kind: 'page', page: p.page, title: p.page + ' page', question: p.question, at: 0 } : null;
+}
+
 export function reportQuestionFor(rec) {
   if (!rec) return '';
+  // A page's own track (actions.js "Schedule track"): the page's standing question.
+  if (rec.kind === 'page') return String(rec.question || '').trim();
   const title = String(rec.title || rec.label || '').trim();
   if (rec.kind !== 'task') return title;
   return title ? 'What is the latest on: ' + title + '?' : '';
@@ -156,11 +165,11 @@ export const reportsMethods = {
       const reports = (r && Array.isArray(r.reports)) ? r.reports : [];
       if (this.rpOwner() !== asked) return;
       this.setState({ reports: reports, reportsOwner: asked, reportsLoading: false, reportsError: '', reportsLoadedAt: Date.now() });
-      if (opts && opts.announce) this.flash('Reports refreshed.');
+      if (opts && opts.announce) this.flash('Tracks refreshed.');
     } catch (e) {
       if (this.rpOwner() !== asked) return;
       this.setState({ reportsLoading: false, reportsError: (e && e.message) || String(e) });
-      if (opts && opts.announce) this.flash('Could not refresh reports — ' + ((e && e.message) || String(e)));
+      if (opts && opts.announce) this.flash('Could not refresh tracks — ' + ((e && e.message) || String(e)));
     } finally {
       this._rpLoading = false;
     }
@@ -218,8 +227,16 @@ export const reportsMethods = {
     const rec = id ? (s.sessions || []).find((x) => x.id === id)
       : (s.sessions || []).filter((q) => q && q.owner === me && (q.viewOrgId || null) === (s.viewOrgId || null))
         .sort((a, b) => (b.at || 0) - (a.at || 0)).find((q) => q.kind !== 'task') || null;
-    this.setState({ reportMenu: true, reportName: '', reportQuery: '', reportFilter: 'all',
+    this.setState({ reportMenu: true, reportName: '', reportQuery: '', reportFilter: 'all', reportPageSrc: null,
       reportSrcId: rec ? rec.id : null, reportQuestion: rec ? reportQuestionFor(rec) : null });
+  },
+
+  // A page's "Schedule track" (actions.js): the builder opens with that page as the source and
+  // its standing question filled in, ready to edit. No session is needed - the server takes a
+  // card with a page and no session, as it does for a task.
+  rpOpenForPage(page, question) {
+    this.setState({ reportMenu: true, reportName: '', reportQuery: '', reportFilter: 'all',
+      reportPageSrc: { page: page, question: question }, reportSrcId: PAGE_SRC, reportQuestion: question });
   },
 
   async rpCreate() {
@@ -230,10 +247,11 @@ export const reportsMethods = {
     const mine = (s.sessions || []).filter((q) => q && q.owner === me && (q.viewOrgId || null) === (s.viewOrgId || null));
     // Nothing picked yet: the newest conversation, as before. A pick that is no longer listed is
     // not silently swapped for another.
-    const src = s.reportSrcId ? (mine.find((q) => q.id === s.reportSrcId) || null) : (mine.find((q) => q.kind !== 'task') || null);
-    if (!src) return this.flash(mine.length ? 'Pick the session the report is built from.' : 'Ask something first — a report card is built from a session’s question.');
+    const src = s.reportSrcId === PAGE_SRC ? pageSource(s)
+      : s.reportSrcId ? (mine.find((q) => q.id === s.reportSrcId) || null) : (mine.find((q) => q.kind !== 'task') || null);
+    if (!src) return this.flash(mine.length ? 'Pick the session the track is built from.' : 'Ask something first — a track card is built from a session’s question.');
     const question = String(s.reportQuestion !== undefined && s.reportQuestion !== null ? s.reportQuestion : reportQuestionFor(src)).trim();
-    if (!question) return this.flash('Say what the report should ask each time it refreshes.');
+    if (!question) return this.flash('Say what the track should ask each time it refreshes.');
     const presets = (s.reportPresets && s.reportPresets.length) ? s.reportPresets : FALLBACK_PRESETS;
     const preset = presets[s.reportCad] || presets[0];
     if (!preset) return this.flash('Refresh options have not loaded yet — try again in a moment.');
@@ -244,7 +262,7 @@ export const reportsMethods = {
     }
     const body = Object.assign({
       prompt: question,
-      name: (s.reportName || '').trim() || src.title || question,
+      name: (s.reportName || '').trim() || (src.kind === 'page' ? src.page + ' track' : src.title) || question,
       refresh: refresh,
       timezone: browserTimezone(),
       source_page: src.page,
@@ -254,20 +272,20 @@ export const reportsMethods = {
       // answer this stack gives. (Which company the card reads is api/reports.js's to send.)
       run_now: false
     // A conversation is a server thread the card can point back to; a task never was one.
-    }, src.kind === 'task' ? {} : { source_session_id: src.id });
-    this.setState({ reportMenu: false, reportName: '', reportQuestion: null, reportQuery: '' });
+    }, src.kind === 'task' || src.kind === 'page' ? {} : { source_session_id: src.id });
+    this.setState({ reportMenu: false, reportName: '', reportQuestion: null, reportQuery: '', reportPageSrc: null });
     let out;
     try {
       out = await this.rpPostCard(body);
     } catch (e) {
-      return this.flash('Could not create the report card — ' + ((e && e.message) || String(e)));
+      return this.flash('Could not create the track card — ' + ((e && e.message) || String(e)));
     }
     // POST /api/reports/cards answers {ok, report, card} — the card is nested, and reading
     // the envelope as the card itself left rpOpen with an undefined id.
     const card = out.card;
     this.flash(out.tzFellBack && cadenceIsClockBound(refresh)
-      ? 'Report card created, but this server does not recognise your timezone (' + body.timezone + ') — the refresh time is read as UTC.'
-      : 'Report card created — the first answer is being worked out; it takes about a minute.');
+      ? 'Track card created, but this server does not recognise your timezone (' + body.timezone + ') — the refresh time is read as UTC.'
+      : 'Track card created — the first answer is being worked out; it takes about a minute.');
     await this.rpLoad();
     if (card && card.id) {
       this.rpOpen(card.id);
@@ -345,7 +363,7 @@ export const reportsMethods = {
       // reports and deleting one card is no reason to leave.
       p.view === 'report' && p.reportKey === cardId ? { reportKey: null } : {}
     ));
-    this.flash('Report card deleted.');
+    this.flash('Track card deleted.');
   },
 
   // The report itself — the container the cards sit in. DELETE /api/reports/{id} takes every
@@ -356,7 +374,7 @@ export const reportsMethods = {
     try {
       await reportsApi.remove(reportId);
     } catch (e) {
-      return this.flash('Could not delete the report — ' + ((e && e.message) || String(e)));
+      return this.flash('Could not delete the track — ' + ((e && e.message) || String(e)));
     }
     clearTimeout(this._rpArmTimer);
     this.setState((p) => Object.assign(
@@ -370,8 +388,8 @@ export const reportsMethods = {
       p.view === 'report' && goneIds.indexOf(p.reportKey) > -1 ? { reportKey: null } : {}
     ));
     this.flash(goneIds.length
-      ? 'Report deleted, with ' + goneIds.length + ' card' + (goneIds.length === 1 ? '' : 's') + ' on it.'
-      : 'Report deleted.');
+      ? 'Track deleted, with ' + goneIds.length + ' card' + (goneIds.length === 1 ? '' : 's') + ' on it.'
+      : 'Track deleted.');
   },
 
   // ── curating the cards inside one report ───────────────────────────────────
@@ -439,7 +457,7 @@ export const reportsMethods = {
     ));
     this.flash(failed.length
       ? ok.length + ' deleted, ' + failed.length + ' failed — try again.'
-      : ok.length + ' report card' + (ok.length === 1 ? '' : 's') + ' deleted.');
+      : ok.length + ' track card' + (ok.length === 1 ? '' : 's') + ' deleted.');
   },
 
   // A refresh's answer as the cards the report page draws - the page and the export read

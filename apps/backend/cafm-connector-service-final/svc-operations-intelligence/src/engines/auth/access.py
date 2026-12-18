@@ -20,7 +20,7 @@ not reach, and the two helpers are shaped so that using them is shorter than not
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -475,15 +475,44 @@ def bind(current_principal_dep, get_session_dep=None):
 
         return _unscoped, _unscoped
 
-    async def _scope(
-        organization_id: UUID | None = Query(
-            None,
-            description="Superadmin only: act as this company. Everyone else is scoped to "
-                        "their own and gets 403 for any other value.",
-        ),
-        principal: token_engine.Principal = Depends(current_principal_dep),
-    ) -> Scope:
-        return scope_for(principal, organization_id)
+    async def _held_to_country(s: Scope, request: Request, session: Any) -> Scope:
+        """The scope bar - country, portfolio and building (engines/auth/scope_bar.py): each
+        header narrows the caller's buildings and can do nothing else, for the company in view
+        (a superadmin's is the one they act for). Absent or malformed, or with no session to look
+        the buildings up in, the scope is returned as it was."""
+        from . import scope_bar
+
+        h = request.headers
+        country, portfolio, building = h.get(scope_bar.COUNTRY), h.get(scope_bar.PORTFOLIO), h.get(scope_bar.BUILDING)
+        if session is None or not scope_bar.present(country, portfolio, building):
+            return s
+        held = await scope_bar.narrow(session, organization_id=s.organization_id, building_ids=s.building_ids,
+                                      country=country, portfolio=portfolio, building=building)
+        return s if held is s.building_ids else replace(s, building_ids=held)
+
+    _ORG = Query(
+        None,
+        description="Superadmin only: act as this company. Everyone else is scoped to "
+                    "their own and gets 403 for any other value.",
+    )
+
+    if get_session_dep is None:
+        async def _scope(
+            request: Request,
+            organization_id: UUID | None = _ORG,
+            principal: token_engine.Principal = Depends(current_principal_dep),
+        ) -> Scope:
+            return scope_for(principal, organization_id)
+    else:
+        # The session is the request's own (FastAPI resolves a dependency once per request),
+        # and it is only used when the header is there.
+        async def _scope(
+            request: Request,
+            organization_id: UUID | None = _ORG,
+            principal: token_engine.Principal = Depends(current_principal_dep),
+            session: Any = Depends(get_session_dep),
+        ) -> Scope:
+            return await _held_to_country(scope_for(principal, organization_id), request, session)
 
     async def _ingest_scope(s: Scope = Depends(_scope)) -> Scope:
         assert_can_ingest(s)

@@ -1418,7 +1418,8 @@ export const complianceLiveMethods = {
     // The answer may come back as OpenUI: fetch its renderer now, while the question is
     // answered, so nothing waits on it when the first words stream in.
     preloadOpenUI().catch(() => {});
-    const context = this.chatContext();
+    // With the scope bar's setting (logic/scope.js), so the answer is for that scope.
+    const context = [this.chatContext(), typeof this.scopeForChat === "function" ? this.scopeForChat() : ""].filter(Boolean).join(" ");
 
     if (this.dockAnswers()) {
       // The console, vendors and buildings pages keep their side dock: the data stays in

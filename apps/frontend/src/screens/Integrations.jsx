@@ -6,30 +6,12 @@ export default function Integrations({ vals }) {
   return (
       <div style={{ flex: "1", display: "flex", justifyContent: "flex-start", padding: "0 40px 80px" }}>
         <div style={{ width: "100%", maxWidth: "1400px", animation: "fadeUp 0.28s ease both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "24px 0 0" }}>
-            <div className="hv6" onClick={vals.goHome} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--color-neutral-400)", cursor: "pointer" }}>
-              <i className="ph ph-arrow-left" style={{ fontSize: "12px" }}></i>
-              <span>
-                {"Home"}
-              </span>
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"Reports"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"/"}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>
-              {"Integrations"}
-            </span>
-          </div>
+          {/* The page's own "← Home / …" row is gone (Hoistra v2 section 12): the path under the scope bar is the one way back. */}
+          <div style={{ height: "10px" }}></div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "16px 24px", marginTop: "18px" }}>
             <div style={{ minWidth: "0", flex: "1 1 340px" }}>
               <div style={{ fontSize: "10.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-accent)" }}>
-                {"Saved report · source connections"}
+                {"Saved track · source connections"}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginTop: "7px" }}>
                 <h2 style={{ fontSize: "28px", margin: "0", lineHeight: "1.15" }}>
@@ -143,7 +125,7 @@ export default function Integrations({ vals }) {
                                 {r.mark}
                               </span>
                               <div style={{ minWidth: "0" }}>
-                                <div style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <div title={String(r.name || "")} style={{ fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {r.name}
                                 </div>
                                 <div style={{ fontSize: "10px", color: "var(--color-neutral-500)", marginTop: "1px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -477,7 +459,7 @@ export default function Integrations({ vals }) {
                     </div>
                   ) : null}
                   <div style={{ padding: "12px 15px", fontSize: "10.5px", color: "var(--color-neutral-500)", lineHeight: "1.5" }}>
-                    {"This page is a saved report over the connection tables. The same thing can be asked in the query interface — ask which sources feed a table, or what a report would gain from a source that is not connected yet."}
+                    {"This page is a saved track over the connection tables. The same thing can be asked in the query interface — ask which sources feed a table, or what a track would gain from a source that is not connected yet."}
                   </div>
                 </div>
               </div>

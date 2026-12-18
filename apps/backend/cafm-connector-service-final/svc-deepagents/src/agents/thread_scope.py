@@ -197,7 +197,10 @@ def derive(previous: dict[str, Any] | None, question: str, answer: str, tools: l
         building_name, building_id = q_name, q_id
     else:
         building_name, building_id = _first_building(inputs)
-    code = q_code or (None if several else _code(answer))
+    # A building code read off the ANSWER only when it names one building: "How many invoices are
+    # pending?" answered with a table of five buildings, B-741 first, and "List them" was then held
+    # to B-741 alone (15 Dec 2026). An answer across several buildings is about all of them.
+    code = q_code or (None if several else _only_code(answer))
     if not (building_name or building_id or code or period or named or several or any(shown.values())):
         return previous if previous and _NEW_SCOPE.search(question or "") is None else None
     ws = {"building_name": building_name, "building_id": building_id, "building_code": code,
@@ -233,6 +236,12 @@ def carry(ws: dict[str, Any] | None, question: str, named: dict[str, Any] | None
 
 def _code(text: str | None) -> str | None:
     return next((c.upper() for c in _BCODE.findall(text or "")), None)
+
+
+def _only_code(text: str | None) -> str | None:
+    """The building code a text names, when it names exactly one (B-301 and B301 are one)."""
+    codes = {c.upper().replace("-", "") for c in _BCODE.findall(text or "")}
+    return _code(text) if len(codes) == 1 else None
 
 
 def _core(name: str) -> list[str]:

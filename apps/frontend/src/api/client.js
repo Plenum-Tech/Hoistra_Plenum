@@ -48,6 +48,56 @@ let actingOrgId = null;
 // buildings while the header said another's.
 let orgEpoch = 0;
 export function setActingOrg(id) { actingOrgId = id ? String(id) : null; orgEpoch += 1; }
+// The scope bar's country (logic/scope.js), sent as X-Scope-Country so every service narrows
+// its reads to the caller's buildings in that country (it can only narrow). It goes with every
+// read, and with the two services whose reads and questions travel as POSTs (svc-udr's table
+// reads, the orchestrator); a write to the other services is never narrowed by a view filter.
+// A change is a change of scope like a company switch: reads in flight under the old one are
+// disowned (orgEpoch), so they cannot repaint the page with the previous country's rows.
+let scopeCountry = null;
+export function setScopeCountry(code) {
+  const next = code && code !== 'all' ? String(code) : null;
+  if (next === scopeCountry) return false;
+  scopeCountry = next;
+  orgEpoch += 1;
+  return true;
+}
+export function getScopeCountry() { return scopeCountry; }
+// The scope bar's portfolio (a portfolio id), sent as X-Scope-Portfolio on the same reads as the
+// country, under the same rules: it can only narrow, it never rides a write, and it is not sent
+// while a superadmin acts for a company.
+let scopePortfolio = null;
+export function setScopePortfolio(id) {
+  const next = id && id !== 'all' ? String(id) : null;
+  if (next === scopePortfolio) return false;
+  scopePortfolio = next;
+  orgEpoch += 1;
+  return true;
+}
+export function getScopePortfolio() { return scopePortfolio; }
+export function scopePortfolioSent() { return scopePortfolio; }
+// The scope bar's building (a building id), sent as X-Scope-Building on the same reads.
+let scopeBuilding = null;
+export function setScopeBuilding(id) {
+  const next = id && id !== 'all' ? String(id) : null;
+  if (next === scopeBuilding) return false;
+  scopeBuilding = next;
+  orgEpoch += 1;
+  return true;
+}
+export function getScopeBuilding() { return scopeBuilding; }
+// The country the reads are actually narrowed to: none while a superadmin acts for a company, when
+// the header is not sent. What the chat is told must be what was sent (15 Dec 2026 review).
+export function scopeCountrySent() { return scopeCountry; }
+// Reads only: GET, svc-udr's SELECT, and a question to the orchestrator (which forwards the country
+// on its own reads only, http_client.scope_country_reads). Every other POST files or changes
+// something, and the country on the bar never narrows where a record is filed.
+// A superadmin viewing a company sends them too (15 Dec 2026): every service works the scope out
+// for the company in view (the identity service honours X-Acting-Organization-Id for a superadmin).
+const scopeHeaderFor = (base, method, path) => {
+  if (method === 'GET' || method === 'HEAD' || base === BASES.deepAgents) return true;
+  return base === BASES.udr && String(path || '').split('?')[0].endsWith('/api/tables/query/select');
+};
 // True for the error thrown when a response outlived the company it was issued under.
 // Loaders check it to stay quiet: the switch has already started a correctly-scoped read,
 // so there is nothing to report and nothing to retry.
@@ -334,6 +384,11 @@ async function request(base, path, o, token) {
       : hasBody ? { 'Content-Type': 'application/json', Accept: 'application/json' }
       : { Accept: 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
+    if ((scopeCountry || scopePortfolio || scopeBuilding) && scopeHeaderFor(base, String(o.method || 'GET').toUpperCase(), path)) {
+      if (scopeCountry) headers['X-Scope-Country'] = scopeCountry;
+      if (scopePortfolio) headers['X-Scope-Portfolio'] = scopePortfolio;
+      if (scopeBuilding) headers['X-Scope-Building'] = scopeBuilding;
+    }
     const res = await fetch(url.toString(), {
       method: o.method || 'GET',
       headers,

@@ -151,6 +151,16 @@ export const energyApi = {
       timeoutMs: 300000,
     }),
 
+  // Record what the reader decided about one anomaly: acknowledge | monitor | mark_expected
+  // (a reason is required for mark_expected). Sets the anomaly's status, which is what moves
+  // its Value Ledger line from Detected to Actioned. Creates no work order.
+  actOnAnomaly: (id, action, reason) =>
+    apiFetch(B, '/api/energy/anomalies/' + encodeURIComponent(id) + '/act', {
+      method: 'POST',
+      body: { action: action, reason: reason || null },
+      timeoutMs: 20000,
+    }),
+
   // ── Condition engine (docs/api/condition-engine-api.md) ─────────────────
   // Threat / Watch / In control, decided on the server from the section's deviation and the
   // anomalies attributed to the asset, at thresholds held per organisation in

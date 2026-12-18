@@ -385,8 +385,8 @@ export function reportPdf(card, run, cards, opts) {
   }
 
   // ── the header ──────────────────────────────────────────────────────────────
-  const name = S(card && card.name) || 'Untitled report';
-  label('Custom report · dynamic', X0, C.accent);
+  const name = S(card && card.name) || 'Untitled track';
+  label('Custom track · dynamic', X0, C.accent);
   top += 16;
   para(name, { font: 'bold', size: 22, lead: 1.2 });
   gap(4);
@@ -405,7 +405,7 @@ export function reportPdf(card, run, cards, opts) {
 
   // ── the answer ──────────────────────────────────────────────────────────────
   if (!run) {
-    para('This report has not run yet. The server asks its question at the next due time; Run now builds it immediately.', { size: 10.5, color: C.ink2 });
+    para('This track has not run yet. The server asks its question at the next due time; Run now builds it immediately.', { size: 10.5, color: C.ink2 });
   } else if (run.error || run.ok === false) {
     const msg = S(run.error);
     const lines = wrapText(msg, 'regular', 9.5, CW - 28).slice(0, 30);

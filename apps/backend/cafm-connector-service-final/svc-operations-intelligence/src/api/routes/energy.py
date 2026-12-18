@@ -1262,6 +1262,8 @@ async def list_anomalies(
     min_days_active: int | None = Query(
         None, description="Deviation has persisted at least this many days, from window_start"),
     order_by: str = Query("detected_at", pattern="^(detected_at|financial)$"),
+    period: str | None = Query(None, pattern="^(today|7d|mtd|qtd|ytd|12m)$",
+                               description="The scope bar's period: detected inside it. Omit for all."),
     session: AsyncSession = Depends(get_session),
     s: access.Scope = Depends(scope),
 ):
@@ -1279,7 +1281,7 @@ async def list_anomalies(
             session, status=status, organization_id=organization_id, limit=limit,
             building_id=building_id, asset_id=asset_id, meter_id=meter_id,
             anomaly_type=anomaly_type, min_cost=min_cost, min_days_active=min_days_active,
-            order_by=order_by,
+            order_by=order_by, period=period,
         )
     except (anom_svc.UnknownBuilding, anom_svc.UnknownAsset, anom_svc.UnknownMeter) as exc:
         # 404 and say so. Returning an empty list would read as "this building is clean",
@@ -1376,6 +1378,8 @@ async def anomalies_summary(
 async def anomalies_rollup(
     building_id: UUID | None = None,
     status: str | None = "open",
+    period: str | None = Query(None, pattern="^(today|7d|mtd|qtd|ytd|12m)$",
+                               description="The scope bar's period: detected inside it. Omit for all."),
     session: AsyncSession = Depends(get_session),
     s: access.Scope = Depends(scope),
 ):
@@ -1393,7 +1397,7 @@ async def anomalies_rollup(
     ids = await position_svc.building_ids_for(session, s, building_id)
     return await rollup_svc.rollup(
         session, building_ids=ids, organization_id=access.organization_for(s, None),
-        status=status)
+        status=status, period=period)
 
 
 @router.post("/anomalies/{anomaly_id}/act")

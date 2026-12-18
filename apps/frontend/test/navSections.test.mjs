@@ -24,5 +24,5 @@ test('User view keeps the full report list, Buildings included', () => {
   const c = new HoistraLogic();
   c.setState({ signedIn: true, role: 'user' });
   const labels = c.renderVals().navSections.map((n) => n.label);
-  assert.deepEqual(labels, ['Buildings', 'Compliance', 'Vendors', 'Energy', 'Assets', 'Maintenance']);
+  assert.deepEqual(labels, ['Buildings', 'Compliance', 'Vendors', 'Energy', 'Assets', 'Maintenance', 'Value Ledger']);
 });

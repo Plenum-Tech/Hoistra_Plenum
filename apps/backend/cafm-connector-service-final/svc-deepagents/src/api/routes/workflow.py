@@ -49,9 +49,13 @@ from ...services.principal import (
     bearer_from_subprotocols,
     caller_principal,
     current_principal,
+    for_company_in_view,
     resolve as resolve_principal,
+    scope_country,
+    scope_portfolio,
 )
-from ...http_client import caller_authorization, caller_organization_id
+from ...http_client import (caller_authorization, caller_organization_id, caller_scope_building, caller_scope_country,
+                            caller_scope_portfolio)
 from ...provider_errors import provider_refusal, refusal_detail
 
 log = structlog.get_logger(__name__)
@@ -378,6 +382,9 @@ async def run_workflow(
     caller_principal.set(principal)
     _acting = _resolve_acting_org(body.organization_id, principal)
     caller_organization_id.set(_acting)
+    # A superadmin viewing a company: the scope bar is that company's (services/principal.py).
+    principal = await for_company_in_view(principal, request.headers.get("authorization"), _acting)
+    caller_principal.set(principal)
     # The role space this question is asked in. A space answers only from its own
     # modules (agents/spaces.py); None is every module, which is what a caller that does
     # not send one gets.
@@ -427,6 +434,9 @@ async def run_stateful_workflow(
     caller_principal.set(principal)
     _acting = _resolve_acting_org(body.organization_id, principal)
     caller_organization_id.set(_acting)
+    # A superadmin viewing a company: the scope bar is that company's (services/principal.py).
+    principal = await for_company_in_view(principal, request.headers.get("authorization"), _acting)
+    caller_principal.set(principal)
     # The role space this question is asked in. A space answers only from its own
     # modules (agents/spaces.py); None is every module, which is what a caller that does
     # not send one gets.
@@ -511,6 +521,8 @@ async def run_stateful_workflow_with_files(
     # too, same as /run and /run-stateful, so a superadmin's named override (or a normal
     # caller's own org, resolved the same way it always was) actually reaches those calls.
     caller_organization_id.set(org)
+    principal = await for_company_in_view(principal, request.headers.get("authorization"), org)
+    caller_principal.set(principal)
     # The role space this question is asked in, exactly as /run, /run-stateful and the
     # socket do it. Asking with an attachment is still asking (agents/spaces.py).
     spaces.active_space.set(space)
@@ -552,7 +564,7 @@ async def run_stateful_workflow_with_files(
                 "ok": False, "reason": "building_not_allocated", "building_id": building,
                 "error": "You are not allocated to that building, so you cannot ingest "
                          "its data."})
-    elif files and principal.building_ids is not None:
+    elif files and principal.allocation is not None:
         # A restricted user must say which of their buildings this is for. Filing against
         # nothing would leave the document unbound, which for them is invisible.
         raise HTTPException(status_code=400, detail={
@@ -1156,6 +1168,11 @@ async def ws_workflow(session_id: str, websocket: WebSocket) -> None:
     # no credential answers to anyone, and the reads that run SQL in-process read an absent
     # caller as "nobody is restricting this one" — which is every building of every company.
     authorization = bearer_from_subprotocols(websocket.scope.get("subprotocols"))
+    # A socket carries no headers, so the scope bar's country rides in the query string (a
+    # country code is not a credential). Set before the caller is resolved: it is part of it.
+    caller_scope_country.set(scope_country(websocket.query_params.get("scope_country")))
+    caller_scope_portfolio.set(scope_portfolio(websocket.query_params.get("scope_portfolio")))
+    caller_scope_building.set(scope_portfolio(websocket.query_params.get("scope_building")))
     try:
         principal = await resolve_principal(authorization)
     except HTTPException as exc:
@@ -1217,6 +1234,8 @@ async def ws_workflow(session_id: str, websocket: WebSocket) -> None:
         try:
             _acting = _resolve_acting_org(body.get("organization_id"), principal)
             caller_organization_id.set(_acting)
+            principal = await for_company_in_view(principal, authorization, _acting)
+            caller_principal.set(principal)
             # The role space this question is asked in. A space answers only from its own
             # modules (agents/spaces.py); None is every module, which is what a caller that
             # does not send one gets. The socket carries a plain dict, not the model.

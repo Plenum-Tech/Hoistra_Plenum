@@ -54,14 +54,17 @@ question is about - the answer comes from the previous answer and says so (12 No
 ### F-SUCCESS · every lookup worked
 
     <the direct answer, in one or two sentences, with its scope>
-    <the detail the question asks for: a short list or one table>
+    <the detail the results hold: the figures behind the answer, and one table or a short list,
+     at most 10 rows - when there are more, say how many more>
     <only for a judgement question: **What to do:** one to three actions>
+    Ask next: <two or three questions these records can answer next, separated by " · ">
 
 ### F-PARTIAL · some lookups failed
 
     <the direct answer to the parts that worked, with its scope>
     <their detail>
     **Not answered:** <the part of the question> - <why, in plain words>. <its next step>
+    Ask next: <two or three questions these records can answer next, separated by " · ">
 
 ### F-DENIAL · a lookup was refused
 
@@ -87,6 +90,7 @@ Answer:
     | WO-1182 | Chiller service | 21 |
     | WO-1190 | Fire door repair | 9 |
     | WO-1201 | Lift inspection | 4 |
+    Ask next: Which vendor holds WO-1182? · Which work orders are due this week? · What is overdue at other buildings?
 
 ### E-2 · F-SUCCESS with no records
 Question: Which vendors are blocked at Harbour Point?
@@ -102,6 +106,7 @@ Answer:
 
     **Kingsway House used 41,250 kWh in October 2026.**
     **Not answered:** which of its vendors are blocked - the vendor lookup took too long. Ask again in a moment.
+    Ask next: How does that compare with September? · Which vendors work at Kingsway House?
 
 ### E-4 · F-DENIAL
 Question: Show me the invoices for Riverside Court.

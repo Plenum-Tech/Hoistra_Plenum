@@ -30,6 +30,7 @@ from ...db import get_session
 from ...engines.auth import accounts as acc
 from ...engines.auth import otp as otp_engine
 from ...engines.auth import access
+from ...engines.auth import scope_bar
 from ...engines.auth import invitations
 from ...engines.auth import pages as page_engine
 from ...engines.auth import roles as role_engine
@@ -319,6 +320,10 @@ async def current_principal(
 async def me(
     session: AsyncSession = Depends(get_session),
     principal: token_engine.Principal = Depends(current_principal),
+    x_scope_country: str | None = Header(default=None),
+    x_scope_portfolio: str | None = Header(default=None),
+    x_scope_building: str | None = Header(default=None),
+    x_acting_organization_id: str | None = Header(default=None),
 ):
     """The signed-in account. Used by a client to check a stored token still works."""
     row = await acc.find_by_email(session, principal.email)
@@ -354,6 +359,28 @@ async def me(
     # the current selection and narrows its own views to it; the server already has.
     user["selected_building_id"] = (
         str(principal.selected_building_id) if principal.selected_building_id else None)
+    # The buildings this request's READS are held to: the allocation, narrowed by the selected
+    # building and by the scope bar's country, portfolio and building when the caller sent them
+    # (X-Scope-Country, X-Scope-Portfolio, X-Scope-Building - engines/auth/scope_bar.py).
+    # null = not narrowed at all. The other services resolve
+    # their caller here and forward that header, so one answer scopes every service alike;
+    # building_ids above stays the allocation, which is what a client shapes itself from.
+    # For the company in view: a superadmin acting for a company (X-Acting-Organization-Id, which
+    # the other services forward) is scoped to that company's buildings, never their own's.
+    acting = None
+    if x_acting_organization_id and role_engine.at_least(principal.role, role_engine.SUPERADMIN):
+        try:
+            acting = UUID(str(x_acting_organization_id).strip())
+        except ValueError:
+            acting = None
+    in_view = access.scope_for(principal, acting)
+    read_scope = in_view.building_ids
+    if scope_bar.present(x_scope_country, x_scope_portfolio, x_scope_building):
+        read_scope = await scope_bar.narrow(
+            session, organization_id=in_view.organization_id, building_ids=read_scope,
+            country=x_scope_country, portfolio=x_scope_portfolio, building=x_scope_building)
+    user["scope_building_ids"] = None if read_scope is None else [str(b) for b in read_scope]
+    user["scope_organization_id"] = str(in_view.organization_id) if in_view.organization_id else None
     # Which buildings to name. `building_ids is None` is unrestricted — every building in the
     # organisation — and `()` is allocated to nothing; they are different facts and both used to
     # come back as []. The client picks the building an ingest is filed against out of this list,

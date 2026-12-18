@@ -5,6 +5,8 @@ import Navigator from './components/shell/Navigator.jsx';
 import TopBar from './components/shell/TopBar.jsx';
 import OrchestratorDock from './components/shell/OrchestratorDock.jsx';
 import Home from './screens/Home.jsx';
+import Today from './screens/Today.jsx';
+import ValueLedger from './screens/ValueLedger.jsx';
 import Answer from './screens/Answer.jsx';
 import Chat from './screens/Chat.jsx';
 import Vendors from './screens/Vendors.jsx';
@@ -29,6 +31,7 @@ import IngestionAgentModal from './components/shell/IngestionAgentModal.jsx';
 import SuperAdminOverlay from './components/shell/SuperAdminOverlay.jsx';
 import DecisionQueue from './components/shell/DecisionQueue.jsx';
 import DetailDrawer from './components/shell/DetailDrawer.jsx';
+import PortfolioManager from './components/shell/PortfolioManager.jsx';
 import VendorDrawer from './components/shell/VendorDrawer.jsx';
 import CommandPalette from './components/shell/CommandPalette.jsx';
 import Toast from './components/shell/Toast.jsx';
@@ -75,6 +78,8 @@ export default function App() {
         </>
       ) : null}
       {vals.isHome ? <Home vals={vals} /> : null}
+      {vals.isToday ? <Today vals={vals} /> : null}
+      {vals.isLedger ? <ValueLedger vals={vals} /> : null}
       {vals.isAnswer ? <Answer vals={vals} /> : null}
       {vals.isChat ? <Chat vals={vals} /> : null}
       {vals.isVP ? <Vendors vals={vals} /> : null}
@@ -101,6 +106,7 @@ export default function App() {
       {vals.saOn ? <SuperAdminOverlay vals={vals} /> : null}
       {vals.queueOpen ? <DecisionQueue vals={vals} /> : null}
       {vals.detailOpen ? <DetailDrawer vals={vals} /> : null}
+      {vals.pfOpen ? <PortfolioManager vals={vals} /> : null}
       {vals.vendorDrawerOpen ? <VendorDrawer vals={vals} /> : null}
       {vals.paletteOpen ? <CommandPalette vals={vals} /> : null}
       {vals.toastOn ? <Toast vals={vals} /> : null}

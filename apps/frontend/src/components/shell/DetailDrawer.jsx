@@ -77,6 +77,25 @@ export default function DetailDrawer({ vals }) {
             </div>
           </div>
         </div>
+        {vals.anReasonShow ? (
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", padding: "12px 22px 0", borderTop: "1px solid var(--color-divider)", background: "var(--color-bg)", flexShrink: "0" }}>
+            <input className="input" autoFocus value={vals.anReason} onChange={vals.setAnReason}
+              onKeyDown={(e) => { if (e.key === "Enter") vals.anReasonSave(); if (e.key === "Escape") vals.anReasonCancel(); }}
+              placeholder="Why is this expected? e.g. tenant fit-out raises the load" aria-label="Reason this anomaly is expected"
+              style={{ flex: "1", fontSize: "12.5px", padding: "8px 10px" }} />
+            <button type="button" className="btn btn-primary" onClick={vals.anReasonSave} disabled={vals.anActBusy} style={{ fontSize: "12.5px", padding: "8px 15px", cursor: "pointer" }}>
+              {vals.anActBusy ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={vals.anReasonCancel} style={{ fontSize: "12.5px", padding: "8px 15px", cursor: "pointer" }}>
+              {"Cancel"}
+            </button>
+          </div>
+        ) : null}
+        {vals.anActMsg ? (
+          <div role="status" style={{ padding: "10px 22px 0", fontSize: "12px", lineHeight: "1.5", color: /^Not saved|^Say why/.test(vals.anActMsg) ? "var(--st-risk)" : "var(--st-ok)", background: "var(--color-bg)", flexShrink: "0" }}>
+            {vals.anActMsg}
+          </div>
+        ) : null}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "9px", padding: "15px 22px", borderTop: "1px solid var(--color-divider)", flexShrink: "0", background: "var(--color-bg)" }}>
           {(vals.detailActions || []).map((a, $index) => (
             <React.Fragment key={$index}>

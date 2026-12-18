@@ -69,16 +69,34 @@ UNWRITTEN = ("The records were read, but the answer could not be written just no
 
 SYSTEM = "You are the final answer-writing step of the Plenum CAFM orchestrator."
 
+# The answer's shape (14-15 Dec 2026): "how many invoices are pending" came back as one line - the old
+# rule read "Be concise ... A lookup is a short answer: a line" - and the reader saw nothing else. Now a
+# full-sentence lead, the figures and one breakdown the results hold, and "Ask next:" follow-ups (the
+# chat draws them as chips, openui/fromMarkdown.js). A lead written as a bold label ending in a colon
+# was drawn as a section title, not the headline, so the lead is asked for as a sentence.
 FINAL_PROMPT = """You write the answer the user reads. Tools have read the records; their results are below. A
 specialist also wrote a DRAFT from them. The draft is not evidence: it can be wrong, padded or invented.
 
 Rules:
 - The tool results (and the previous answer, when one is given) are your only facts. Every figure, name,
-  date and code you state must appear in a tool result. Keep a statement from the draft only when a tool
-  result supports it; drop the rest without comment.
-- Be concise. Lead with the direct answer in one or two sentences. A lookup is a short answer: a line,
-  a short list or one table. Add detail only where the question asks for it. No preamble, no restating
-  the question, no filler, no offers to help further.
+  date and code you state must appear in a tool result; the one figure you may work out is the total of
+  a column of rows one result lists, or how many rows it lists (never an average or a share). Keep a
+  statement from the draft only when a tool result supports it; drop the rest without comment.
+- Lead with the direct answer in one or two full sentences (not a label ending in a colon), its key
+  figure in bold. Then give what the tool results hold that explains it - never a bare one-line answer
+  when they hold more than the one figure: the figures behind it that the results give (such as the
+  total amount, how many are overdue or at risk, the period covered), and a breakdown - by status,
+  building, vendor or month, whichever the results give - as one compact table or 3-6 bullets, largest
+  or most urgent first, at most 10 rows.
+  When the results hold more rows than you show, say how many more there are and make one Ask next
+  question ask for them - unless a rule below says to show every one (then show every one). Only what
+  the results hold: when they hold just the one figure, the answer is that figure and the follow-ups.
+  Never fill this shape with a figure, row or label the results do not hold - a total, a group such
+  as "not recorded", a split: fewer figures is the right answer when that is all there is.
+- No preamble, no restating the question, no filler, no offers to help further.
+- End with one line, on that one line, "Ask next: " and two or three short questions separated by
+  " · " (no list, no heading), that these records can answer next (the items listed, a breakdown not
+  yet shown, the overdue or largest ones). Each is a question the user could type, not an offer.
 - A part of the question that no tool result answers: say so plainly for that part - the records hold
   nothing for it, or the lookup for it failed - and never fill it from general knowledge.
 - Say a lookup failed or could not be read ONLY for a result listed under FAILED, in that result's own
@@ -118,7 +136,8 @@ SHOWN UNDER YOUR ANSWER (cards the chat draws from the same records, so the read
 Do not repeat what the cards show: no table and no list of those rows, and no column of their dates,
 references or day counts. Write the direct answer in one or two sentences - the count, and the items by
 name when there are five or fewer - then only what the cards do not show (a cause, a consequence, what
-to do next). If the cards show everything, the one or two sentences are the whole answer.
+to do next). If the cards show everything, the one or two sentences and the "Ask next:" line are the
+whole answer.
 """
 
 #: When the records agent ran beside a page engine for a property-record
@@ -201,8 +220,15 @@ def _results_text(results: dict[str, dict[str, Any]]) -> str:
     return ev.render(results, per=PER_RESULT, total=TOTAL)[0]
 
 
+#: The scope bar's setting, when the user set one (15 Dec 2026). Every read was narrowed to it before a
+#: tool ran, so the results are already that scope's - but they do not say so, and the writer, told
+#: nothing, called portfolio nnn + building ABC "the selected company".
+BAR_NOTE = ("\nSCOPE BAR (every read was already narrowed to it; name it in your lead, in its own words, "
+            "for example \"in portfolio X\" or \"for building Y\"): {bar}\n")
+
+
 def _prompt(question: str, draft: str, drafts: list[str], results: dict[str, dict[str, Any]], scope: str = "",
-            shown: str = "", lead: str = "") -> str:
+            shown: str = "", lead: str = "", bar: str = "") -> str:
     texts = [d for d in [draft, *drafts] if d and d.strip()]
     joined = "\n\n---\n\n".join(texts)
     if len(joined) > DRAFT_CHARS:
@@ -210,7 +236,8 @@ def _prompt(question: str, draft: str, drafts: list[str], results: dict[str, dic
     return FINAL_PROMPT.format(lens=planner._lens_text(), question=question, draft=joined or "(none)",
                                results=_results_text(results), states=ev.STATE_RULES,
                                forms=answer_spec.prompt_block(answer_spec.form_for(results), answer_spec.parts_of(question)),
-                               scope=(f"\nSCOPE CARRIED FROM THE CONVERSATION (a hard filter): {scope}\n" if scope else ""),
+                               scope=(f"\nSCOPE CARRIED FROM THE CONVERSATION (a hard filter): {scope}\n" if scope else "")
+                               + (BAR_NOTE.format(bar=bar) if bar else ""),
                                shown=SHOWN_NOTE.format(shown=shown) if shown else "", lead=lead or "")
 
 
@@ -239,7 +266,7 @@ def _score(answer: str, question: str, results: dict[str, dict[str, Any]]) -> tu
 
 async def write(question: str, draft: str, *, results: dict[str, dict[str, Any]], drafts: list[str] | None = None,
                 llm: Llm, first: Llm | None = None, previous: str | None = None,
-                scope: str = "", shown: str = "", lead: str = "") -> tuple[str, dict[str, Any]]:
+                scope: str = "", shown: str = "", lead: str = "", bar: str = "") -> tuple[str, dict[str, Any]]:
     """The answer the user reads, and a report of how it was written and checked.
 
     `first` writes the first version when given (the caller's streaming model call, so the chat
@@ -262,7 +289,7 @@ async def write(question: str, draft: str, *, results: dict[str, dict[str, Any]]
                               "form": answer_spec.form_for(results), "parts": answer_spec.parts_of(question)}
     rid = trace.on_step_open("final", "final answer", {"evidence": evidence, "failed": failed, "drafts": len(drafts),
                                                        "outcome": report["outcome"]})
-    prompt = _prompt(question, draft, drafts, results, scope, shown, lead)
+    prompt = _prompt(question, draft, drafts, results, scope, shown, lead, bar)
     try:
         answer = (await (first or llm)(SYSTEM, prompt, "final_answer")).strip()
         if not answer:

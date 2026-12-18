@@ -426,16 +426,22 @@ export const maintenanceLiveMethods = {
     const dq = { group_by: groupBy };
     if (f && STATE_ORDER[f] !== undefined) dq.state = f;
     else if (f) dq.source = f;
+    // The scope bar's period (logic/scope.js): decisions raised and reports inspected inside it.
+    const pq = typeof this.scopePeriod === 'function' ? this.scopePeriod().q : {};
     const reads = {
-      overview: () => workOrderApi.maintenanceOverview(),
+      overview: () => workOrderApi.maintenanceOverview(pq),
+      // What is owed now, whenever it was raised: the top bar's Critical reads this one, so
+      // a short period on the page never hides a decision still waiting (queueLive.js).
+      // Asked before the page's own decisions read, which stays the last one sent.
+      decisionsAll: () => workOrderApi.maintenanceDecisions({ limit: 500 }),
       // 500 is the route's ceiling. /overview counts the same decisions with an internal
       // limit of 1000, and `total` is len() of a list the limit already truncated, so asking
       // for less than the route allows makes the card and the grid disagree on purpose.
-      decisions: () => workOrderApi.maintenanceDecisions(Object.assign({ limit: 500 }, dq)),
+      decisions: () => workOrderApi.maintenanceDecisions(Object.assign({ limit: 500 }, dq, pq)),
       intelligence: () => workOrderApi.inspectionIntelligence(),
       ppm: () => workOrderApi.ppmContracts(),
       lastRead: () => workOrderApi.lastInspectionRead(),
-      inspections: () => workOrderApi.maintenanceInspections(),
+      inspections: () => workOrderApi.maintenanceInspections(pq),
       chips: () => workOrderApi.maintenanceAskSuggestions('maintenance')
     };
     const keys = Object.keys(reads);

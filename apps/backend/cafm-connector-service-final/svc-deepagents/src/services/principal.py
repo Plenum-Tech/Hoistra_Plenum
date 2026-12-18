@@ -28,11 +28,17 @@ import structlog
 from fastapi import Header, HTTPException, status
 
 from ..config import settings
+from ..http_client import (SCOPE_BUILDING_HEADER, SCOPE_COUNTRY_HEADER, SCOPE_PORTFOLIO_HEADER, caller_scope_building,
+                           caller_scope_country, caller_scope_portfolio)
 from ..http_client import request as _request
 
 log = structlog.get_logger(__name__)
 
-_TTL_SECONDS = 60
+#: Short, because the read scope rides on the caller: the building selected on the scope bar is
+#: saved to the account in operations-intelligence, which deepagents does not see change. Held for a
+#: minute, a question asked just after switching building was read for the old one while the page
+#: showed the new one (15 Dec 2026 review). Five seconds keeps a burst of calls to one lookup.
+_TTL_SECONDS = 5
 _cache: dict[str, tuple[float, "Principal"]] = {}
 
 
@@ -43,7 +49,9 @@ class Principal:
     organization_id: UUID | None
     role: str
     can_ingest: bool
-    #: None = unrestricted (admin/superadmin). () = allocated to nothing.
+    #: The buildings this caller's READS are held to. None = unrestricted (admin/superadmin).
+    #: () = nothing. It is the allocation, narrowed by the selected building and the scope
+    #: bar's country when one is set (``read_scoped``) — narrowed, never widened.
     building_ids: tuple[UUID, ...] | None
     buildings: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
@@ -54,6 +62,15 @@ class Principal:
     #: conversation turns made before it are not shown to this caller.
     access_role: "str | None" = None
     access_narrowed_at: "datetime | None" = None
+    #: Set when ``building_ids`` was narrowed by the scope bar; ``allocated_ids`` then holds
+    #: the allocation as it stands. What a caller may FILE against is the allocation — a view
+    #: filter must not stop an administrator ingesting a document for another building.
+    read_scoped: bool = False
+    allocated_ids: "tuple[UUID, ...] | None" = None
+
+    @property
+    def allocation(self) -> "tuple[UUID, ...] | None":
+        return self.allocated_ids if self.read_scoped else self.building_ids
 
     def allows_page(self, page: str) -> bool:
         return self.pages is None or page in self.pages
@@ -65,10 +82,10 @@ class Principal:
     def allows_building(self, building_id: UUID | str | None) -> bool:
         if building_id is None:
             return False
-        if self.building_ids is None:
+        if self.allocation is None:
             return True
         try:
-            return UUID(str(building_id)) in self.building_ids
+            return UUID(str(building_id)) in self.allocation
         except (ValueError, TypeError):
             return False
 
@@ -123,7 +140,7 @@ def _cut(user: dict[str, Any]) -> "datetime | None":
     return at
 
 
-def _from_me(body: dict[str, Any]) -> Principal:
+def _from_me(body: dict[str, Any], acting: str | None = None) -> Principal:
     u = body.get("user") or {}
     raw_ids = u.get("building_ids")
     ids: tuple[UUID, ...] | None
@@ -131,26 +148,69 @@ def _from_me(body: dict[str, Any]) -> Principal:
         ids = None
     else:
         ids = tuple(UUID(str(b)) for b in raw_ids)
+    # The read scope the identity service resolved: the selected building and the scope
+    # bar's country (X-Scope-Country, forwarded by resolve below), already inside the
+    # allocation. null = not narrowed.
+    scoped = u.get("scope_building_ids")
+    read_ids = ids
+    # A superadmin's reads are not narrowed by the bar: the structured-query path reads a superadmin
+    # unrestricted (ontology_qa.scope_settings), and one answer half narrowed, half not, mixes
+    # countries (15 Dec 2026 review).
+    # The exception is a superadmin acting for a company: the identity service then worked the
+    # scope out for that company (resolve forwards it), and ontology_qa reads that company's
+    # buildings too (15 Dec 2026: viewing a company, the bar narrowed nothing).
+    if str(u.get("role") or "") == "superadmin" and not (acting and str(u.get("scope_organization_id") or "") == str(acting)):
+        scoped = None
+    if scoped is not None:
+        held = tuple(UUID(str(b)) for b in scoped)
+        read_ids = held if ids is None else tuple(b for b in held if b in ids)
+    narrowed = read_ids != ids
     return Principal(
         user_id=UUID(str(u["id"])),
         email=str(u.get("email") or ""),
         organization_id=UUID(str(u["organization_id"])) if u.get("organization_id") else None,
         role=str(u.get("role") or "user"),
         can_ingest=bool(u.get("can_ingest")),
-        building_ids=ids,
+        building_ids=read_ids,
         buildings=tuple(u.get("buildings") or ()),
         pages=_pages_from(u),
         access_role=str(u["access_role"]) if u.get("access_role") else None,
         access_narrowed_at=_cut(u),
+        read_scoped=narrowed,
+        allocated_ids=ids if narrowed else None,
     )
 
 
-async def resolve(authorization: str | None) -> Principal:
-    """The caller, or 401. Never a guess."""
+_COUNTRY_CODE = re.compile(r"^[A-Za-z]{2,3}$")
+
+
+def scope_portfolio(raw: Any) -> str | None:
+    """The scope bar's portfolio as an id, or None for anything that is not one."""
+    try:
+        return str(UUID(str(raw or "").strip()))
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def scope_country(raw: Any) -> str | None:
+    """The scope bar's country as a code, or None for anything that is not one."""
+    code = str(raw or "").strip()
+    return code.upper() if _COUNTRY_CODE.match(code) else None
+
+
+async def resolve(authorization: str | None, acting: str | None = None) -> Principal:
+    """The caller, or 401. Never a guess. ``acting`` is the company a superadmin acts for: the scope
+    bar is then worked out for that company (the identity service honours it for a superadmin only)."""
     scheme, _, token = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
         raise _unauthorized("Send an Authorization: Bearer <token> header.", "missing_token")
-    key = hashlib.sha256(token.strip().encode("utf-8")).hexdigest()
+    # The country is part of who is asking for what: one token under two scopes is two answers.
+    country = scope_country(caller_scope_country.get())
+    portfolio = scope_portfolio(caller_scope_portfolio.get())
+    building = scope_portfolio(caller_scope_building.get())
+    acting = scope_portfolio(acting)
+    key = "|".join((hashlib.sha256(token.strip().encode("utf-8")).hexdigest(), country or "", portfolio or "",
+                    building or "", acting or ""))
     hit = _cache.get(key)
     now = time.monotonic()
     if hit and hit[0] > now:
@@ -159,7 +219,11 @@ async def resolve(authorization: str | None) -> Principal:
         resp = await _request(
             "GET", settings.operations_intelligence_base_url.rstrip("/"), "/api/auth/me",
             service="operations_intelligence", timeout=15.0,
-            headers={"Authorization": f"Bearer {token.strip()}"}, max_attempts=1,
+            headers={"Authorization": f"Bearer {token.strip()}",
+                     **({SCOPE_COUNTRY_HEADER: country} if country else {}),
+                     **({SCOPE_PORTFOLIO_HEADER: portfolio} if portfolio else {}),
+                     **({SCOPE_BUILDING_HEADER: building} if building else {}),
+                     **({"X-Acting-Organization-Id": acting} if acting else {})}, max_attempts=1,
         )
         body = resp.json()
     except httpx.HTTPStatusError as exc:
@@ -179,7 +243,7 @@ async def resolve(authorization: str | None) -> Principal:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail={"ok": False, "error": "Identity service unavailable.",
                                     "reason": "identity_unavailable"}) from None
-    principal = _from_me(body)
+    principal = _from_me(body, acting)
     _cache[key] = (now + _TTL_SECONDS, principal)
     return principal
 
@@ -189,11 +253,24 @@ async def current_principal(authorization: str | None = Header(default=None)) ->
     return await resolve(authorization)
 
 
+async def for_company_in_view(principal: Principal, authorization: str | None, acting: str | None) -> Principal:
+    """The caller again, for the company a superadmin is viewing, when the scope bar narrows the
+    reads: the first resolve happens before the request names that company, so it was worked out
+    for the superadmin's own. Anyone else, or no narrowing, is the caller as resolved."""
+    bar = caller_scope_country.get() or caller_scope_portfolio.get() or caller_scope_building.get()
+    if principal.role != "superadmin" or not acting or not bar:
+        return principal
+    return await resolve(authorization, acting=acting)
+
+
 def forget(authorization: str | None) -> None:
     """Drop a cached principal — after an action that changes what the caller may do."""
     _, _, token = (authorization or "").partition(" ")
     if token.strip():
-        _cache.pop(hashlib.sha256(token.strip().encode("utf-8")).hexdigest(), None)
+        # Every scope this token was resolved under: the key is the token's hash and a country.
+        mine = hashlib.sha256(token.strip().encode("utf-8")).hexdigest() + "|"
+        for key in [k for k in _cache if k.startswith(mine)]:
+            _cache.pop(key, None)
 
 
 # ── the same caller, arriving on a WebSocket ──────────────────────────────────────────

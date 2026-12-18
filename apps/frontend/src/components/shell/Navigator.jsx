@@ -1,16 +1,9 @@
-// Navigator — rail / panel, role-scoped reports, spaces, sessions, new report
+// Navigator — rail / panel, role-scoped reports, sessions, new report
 // Ported from the Hoistra prototype template. `vals` is the view model from useHoistra().
 import React from 'react';
-import { dragHasSessions, readDroppedSessions, startSessionDrag } from './SessionList.jsx';
 
-// A space in the navigator takes sessions dropped on it — from the Sessions page or from the
-// recent sessions below (7 Oct 2026). The highlight is a class on the element itself, so the
-// panel needs no state of its own.
-const spaceDrop = (sp) => sp.drop ? {
-  onDragOver: (e) => { if (!dragHasSessions(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('nav-drop-over'); },
-  onDragLeave: (e) => e.currentTarget.classList.remove('nav-drop-over'),
-  onDrop: (e) => { e.currentTarget.classList.remove('nav-drop-over'); if (!dragHasSessions(e)) return; e.preventDefault(); const ids = readDroppedSessions(e); if (ids.length) sp.drop(ids); }
-} : {};
+// The navigator no longer lists spaces (15 Dec 2026), so a session is filed into one with the
+// category picker on its own row, not by dragging it onto the list.
 
 export default function Navigator({ vals }) {
   return (
@@ -56,13 +49,13 @@ export default function Navigator({ vals }) {
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 14px 7px" }}>
-                <span className="hv6" onClick={vals.openReportsGrid} title="All report cards" style={{ fontSize: "10.5px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)", cursor: "pointer" }}>
-                  {"Reports"}
+                <span className="hv6" onClick={vals.openReportsGrid} title="All track cards" style={{ fontSize: "10.5px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)", cursor: "pointer" }}>
+                  {"Tracks"}
                 </span>
                 {/* A custom report shows only in the full platform (logic/instances.js), so an
                     instance does not offer to make one it would not list. */}
                 {vals.navReportAdd ? (
-                  <i className="ph ph-plus hv6" onClick={vals.toggleReportMenu} title="New report" style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}></i>
+                  <i className="ph ph-plus hv6" onClick={vals.toggleReportMenu} title="New track" style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}></i>
                 ) : null}
               </div>
               {/* New report opens as a panel on the right (ReportBuilder.jsx, mounted in App.jsx) —
@@ -83,10 +76,10 @@ export default function Navigator({ vals }) {
               {(vals.navReports || []).map((r, $index) => (
                 <React.Fragment key={$index}>
                   <div className="hv2" onClick={r.click} style={{ display: "flex", alignItems: "center", gap: "10px", margin: "0 8px", padding: "7px 10px", borderRadius: "7px", cursor: "pointer", fontSize: "13px", color: r.color, background: r.armed ? "var(--st-risk-bg)" : r.chip }}>
-                    <span title="Custom report" style={{ width: "15px", height: "15px", borderRadius: "4px", border: "1px solid currentColor", fontSize: "9.5px", lineHeight: "1", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: "0" }}>
+                    <span title="Custom track" style={{ width: "15px", height: "15px", borderRadius: "4px", border: "1px solid currentColor", fontSize: "9.5px", lineHeight: "1", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: "0" }}>
                       {"C"}
                     </span>
-                    <span style={{ flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span title={String(r.name || "")} style={{ flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {r.name}
                     </span>
                     <span style={{ fontSize: "10px", color: r.armed ? "var(--st-risk)" : "var(--color-neutral-500)", whiteSpace: "nowrap" }}>
@@ -111,42 +104,42 @@ export default function Navigator({ vals }) {
                   </div>
                 </React.Fragment>
               ))}
+              {/* The Spaces list is gone from the navigator (15 Dec 2026, Hussain: "remove spaces"). The
+                  spaces themselves stay: they are the Sessions categories below, and the folder button
+                  there still adds one. */}
+              {/* Sessions as the Hoistra v2 prototype draws them: category chips, a tag on each
+                  session, and a folder button that adds a category (a category is a space). */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 14px 7px" }}>
                 <span style={{ fontSize: "10.5px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
-                  {"Spaces"}
+                  {"Sessions"}
                 </span>
-                <i className="ph ph-plus hv6" onClick={vals.newSpace} title="New space" style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}></i>
+                <button type="button" className="hv6" onClick={vals.newSpace} title="Add a category" aria-label="Add a category" style={{ font: "inherit", background: "none", border: "none", padding: "0", cursor: "pointer", color: "var(--color-neutral-500)", display: "flex" }}>
+                  <i className="ph ph-folder-plus" aria-hidden="true" style={{ fontSize: "13px" }}></i>
+                </button>
               </div>
               {vals.navSpaceNew ? (
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", margin: "0 10px 8px" }}>
-                  <input className="input" value={vals.navSpaceName} onChange={vals.setNavSpaceName} onKeyDown={vals.navSpaceKey} placeholder="Space name" autoFocus maxLength="120" disabled={!vals.navSpaceCanCreate} style={{ flex: "1", minWidth: "0", boxSizing: "border-box", fontSize: "12px", padding: "6px 9px", borderRadius: "6px", border: "1px solid var(--color-accent)", background: "var(--color-surface)", color: "var(--color-text)", fontFamily: "var(--font-body)", outline: "none" }} />
+                  <input className="input" value={vals.navSpaceName} onChange={vals.setNavSpaceName} onKeyDown={vals.navSpaceKey} placeholder="Category name" autoFocus maxLength="120" disabled={!vals.navSpaceCanCreate} style={{ flex: "1", minWidth: "0", boxSizing: "border-box", fontSize: "12px", padding: "6px 9px", borderRadius: "6px", border: "1px solid var(--color-accent)", background: "var(--color-surface)", color: "var(--color-text)", fontFamily: "var(--font-body)", outline: "none" }} />
                   <div className="hv7" onClick={vals.navSpaceCanCreate ? vals.navSpaceCreate : undefined} title="Saves this space to your account" style={{ padding: "6px 9px", borderRadius: "6px", background: "var(--color-accent)", color: "var(--accent-ink)", fontSize: "11.5px", cursor: vals.navSpaceCanCreate ? "pointer" : "default", opacity: vals.navSpaceCanCreate ? "1" : "0.5" }}>
                     {vals.navSpaceBusy ? "…" : "Save"}
                   </div>
                   <i className="ph ph-x hv6" onClick={vals.navSpaceCancel} title="Cancel" style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}></i>
                 </div>
               ) : null}
-              {(vals.navSpaces || []).map((sp, $index) => (
-                <React.Fragment key={$index}>
-                  <div className="hv2" onClick={sp.click} title={sp.drop ? sp.title + " · drop sessions here to add them" : sp.title} {...spaceDrop(sp)} style={{ display: "flex", alignItems: "center", gap: "10px", margin: "0 8px", padding: "6px 10px", borderRadius: "7px", cursor: "pointer", fontSize: "12.5px", color: sp.active ? "var(--color-accent)" : "var(--color-neutral-300)", background: sp.active ? "var(--color-accent-900)" : "transparent" }}>
-                    <i className={`ph ${sp.icon}`} style={{ fontSize: "14px", color: sp.active ? "var(--color-accent)" : "var(--color-neutral-500)" }}></i>
-                    <span style={{ flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {sp.name}
-                    </span>
-                    <span style={{ fontSize: "11px", color: sp.tone, whiteSpace: "nowrap" }}>
-                      {sp.n}
-                    </span>
-                  </div>
-                </React.Fragment>
-              ))}
-              {vals.navSpaceNote ? (
-                <div title={vals.navSpaceNoteTip} style={{ padding: "2px 18px 4px", fontSize: "10.5px", lineHeight: "1.4", color: "var(--color-neutral-500)" }}>
-                  {vals.navSpaceNote}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", padding: "0 12px 8px" }}>
+                {(vals.navSessChips || []).map((ch) => (
+                  <button key={ch.key || "all"} type="button" onClick={ch.pick} aria-pressed={ch.on}
+                    style={{ font: "inherit", fontSize: "11px", padding: "3px 9px", borderRadius: "20px", cursor: "pointer", whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",
+                      border: "1px solid " + (ch.on ? "var(--color-accent)" : "var(--color-divider)"), background: ch.on ? "var(--color-accent)" : "transparent", color: ch.on ? "var(--accent-ink)" : "var(--color-neutral-400)" }}>
+                    {ch.label}<span style={{ marginLeft: "5px", opacity: "0.7", fontVariantNumeric: "tabular-nums" }}>{ch.n}</span>
+                  </button>
+                ))}
+              </div>
+              {vals.navSessFilterEmpty ? (
+                <div style={{ padding: "2px 18px 4px", fontSize: "10.5px", lineHeight: "1.4", color: "var(--color-neutral-500)" }}>
+                  {"Nothing filed under " + vals.navSessFilterName + " yet. Use the tag on any session to file it here."}
                 </div>
               ) : null}
-              <div style={{ fontSize: "10.5px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)", padding: "20px 14px 7px" }}>
-                {"Sessions"}
-              </div>
               {vals.navSessionsEmpty ? (
                 <div style={{ padding: "2px 18px 4px", fontSize: "10.5px", lineHeight: "1.4", color: "var(--color-neutral-500)" }}>
                   {"No sessions yet — every question you ask lands here."}
@@ -154,14 +147,19 @@ export default function Navigator({ vals }) {
               ) : null}
               {(vals.navSessions || []).map((q, $index) => (
                 <React.Fragment key={$index}>
-                  <div className="hv2" onClick={q.click} title={q.label + " — drag onto a space to add it there"} draggable={!!q.id} onDragStart={(e) => startSessionDrag(e, [q.id], q.label)} style={{ display: "grid", gridTemplateColumns: "14px 1fr auto", gap: "8px", alignItems: "start", margin: "0 8px", padding: "6px 10px", borderRadius: "7px", cursor: "pointer", background: q.active ? "var(--color-accent-900)" : "transparent" }}>
+                  <div className="hv2" onClick={q.click} title={q.label} style={{ display: "grid", gridTemplateColumns: "14px 1fr auto", gap: "8px", alignItems: "start", margin: "0 8px", padding: "6px 10px", borderRadius: "7px", cursor: "pointer", background: q.active ? "var(--color-accent-900)" : "transparent" }}>
                     <i className={`ph ${q.icon}`} style={{ fontSize: "12px", color: q.active ? "var(--color-accent)" : "var(--color-neutral-500)", marginTop: "3px" }}></i>
                     <div style={{ display: "flex", flexDirection: "column", gap: "1px", minWidth: "0" }}>
-                      <span style={{ fontSize: "12.5px", color: q.active ? "var(--color-accent)" : "var(--color-neutral-300)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span title={String(q.label || "")} style={{ fontSize: "12.5px", color: q.active ? "var(--color-accent)" : "var(--color-neutral-300)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {q.label}
                       </span>
-                      <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)" }}>
-                        {q.when}
+                      <span style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "10.5px", color: "var(--color-neutral-500)", minWidth: "0" }}>
+                        <span style={{ whiteSpace: "nowrap" }}>{q.when}</span>
+                        <select value={q.catKey} onChange={q.setCat} onClick={(e) => e.stopPropagation()} title={"Filed under " + q.cat + " — pick a category to file it"} aria-label={"Category of " + q.label}
+                          style={{ font: "inherit", fontSize: "10.5px", maxWidth: "118px", padding: "1px 4px", borderRadius: "5px", border: "1px solid var(--color-divider)", background: "var(--color-surface)", color: q.catKey ? "var(--color-neutral-300)" : "var(--color-neutral-500)", cursor: "pointer" }}>
+                          {!q.catKey && q.cat !== "Unsorted" ? <option value="">{q.cat}</option> : null}
+                          {(q.catOpts || []).map((o) => <option key={o.v || "none"} value={o.v}>{o.l}</option>)}
+                        </select>
                       </span>
                     </div>
                     <button type="button" onClick={q.remove} title="Delete this session from this browser" style={{ font: "inherit", background: "transparent", border: "none", padding: "2px", margin: "0", cursor: "pointer", color: "var(--color-neutral-500)", opacity: "0.7", display: "flex", alignSelf: "start" }}>

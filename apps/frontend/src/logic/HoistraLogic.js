@@ -11,6 +11,11 @@ import { maintenanceMethods } from './maintenance.js';
 import { integrationsMethods } from './integrations.js';
 import { renderValsMethods } from './renderVals.js';
 import { routingMethods } from './routing.js';
+import { scopeMethods, SCOPE0 } from './scope.js';
+import { todayMethods } from './today.js';
+import { ledgerMethods } from './ledger.js';
+import { ctaMethods } from './actions.js';
+import { portfoliosMethods } from './portfolios.js';
 import { complianceLiveMethods } from './complianceLive.js';
 import { homeLiveMethods } from './homeLive.js';
 import { queueLiveMethods } from './queueLive.js';
@@ -195,7 +200,7 @@ export class HoistraLogic extends Controller {
     // The held document this session is answering (logic/chatCases.js).
     ...CC_CASE_DEFAULTS,
     ccPivot: "buildings", ccTab: 0, ccFocus: { kind: "building", name: "Bishopsgate Tower" }, nyView: "building",
-    ccQueue: null, ccQueueOpenId: null, currency: "GBP", freq: "30 min", channels: ["In-platform"], queueFilter: "All",
+    ccQueue: null, ccQueueOpenId: null, currency: SCOPE0.currency, scPortfolio: SCOPE0.scPortfolio, scBuilding: SCOPE0.scBuilding, pfList: null, pfOpen: false, scCountry: SCOPE0.scCountry, scPeriod: SCOPE0.scPeriod, scOpen: null, scQ: "", todayDone: {}, upIdx: null, upBatch: 0, lgTab: "ledger", lgStage: "all", lgCat: "all", trail: [], freq: "30 min", channels: ["In-platform"], queueFilter: "All",
     // Decision queue (queueLive.js): this browser's snoozes ("<company>|<item>" -> until ms),
     // whether snoozed cards are shown, and whether the Runs / Notify settings are open.
     queueSnoozes: {}, queueShowSnoozed: false, queueSettingsOpen: false,
@@ -422,10 +427,13 @@ export class HoistraLogic extends Controller {
     // The address and the tab follow a move (logic/routing.js), after any fix above has
     // settled where the person actually is.
     if (typeof this.routeAfterChange === "function") this.routeAfterChange(prev);
+    if (typeof this.trailAfterChange === "function") this.trailAfterChange(prev);
+    // The country the requests carry follows the scope bar (logic/scope.js).
+    if (typeof this.scopeAfterChange === "function") this.scopeAfterChange();
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, buildingPageMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods);
+Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, buildingPageMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods, scopeMethods, todayMethods, ledgerMethods, ctaMethods, portfoliosMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

@@ -225,10 +225,11 @@ def test_the_layout_prompt_teaches_finding():
     # whole as the title and also gave FRA-B-301-2025 as code, so the chat drew the code twice.)
     assert "leave the brackets out of the title and give that code as code" in system
     # (28 Oct 2026: 4 of 6 live Bishopsgate runs drew the BarChart, then dropped its column from the
-    # Table, and _rows_kept rejected the layout. A Table keeps every column; only a two-column copy
-    # of the chart is the repeat.)
-    assert "as a Table of only those two columns" in system
-    assert "never drop a column because a chart shows it" in system
+    # Table, and _rows_kept rejected the layout. A Table keeps every column.) Since 15 Dec 2026 a
+    # table with other columns gets no chart of one of them at all - the same figures drawn twice.
+    assert "never draw the same figures as both a chart and a Table" in system
+    assert "A Table keeps every column of the answer's table: never drop a column." in system
+    assert "a table with other columns stays a Table, with no chart of one of its columns" in system
 
 
 # ── 2 Nov 2026: a live Bishopsgate layout was thrown away whole for one card ──

@@ -129,7 +129,7 @@ export default function Users({ vals }) {
                 <div className="hv2" onClick={u.toggle} style={{ display: "grid", gridTemplateColumns: "22px minmax(180px,1.3fr) minmax(140px,1fr) 130px minmax(150px,1fr) 92px 28px", gap: "12px", alignItems: "center", padding: "11px 16px", cursor: "pointer" }}>
                   <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "11px", color: "var(--color-neutral-500)" }}>{u.arrow}</span>
                   <div style={{ minWidth: "0" }}>
-                    <div style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div title={String(u.name || "")} style={{ fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {u.name}
                       <span style={{ display: u.roleTagShow || "none", marginLeft: "8px", fontSize: "10px", padding: "1px 7px", borderRadius: "5px", border: "1px solid var(--color-divider)", color: "var(--color-neutral-400)", verticalAlign: "1px" }}>{u.roleTag}</span>
                     </div>

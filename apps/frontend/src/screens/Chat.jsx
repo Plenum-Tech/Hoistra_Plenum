@@ -537,7 +537,7 @@ export default function Chat({ vals }) {
                 <React.Fragment key={f.key}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "5px 9px", borderRadius: "7px", border: "1px solid var(--color-divider)", background: "var(--color-surface)", fontSize: "11px", maxWidth: "100%" }}>
                     <i className={`ph ${f.icon}`} style={{ fontSize: "12px", color: "var(--color-accent)", flexShrink: "0" }}></i>
-                    <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                    <span title={String(f.name || "")} style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
                     <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-neutral-500)", flexShrink: "0" }}>{f.size}</span>
                     <button type="button" className="hv21" onClick={f.drop} title={"Remove " + f.name} style={{ ...BARE, display: "flex", opacity: "0.6", flexShrink: "0" }}>
                       <i className="ph ph-x" style={{ fontSize: "10px" }}></i>
@@ -613,7 +613,7 @@ export default function Chat({ vals }) {
                     {(vals.cbMatches || []).map((b) => (
                       <React.Fragment key={b.id}>
                         <button type="button" className="hv13" onClick={b.pick} style={{ ...BARE, display: "flex", alignItems: "center", gap: "8px", padding: "6px 8px", borderRadius: "6px", cursor: "pointer", textAlign: "left", background: b.on ? "var(--color-accent-900)" : "transparent" }}>
-                          <span style={{ flex: "1", minWidth: "0", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
+                          <span title={String(b.name || "")} style={{ flex: "1", minWidth: "0", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
                           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-neutral-500)", flexShrink: "0" }}>{b.code}</span>
                         </button>
                       </React.Fragment>

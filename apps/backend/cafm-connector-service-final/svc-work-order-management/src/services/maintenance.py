@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.logging import get_logger
 from . import inspection_intelligence as ii
+from . import period as period_svc
 
 log = get_logger(__name__)
 
@@ -228,9 +229,13 @@ def held_sources(labels: list[str], pages: frozenset[str] | None) -> list[str]:
 async def decisions(
     session: AsyncSession, *, building_ids: list[UUID] | None, limit: int = 200,
     state: str | None = None, source: str | None = None, group_by: str | None = None,
-    pages: frozenset[str] | None = None,
+    pages: frozenset[str] | None = None, period: str | None = None,
 ) -> dict[str, Any]:
     """Every decision the property manager owes, across both places one can arrive from.
+
+    ``period`` (the scope bar's, services/period.py) keeps the decisions raised inside it: a
+    work order by when it was created, an approvals item by when it was queued. None is every
+    decision still owed, whenever it was raised — what the top bar's Critical reads.
 
     A work order carries its own state. An approvals item is a decision that does not have
     a work order yet — the module that raised it says one should exist — so its ``work_order``
@@ -249,6 +254,7 @@ async def decisions(
     # Read to the cap rather than to the page size: the counts below are over everything in
     # scope, and slicing to `limit` happens once, at the end.
     fetch = COUNT_CAP
+    win = period_svc.window(period)
 
     # Both spellings exist on one database and only one is populated per row, so take the
     # first that is actually there rather than the first that exists as a column.
@@ -263,6 +269,10 @@ async def decisions(
         due = _pick(wo, "sla_due_at", "scheduled_date")
         title = _pick(wo, "title", "issue_description", "description")
         clause, params = _scope_sql(building_ids, "w.building_id")
+        if "created_at" in wo:
+            pclause, pparams = period_svc.clause("w.created_at", win)
+            clause += pclause
+            params.update(pparams)
 
         # The state is decided in SQL, not after the rows come back. Deciding it in Python
         # meant the LIMIT ran first: where the newest two hundred orders are all completed,
@@ -348,7 +358,7 @@ async def decisions(
                 "priority": r["priority"], "due": r["due"],
             })
 
-    out.extend(await _decisions_from_approvals(session, building_ids=building_ids, limit=fetch))
+    out.extend(await _decisions_from_approvals(session, building_ids=building_ids, limit=fetch, win=win))
     out = held_decisions(out, pages)
     out.sort(key=lambda d: (STATE_ORDER.get(d["state"], 9), str(d.get("building") or "")))
 
@@ -477,6 +487,7 @@ def _num(v: Any) -> float | None:
 
 async def _decisions_from_approvals(
     session: AsyncSession, *, building_ids: list[UUID] | None, limit: int,
+    win: "tuple[datetime, datetime] | None" = None,
 ) -> list[dict[str, Any]]:
     """Decisions raised by another module, which have no work order yet.
 
@@ -524,6 +535,8 @@ async def _decisions_from_approvals(
         f" AND COALESCE(c.raw_metadata->>'{flag}', '') IN ('', 'false', '0')"
         for flag in HIDDEN_CERTIFICATE_FLAGS
     ) if "raw_metadata" in cc else ""
+    in_period, pparams = period_svc.clause("q.created_at", win)
+    params.update(pparams)
     sql = f"""
         SELECT q.id::text AS id, q.related_entity_type AS kind, q.summary AS summary,
                q.severity AS severity, q.source_feature AS feature,
@@ -536,7 +549,7 @@ async def _decisions_from_approvals(
           FROM plenum_cafm.approvals_queue_items q
           {joins}
           LEFT JOIN plenum_cafm.buildings b ON b.building_id::text = {resolved}
-         WHERE q.status = 'pending' AND {resolved} IS NOT NULL{where_scope}{visible_cert}
+         WHERE q.status = 'pending' AND {resolved} IS NOT NULL{where_scope}{visible_cert}{in_period}
          ORDER BY q.created_at DESC NULLS LAST
          LIMIT :lim"""
     sql = sql.format(cert_expiry=cert_expiry, cert_ref=cert_ref, cert_kind=cert_kind)
@@ -567,6 +580,7 @@ def _iso_date(v: Any) -> Any:
 
 async def inspections(
     session: AsyncSession, *, building_ids: list[UUID] | None, limit: int = 200,
+    period: str | None = None,
 ) -> dict[str, Any]:
     """Inspection reports, with the thing the screen exists to show: whether the
     recommendation ever became a work order.
@@ -597,6 +611,10 @@ async def inspections(
     if ids is not None:
         clause = " AND a.building_id = ANY(CAST(:scope_b AS uuid[]))"
         params["scope_b"] = ids
+    # The scope bar's period: reports inspected inside it (services/period.py).
+    pclause, pparams = period_svc.clause("i.inspection_date::timestamptz", period_svc.window(period))
+    clause += pclause
+    params.update(pparams)
 
     sql = f"""
         SELECT i.id::text            AS id,
@@ -1403,9 +1421,12 @@ async def mark_statutory(session: AsyncSession, rows: list[dict[str, Any]], *,
 
 async def overview(
     session: AsyncSession, *, building_ids: list[UUID] | None,
-    pages: frozenset[str] | None = None,
+    pages: frozenset[str] | None = None, period: str | None = None,
 ) -> dict[str, Any]:
     """The four cards across the top of the Maintenance screen, in one call.
+
+    ``period`` (the scope bar's) narrows the two decision cards to decisions raised inside it;
+    the recommendations and PPM cards read their own windows and are not narrowed.
 
     Each card returns the sub-counts printed underneath it, not just the headline number —
     "2 blocked · 4 to raise · 2 deviating" is the part that tells somebody what to do next.
@@ -1413,7 +1434,9 @@ async def overview(
     # Named only for a caller held to some pages, so a caller with every page makes the call
     # this always made.
     held = {"pages": pages} if pages is not None else {}
-    dec = await decisions(session, building_ids=building_ids, limit=1000, **held)
+    # Named only when the scope bar set one, for the same reason as `held` above.
+    in_period = {"period": period} if period else {}
+    dec = await decisions(session, building_ids=building_ids, limit=1000, **in_period, **held)
     # decisions() marks each row statutory or not (mark_statutory), so the chip and the card
     # agree by construction rather than by two counts happening to match.
     marked = sum(1 for d in dec.get("decisions", []) if d.get("statutory"))

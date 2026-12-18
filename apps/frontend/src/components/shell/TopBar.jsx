@@ -17,24 +17,15 @@ export default function TopBar({ vals }) {
           </span>
         </div>
         <div style={{ flex: "1" }}></div>
-        <div style={{ display: "flex", alignItems: "center", gap: "2px", padding: "2px", borderRadius: "7px", border: "1px solid var(--color-divider)" }}>
-          {(vals.currencies || []).map((c, $index) => (
-            <React.Fragment key={$index}>
-              <div onClick={c.pick} title="Reporting currency" style={{ fontSize: "11px", padding: "4px 9px", borderRadius: "5px", cursor: "pointer", color: c.fg, background: c.bg }}>
-                {c.label}
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
-        {/* The Decision queue pill (17 Nov 2026): "1 urgent · 734 pending". Filled and pulsing
-            only while something urgent waits; otherwise a quiet outline, so a big standing count
-            no longer shouts on every page. "— Pending" until the queue has been read. */}
-        <button type="button" className="hv7" onClick={vals.toggleQueue} title={vals.queueBadgeTitle} aria-label={"Decision queue: " + vals.queueBadgeText}
+        {/* Critical (14 Dec 2026, was Pending): "3 Critical" — the P1 decisions, oldest first, at
+            most 10. Filled and pulsing while any P1 waits; otherwise a quiet outline.
+            "— Critical" until the queue has been read. */}
+        <button type="button" className="hv7" onClick={vals.toggleQueue} title={vals.queueBadgeTitle} aria-label={"Critical decisions: " + vals.queueBadgeText}
           style={{ font: "inherit", margin: "0", animation: vals.queueBadgeHot ? "pendingBlink 2.4s ease-in-out infinite" : "none", display: "flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap", flexShrink: "0", fontSize: "13px", padding: "8px 15px", borderRadius: "7px", cursor: "pointer",
             border: vals.queueBadgeHot ? "1px solid transparent" : "1px solid var(--color-divider)",
             background: vals.queueBadgeHot ? "var(--st-warn)" : "var(--color-surface)",
             color: vals.queueBadgeHot ? "var(--accent-ink)" : "var(--color-text)" }}>
-          <i className={vals.queueBadgeHot ? "ph ph-bell-ringing" : "ph ph-bell"} style={{ fontSize: "15px" }}></i>
+          <i className="ph ph-warning-diamond" style={{ fontSize: "15px" }}></i>
           <span style={{ fontVariantNumeric: "tabular-nums" }}>
             {vals.queueBadgeText}
           </span>
@@ -65,54 +56,6 @@ export default function TopBar({ vals }) {
           <i className="ph ph-download-simple" style={{ fontSize: "12px" }}></i>
           <span>{"Export"}</span>
         </div>
-        {vals.bldShow ? (
-          <div style={{ position: "relative", flexShrink: "0" }}>
-            <div className="hv2" onClick={vals.bldToggle} title="Choose the building you are working in" style={{ display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", fontSize: "11px", padding: "5px 10px", borderRadius: "7px", cursor: "pointer", border: `1px solid ${vals.bldScoped ? "var(--color-accent)" : "var(--color-divider)"}`, color: vals.bldScoped ? "var(--color-accent)" : "var(--color-neutral-500)" }}>
-              <i className="ph ph-buildings" style={{ fontSize: "12px" }}></i>
-              <span style={{ maxWidth: "168px", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {vals.bldLabel}
-              </span>
-              <i className="ph ph-caret-down" style={{ fontSize: "10px" }}></i>
-            </div>
-            {vals.bldOpen ? (
-              <div style={{ position: "absolute", top: "34px", right: "0", zIndex: "70", width: "282px", borderRadius: "10px", background: "var(--color-surface)", boxShadow: "var(--shadow-lg)", overflow: "hidden", animation: "fadeUp 0.16s ease both" }}>
-                <div style={{ padding: "9px 11px", borderBottom: "1px solid var(--color-divider)" }}>
-                  <input value={vals.bldQuery} onChange={vals.bldSetQuery} placeholder={vals.bldPlaceholder} autoFocus style={{ width: "100%", boxSizing: "border-box", fontSize: "12px", padding: "6px 9px", borderRadius: "6px", border: "1px solid var(--color-divider)", background: "var(--color-bg)", color: "var(--color-text)", outline: "none", fontFamily: "inherit" }} />
-                </div>
-                <div className="hv2" onClick={vals.bldAllRow.click} style={{ display: "flex", alignItems: "center", gap: "9px", padding: "9px 13px", fontSize: "12.5px", color: vals.bldAllRow.fg, cursor: "pointer", borderBottom: "1px solid var(--color-divider)" }}>
-                  <i className="ph ph-buildings" style={{ fontSize: "14px", color: "var(--color-neutral-500)" }}></i>
-                  <span style={{ flex: "1" }}>
-                    {vals.bldAllRow.label}
-                  </span>
-                  <i className="ph ph-check" style={{ fontSize: "12px", color: "var(--color-accent)", display: vals.bldAllRow.tickShow }}></i>
-                </div>
-                <div style={{ maxHeight: "292px", overflowY: "auto" }}>
-                  {(vals.bldRows || []).map((b, $index) => (
-                    <React.Fragment key={b.id || $index}>
-                      <div className="hv2" onClick={b.click} style={{ display: "flex", alignItems: "center", gap: "9px", padding: "8px 13px", fontSize: "12.5px", color: b.fg, cursor: "pointer" }}>
-                        <i className="ph ph-building" style={{ fontSize: "14px", color: "var(--color-neutral-500)" }}></i>
-                        <span style={{ flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {b.label}
-                        </span>
-                        {b.code ? (
-                          <span style={{ fontSize: "10.5px", color: "var(--color-neutral-400)", fontFamily: "var(--font-mono, monospace)" }}>
-                            {b.code}
-                          </span>
-                        ) : null}
-                        <i className="ph ph-check" style={{ fontSize: "12px", color: "var(--color-accent)", display: b.tickShow }}></i>
-                      </div>
-                    </React.Fragment>
-                  ))}
-                  {vals.bldNoMatch ? (
-                    <div style={{ padding: "12px 13px", fontSize: "12px", color: "var(--color-neutral-500)" }}>
-                      {"No building matches that."}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
         {/* Support is the orchestrator in a support session (logic/support.js) — help topics,
             "did this sort it out?", and an email to Plenum when it did not. */}
         <button type="button" className={"sup-top" + (vals.supTopActive ? " is-on" : "")} onClick={vals.openSupportTop} title="Get help from the orchestrator, or email the Plenum team">
@@ -165,6 +108,73 @@ export default function TopBar({ vals }) {
           ) : null}
         </div>
 
+        {/* The global scope bar (Hoistra v2 section 2, logic/scope.js): Portfolio, Country,
+            Building, Period and Currency, the prototype's bar field for field. One setting for
+            every page; Reset once Portfolio, Country or Building differs from its default. */}
+        <div style={{ order: "99", flex: "1 1 100%", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 8px", padding: "8px 0 0", borderTop: "1px solid var(--color-divider)" }}>
+          <span style={{ fontSize: "9.5px", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--color-neutral-500)", display: "flex", alignItems: "center", gap: "6px", marginRight: "4px" }}>
+            <i className="ph ph-crosshair-simple" aria-hidden="true" style={{ fontSize: "12px" }}></i>{"Scope"}
+          </span>
+          {vals.scAnyOpen ? <div onClick={vals.scClose} style={{ position: "fixed", inset: "0", zIndex: "79" }}></div> : null}
+          {(vals.scopeFields || []).map((f) => (
+            <div key={f.key} style={{ position: "relative", zIndex: f.open ? "81" : "auto" }}>
+              <button type="button" className="sc-trig" onClick={f.toggle} aria-expanded={f.open} aria-haspopup="listbox"
+                style={{ font: "inherit", margin: "0", display: "flex", alignItems: "center", gap: "6px", padding: "4px 9px", borderRadius: "7px", border: "1px solid " + (f.edged ? "var(--color-accent)" : "var(--color-divider)"), background: f.open ? "var(--color-neutral-900)" : "var(--color-surface)", cursor: "pointer", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: "10px", color: "var(--color-neutral-500)" }}>{f.label}</span>
+                <span style={{ fontSize: "11.5px", color: "var(--color-text)", maxWidth: "170px", overflow: "hidden", textOverflow: "ellipsis" }}>{f.display}</span>
+                <i className="ph ph-caret-down" aria-hidden="true" style={{ fontSize: "10px", color: "var(--color-neutral-500)", transform: f.open ? "rotate(180deg)" : "none", transition: "transform 0.15s ease" }}></i>
+              </button>
+              {f.open ? (
+                <div style={{ position: "absolute", top: "calc(100% + 6px)", left: f.right ? "auto" : "0", right: f.right ? "0" : "auto", zIndex: "80", width: f.w, maxWidth: "calc(100vw - 24px)", background: "var(--color-surface)", border: "1px solid var(--color-divider)", borderRadius: "11px", boxShadow: "var(--shadow-lg)", overflow: "hidden", animation: "fadeUp 0.14s ease both" }}>
+                  {f.search ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 11px", borderBottom: "1px solid var(--color-divider)" }}>
+                      <i className="ph ph-magnifying-glass" aria-hidden="true" style={{ fontSize: "13px", color: "var(--color-neutral-500)" }}></i>
+                      <input className="input" autoFocus value={f.q} onChange={f.setQ} onKeyDown={f.onKey} placeholder={f.ph} aria-label={f.ph}
+                        style={{ flex: "1", minWidth: "0", background: "transparent", border: "none", outline: "none", padding: "0", fontSize: "12.5px", color: "var(--color-text)", fontFamily: "var(--font-body)" }} />
+                      <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-neutral-500)", border: "1px solid var(--color-divider)", borderRadius: "4px", padding: "1px 5px" }}>{"esc"}</span>
+                    </div>
+                  ) : null}
+                  <div role="listbox" aria-label={f.label} style={{ maxHeight: "264px", overflowY: "auto", padding: "4px" }}>
+                    {f.rows.map((o) => o.head ? (
+                      <div key={o.key} style={{ padding: "9px 9px 4px", fontSize: "9.5px", letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>{o.title}</div>
+                    ) : (
+                      <button key={o.key} type="button" role="option" aria-selected={o.on} className="sc-opt" onClick={o.pick}
+                        style={{ font: "inherit", width: "100%", textAlign: "left", border: "none", display: "flex", alignItems: "center", gap: "9px", padding: "7px 9px", borderRadius: "7px", cursor: "pointer", background: o.on ? "var(--color-neutral-900)" : "transparent" }}>
+                        {o.code ? <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", minWidth: "28px" }}>{o.code}</span> : null}
+                        <span style={{ flex: "1", minWidth: "0", fontSize: "12.5px", color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.l}</span>
+                        <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{o.meta}</span>
+                        <i className="ph ph-check" aria-hidden="true" style={{ fontSize: "12px", color: "var(--color-accent)", visibility: o.on ? "visible" : "hidden" }}></i>
+                      </button>
+                    ))}
+                    {f.empty ? <div style={{ padding: "14px 10px", fontSize: "12px", color: "var(--color-neutral-500)" }}>{"No matches for “" + f.q + "”"}</div> : null}
+                  </div>
+                  {f.note ? <div style={{ padding: "8px 11px", borderTop: "1px solid var(--color-divider)", fontSize: "10.5px", lineHeight: "1.4", color: "var(--color-neutral-500)" }}>{f.note}</div> : null}
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {vals.scopeResetShow ? (
+            <button type="button" onClick={vals.scopeReset} style={{ font: "inherit", fontSize: "11px", color: "var(--color-accent)", background: "none", border: "none", padding: "0", cursor: "pointer", marginLeft: "2px" }}>{"Reset"}</button>
+          ) : null}
+        </div>
+        {/* The back path (Hoistra v2, 14 Dec 2026): Home › each page walked. A full row of its
+            own under the bar; every crumb but the page you are on takes you back to it. */}
+        {vals.trailShow ? (
+          <nav aria-label="Back path" style={{ order: "100", flex: "1 1 100%", display: "flex", alignItems: "center", gap: "7px", flexWrap: "wrap", fontSize: "11px", padding: "0 0 2px" }}>
+            <i className="ph ph-signpost" aria-hidden="true" style={{ fontSize: "11px", color: "var(--color-neutral-600)" }}></i>
+            {(vals.trailItems || []).map((t, i) => (
+              <React.Fragment key={i}>
+                {i ? <span aria-hidden="true" style={{ color: "var(--color-neutral-700)" }}>{"›"}</span> : null}
+                {t.here ? (
+                  <span aria-current="page" style={{ color: "var(--color-text)", whiteSpace: "nowrap" }}>{t.label}</span>
+                ) : (
+                  <button type="button" className="hv13" onClick={t.go} style={{ font: "inherit", background: "none", border: "none", padding: "0", cursor: "pointer", color: "var(--color-neutral-500)", whiteSpace: "nowrap" }}>{t.label}</button>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
+        ) : null}
+
         {/* ── What the export contains ───────────────────────────────────────
             The panel IS the answer to "is everything in there". Row counts per
             table on the left; on the right every table deliberately left out,
@@ -190,7 +200,7 @@ export default function TopBar({ vals }) {
                     <div style={{ fontSize: "10.5px", letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-neutral-500)", marginBottom: "7px" }}>{"In the file"}</div>
                     {(vals.oxTables || []).map((t, $i) => (
                       <div key={$i} style={{ display: "flex", alignItems: "baseline", gap: "9px", padding: "3px 0", opacity: t.dim, borderBottom: "1px solid var(--color-divider)" }}>
-                        <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "11px", flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</span>
+                        <span title={String(t.name || "")} style={{ fontFamily: "ui-monospace,monospace", fontSize: "11px", flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</span>
                         <span style={{ fontSize: "11px", color: "var(--color-text)" }}>{t.rows}</span>
                       </div>
                     ))}

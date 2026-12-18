@@ -168,5 +168,26 @@ export const opsApi = {
   // recommendations, meter readings — never from a constant. Budgets are null until a
   // budget ledger exists, and the payload says so.
   valueSummary: (query) =>
-    apiFetch(B, '/api/value/summary', { query: withOrg(query) })
+    apiFetch(B, '/api/value/summary', { query: withOrg(query) }),
+  // The Value Ledger: the same records one line at a time, each with its stage, evidence and
+  // owner (engines/value_lines.py). Read-only.
+  valueLedger: (query) =>
+    apiFetch(B, '/api/value/ledger', { query: withOrg(query), timeoutMs: 30000 }),
+
+  // The company's portfolios (svc-operations-intelligence engines/portfolios.py): listed to everyone,
+  // changed by an administrator. `configured: false` until the database has the portfolio columns.
+  portfolios: () => apiFetch(B, '/api/portfolios', { query: withOrg({}), timeoutMs: 15000 }),
+  createPortfolio: (body) => apiFetch(B, '/api/portfolios', { method: 'POST', query: withOrg({}), body: body, timeoutMs: 15000 }),
+  updatePortfolio: (id, body) => apiFetch(B, '/api/portfolios/' + encodeURIComponent(id), { method: 'PATCH', query: withOrg({}), body: body, timeoutMs: 15000 }),
+  deletePortfolio: (id) => apiFetch(B, '/api/portfolios/' + encodeURIComponent(id), { method: 'DELETE', query: withOrg({}), timeoutMs: 15000 }),
+  setPortfolioBuildings: (id, buildingIds) => apiFetch(B, '/api/portfolios/' + encodeURIComponent(id) + '/buildings', { method: 'PUT', query: withOrg({}), body: { building_ids: buildingIds }, timeoutMs: 20000 }),
+
+  // A decision on one flagged invoice line: challenge (dispute) | reject | approve (as charged).
+  // Kept on the invoice's verification, which is where the Value Ledger reads it.
+  decideInvoiceLine: (verificationId, lineId, decision, notes) =>
+    apiFetch(B, '/api/contract-performance/invoices/' + encodeURIComponent(verificationId) + '/lines/decide', {
+      method: 'POST',
+      body: { line_id: String(lineId), decision: decision, pm_notes: notes || null },
+      timeoutMs: 20000
+    })
 };

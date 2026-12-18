@@ -60,7 +60,8 @@ const { renderToStaticMarkup } = await import('react-dom/server');
 const words = (vals) => renderToStaticMarkup(React.createElement(Home, { vals }))
   .replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
-const TILES = ['Hoist Score', 'Portfolio P&L', 'Hoist Crons', 'Platform value'];
+// The full platform's cards since the Home restructure (14 Dec 2026): Hoist Crons left Home.
+const TILES = ['Hoist Score', 'Exposure at risk', 'Decisions owed to you', 'Portfolio P&L', 'Platform value'];
 
 // ── the flag ────────────────────────────────────────────────────────────────────────────────
 test('a consultant gets the query-only Home', () => {
@@ -85,7 +86,7 @@ test("a consultant's Home still has the question box", () => {
   assert.ok(html.includes('placeholder="' + vals.homePh + '"'), 'no question box');
 });
 
-test("an administrator's Home still draws all four tiles", () => {
+test("an administrator's Home still draws every card", () => {
   const w = words(valsFor(ADMIN));
   for (const t of TILES) assert.ok(w.includes(t), t + ' is missing');
 });

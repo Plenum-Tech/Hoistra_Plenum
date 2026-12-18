@@ -875,7 +875,13 @@ export function shapeLiveVendors(input, now) {
 export const vendorsLiveMethods = {
   // Shaped once per load — renderVals runs on every keystroke.
   vpModel() {
-    const raw = this.state.vpRaw, reg = this.state.ccLive, list = this.state.vmRows, gone = this.state.vdlGone;
+    const raw = this.state.vpRaw, reg = this.state.ccLive, gone = this.state.vdlGone;
+    // The vendor list itself (cafm-connector) is the whole company's and knows nothing of the scope
+    // bar. Every other source here is read for the buildings in scope, so while the bar narrows,
+    // a vendor known only from the list - nothing on file for those buildings - is not one of
+    // theirs and is left out (15 Dec 2026: a three-building portfolio listed all 168 vendors).
+    const narrowed = !!(this._scopeKey && this._scopeKey !== '||');
+    const list = narrowed ? null : this.state.vmRows;
     const m = this._vpMemo;
     if (m && m.raw === raw && m.reg === reg && m.list === list && m.gone === gone) return m.model;
     // The vendors on record that the compliance register says serve a building, so the

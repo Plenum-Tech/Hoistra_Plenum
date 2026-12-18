@@ -1,7 +1,9 @@
 import { docLabel } from './chatCases.js';
 import { choiceCards, choiceIntro } from './choiceCards.js';
-import { filterQueue, queueFiltersFor, queueBadge, isUrgent } from './queueLive.js';
+const PERIOD_NAME = { today: "Today", "7d": "Last 7 days", mtd: "Month to date", qtd: "Quarter to date", "12m": "Last 12 months" };
+import { filterQueue, queueFiltersFor, queueBadge, isUrgent, decisionsOf, criticalOf, p1Of } from './queueLive.js';
 import { plainFailure } from './plainErrors.js';
+import { actionOf } from './today.js';
 import { instanceReports, instanceShowsModule } from './instances.js';
 // renderVals — the view model — everything the templates read.
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
@@ -11,7 +13,7 @@ import { COUNTRY_SHORT, fmtDateTime } from './homeLive.js';
 import { domainOf } from './chat.js';
 import { vendorsExtrasBanner } from './workbookExtras.js';
 import { historyNote } from './emailHistory.js';
-import { DAYS, cardStatusBadge, flattenCards, reportQuestionFor } from './reports.js';
+import { DAYS, cardStatusBadge, flattenCards, reportQuestionFor, pageSource } from './reports.js';
 import { hiddenFor } from './reportCards.js';
 import { ago, shapeSessionList, sessionIcon, spaceKeyOf, questionCount, ownSessions } from './sessions.js';
 import { memoriesPageVals } from './memoriesPage.js';
@@ -185,6 +187,13 @@ export function emDoneTone(text) {
   return "ok";
 }
 
+// The tools a reply's footer lists: what read or did something, not how the answer was presented,
+// nor the orchestrator's own plumbing - "task" is the hand-off to a sub-agent, and a reply footed
+// "task" named nothing the reader could use (15 Dec 2026).
+const PRESENTATION_TOOLS = new Set(["compliance_pipeline", "compliance_response", "planner", "openui_view",
+  "task", "select_skill", "select_agent", "write_todos", "read_todos"]);
+export const shownTools = (calls) => (calls || []).filter((t, j, a) => t && !PRESENTATION_TOOLS.has(t) && a.indexOf(t) === j);
+
 export const renderValsMethods = {
   // Live rows only. The seed list has names with no id behind them, and resolving one to a
   // fabricated key would file a document against a building that does not exist.
@@ -250,14 +259,22 @@ export const renderValsMethods = {
     const qCard = (d) => {
       const open = () => this.queueOpenItem(d);
       return {
-        key: d.key, title: d.title, meta: d.meta, money: d.money, icon: d.icon, module: d.module,
+        key: d.key, title: d.title, meta: d.meta, money: d.money, icon: d.icon, module: d.module, priority: d.priority || "",
         color: t(d.tone).color, bg: t(d.tone).bg, click: open, open: open,
         urgent: isUrgent(d), snoozable: !d.info, snoozed: !!qSnoozes[d.key],
+        // The action that resolves it, asked of the orchestrator (logic/today.js).
+        cta: actionOf(d).cta, ctaIcon: actionOf(d).icon,
+        run: d.kind === "platform" ? open : () => { this.setState({ queueOpen: false, queueAll: false }); this.askNew(actionOf(d).ask); },
         snooze: () => this.queueSnooze(d.key),
         unsnooze: () => this.queueUnsnooze(d.key)
       };
     };
     const qFilter = queueFiltersFor(instReports).indexOf(s.queueFilter) > -1 ? s.queueFilter : "All";
+    // The drawer opens on Critical (the P1 decisions, oldest first, at most CRITICAL_MAX);
+    // Home's "Decisions owed to you" opens it on every open decision (s.queueAll).
+    const qInMode = (items) => (s.queueAll ? items : criticalOf(items));
+    const qShown = qInMode(filterQueue(qPool, qFilter));
+    const qOwedHere = decisionsOf(filterQueue(qPool, qFilter)).length;
     // Sessions and reports are one shared browser store, not per-account (see
     // makeSession()'s own comment) — every account that has ever signed in in this tab,
     // superadmin's view-as-company included, left its own rows in the same arrays. These
@@ -472,6 +489,11 @@ export const renderValsMethods = {
     // The conversation page as a support session (logic/supportVals.js).
     const supV = supportVals(this);
 
+    // The vendor on screen, for the path line (only read on the vendors page).
+    const trailVendor = (() => {
+      if (s.view !== "vp" || typeof this.vpModel !== "function") return "";
+      try { const vm = this.vpModel(); const v = vm && vm.live ? (vm.vendors || []).find((x) => x.id === s.vpVendor) : null; return v ? v.name : ""; } catch (e) { return ""; }
+    })();
     const vals = {
       // The signed-in account's real company, from login/refresh — never the seed
       // portfolio's name. Blank rather than a placeholder before the account has loaded.
@@ -491,9 +513,9 @@ export const renderValsMethods = {
           ]
         : [s.homeLoading ? "Reading your portfolio…" : "Your portfolio has not been read yet"],
       heroLive: heroLive,
-      // Home's four tiles. All drawn, except for a user with an access role, whose tiles with
+      // Home's gated tiles (Decisions owed is always drawn). All drawn, except for a user with an access role, whose tiles with
       // nothing of theirs in them are left out (accessRoles.js roleHome, via instVals).
-      homeTiles: { score: true, pnl: true, value: true },
+      homeTiles: { score: true, pnl: true, value: true, exposure: true },
       // A compliance page reached in an instance without Compliance (an old link, a stored view)
       // shows Home rather than the console or a blank page (ccBlocked).
       // A page the instance does not offer (the graph after a switch of instance) falls back Home
@@ -517,30 +539,49 @@ export const renderValsMethods = {
       })() + ". The question goes to the engine that owns the answer, and how the answer was produced is shown with it — step by step.",
       queueOpen: s.queueOpen, paletteOpen: s.paletteOpen, detailOpen: !!detail,
       vendorDrawerOpen: !!(s.vdOpen && s.signedIn), vd: s.vdOpen && s.signedIn ? this.vendorDrawerVals() : null,
-      toggleQueue: () => this.setState((p) => ({ queueOpen: !p.queueOpen, acctOpen: false, paletteOpen: false, detail: null }), () => {
+      toggleQueue: () => this.setState((p) => ({ queueOpen: !p.queueOpen, queueAll: false, acctOpen: false, paletteOpen: false, detail: null }), () => {
         // "On demand" means the run happens when you come for it: opening the drawer
         // re-reads the queue's sources. Silent — the fresh rows are on screen.
         if (this.state.queueOpen && this.state.freq === "On demand") this.queueRefresh({ silent: true });
         else if (this.state.queueOpen) { this.queueSeenInit(); this.queueModel().items.forEach((i) => { if (this._qSeen) this._qSeen[i.key] = true; }); }
       }),
-      closeQueue: () => this.setState({ queueOpen: false }),
-      // What waits on someone, less what this browser snoozed; null until a read answers.
+      closeQueue: () => this.setState({ queueOpen: false, queueAll: false }),
+      // Home's "Decisions owed to you": the same drawer, every open decision.
+      openOwed: () => this.setState({ queueOpen: true, queueAll: true, acctOpen: false, paletteOpen: false, detail: null }),
+      // How many are in Critical (at most CRITICAL_MAX), less what this browser snoozed; null until a read answers.
       queueCount: qBadge.total, query: s.query,
-      // The pill: "1 urgent · 734 pending", loud (filled, pulsing) only when something is urgent.
+      // The pill: "10 Critical", loud (filled, pulsing) only when a risk item is among them.
       queueBadgeText: qBadge.text,
       queueBadgeHot: qBadge.hot,
       queueBadgeTitle: !qlm.live ? "The decision queue has not been read yet"
-        : (qBadge.urgent ? qBadge.urgent + " urgent — lapsed, blocked or critical" : "Nothing urgent is waiting")
-          + (qPool.filter((d) => !isUrgent(d)).length ? " · " + qPool.filter((d) => !isUrgent(d)).length + " more in the queue" : "")
+        : (qBadge.total ? qBadge.total + " P1 " + (qBadge.total === 1 ? "decision" : "decisions") + ", oldest first" : "No P1 decision is waiting")
+          + (qBadge.p1 > qBadge.total ? " · " + (qBadge.p1 - qBadge.total) + " more P1" : "")
+          + " · " + qBadge.owed + " decisions owed in all"
           + (qSnoozedPool.length ? " · " + qSnoozedPool.length + " snoozed" : ""),
-      // The drawer's own line: both numbers, so the pill's count is never mistaken for the total.
+      // The drawer's own line: Critical against the whole, so the pill's count is never mistaken for the total.
       queueHeadLine: !qlm.live ? "Not read yet"
-        : qBadge.urgent + " urgent · " + qPool.filter((d) => !isUrgent(d)).length + " other",
+        : qBadge.p1 + " P1 · " + qBadge.owed + " decisions owed in all",
       chainOpen: s.chainOpen, chainIcon: s.chainOpen ? "ph-caret-down" : "ph-caret-right",
       toastOn: !!s.toast, toast: s.toast, askedQuery: s.askedQuery,
       themeIcon: s.dark ? "ph-sun" : "ph-moon",
       themeLabel: s.dark ? "Back to paper" : "Plant room / night shift",
       toggleTheme: () => this.toggleTheme(),
+      // Close the loop (logic/today.js): the Home strip and the Today page, from the queue's
+      // open decisions; and the action on each drawer card (qCard above).
+      ...this.todayVals(s, decisionsOf(qPool), (d) => t(d.tone)),
+      // The global scope bar (scope.js): Country, Reset; the building and currency controls are
+      // auth.js's bld* and `currencies` below.
+      ...this.scopeVals(s),
+      ...this.pfVals(s),
+      // The back path under the top bar (routing.js trailAfterChange): Home, then each page
+      // walked; every crumb but the page you are on goes back to it.
+      trailShow: s.signedIn && s.view !== "home" && s.view !== "instances" && (s.trail || []).length > 0,
+      trailItems: [{ label: "Home", here: false, go: () => { window.scrollTo(0, 0); this.setState({ view: "home", detail: null, queueOpen: false, trail: [] }); } }]
+        .concat((s.trail || []).map((x, i, all) => ({
+          // On a vendor's scorecard the path names the vendor: "Vendors · Meridian Lifts".
+          label: x.label + (i === all.length - 1 && s.view === "vp" && trailVendor ? " · " + trailVendor : ""), here: i === all.length - 1,
+          go: () => { window.scrollTo(0, 0); this.setState(Object.assign({}, x.place, { detail: null, queueOpen: false })); }
+        }))),
       // Going Home leaves the navigator as it was, like every other page change.
       goHome: () => this.setState({ view: "home", detail: null, queueOpen: false }),
 
@@ -673,7 +714,7 @@ export const renderValsMethods = {
         label: { GBP: "£", USD: "$", AED: "AED", SGD: "S$" }[c],
         fg: c === s.currency ? "var(--accent-ink)" : "var(--color-neutral-500)",
         bg: c === s.currency ? "var(--color-accent)" : "transparent",
-        pick: () => this.setState({ currency: c })
+        pick: () => this.scopeSave({ currency: c })
       })),
 
       customOpen: s.freq === "Custom",
@@ -715,7 +756,23 @@ export const renderValsMethods = {
       pvRows: hmValue
         ? hm.value.rows.map((r) => ({ head: r.head, detected: r.detected }))
         : VALUE_LEDGER.map((r) => ({ head: r.mod, detected: "—" })),
-      pvOpen: () => this.orchWith("Platform value ledger · " + (hmValue ? hm.value.year : "2026"), "All modules", "value", {}),
+      // The Home card as the prototype lays it out: delivered value, the split against what is
+      // still only detected, then cost and payback. Platform cost is the credits used (admins'
+      // usage read); a credit carries no price on record, so payback has no figure to stand on.
+      pvDelivered: hmValue ? hm.value.saved : "—",
+      pvSub: "Delivered on actioned findings · " + (s.scPeriod && s.scPeriod !== "ytd" ? ((PERIOD_NAME[s.scPeriod] || "").toLowerCase() || s.scPeriod)
+        : (hmValue ? hm.value.year : String(new Date().getFullYear()))),
+      pvDetectedOpen: hmValue ? hm.value.open : "—",
+      pvDeliveredPct: hmValue && hm.value.savedShare !== null ? Math.round(hm.value.savedShare * 100) + "%" : "0%",
+      pvBarShow: !!(hmValue && hm.value.savedShare !== null),
+      pvCost: s.usageRaw && s.usageRaw.totals && typeof s.usageRaw.totals.credits_total === "number"
+        ? s.usageRaw.totals.credits_total.toLocaleString("en-GB") + (s.usageRaw.totals.credits_total === 1 ? " credit" : " credits") : "—",
+      pvCostTip: "Credits used to date. A credit has no price on record, so payback cannot be worked out yet.",
+      pvPayback: "—",
+      // The Value Ledger track (logic/ledger.js): the card's figures are the ledger's own, by
+      // stage, and the card opens the ledger page.
+      ...this.ledgerVals(s, hm.exposure),
+      pvOpen: () => this.ledgerOpen(),
       fValue: s.flow === "value",
       pvLedger: hmValue
         ? hm.value.rows.map((r) => ({
@@ -761,6 +818,28 @@ export const renderValsMethods = {
             { label: "Certificates and evidence", short: "Certificates" }
           ].map((b) => Object.assign(b, { val: "—", pct: "0%", color: "var(--color-neutral-600)", note: "not read yet" })),
       hoistScoreNote: hmScore ? hm.score.note : homeUnread,
+      // Home restructure (14 Dec 2026): the score as one large figure in a ring — no
+      // breakdown, no band. The ring is empty until there is a number.
+      hoistScoreDash: (314.16 * Math.max(0, Math.min(100, Number(hmScore && hm.score.value) || 0)) / 100).toFixed(1) + " 999",
+      // Exposure: what the regulation packs in scope would levy if nothing changes (homeLive).
+      expTotal: hm.exposure && hm.exposure.answered ? hm.exposure.total : "—",
+      expNote: hm.exposure && hm.exposure.answered ? hm.exposure.note : homeUnread,
+      expTone: hm.exposure && hm.exposure.over ? "var(--st-risk)" : "var(--color-text)",
+      // Every Home card opens something (Aasim, 14 Dec 2026): the three without a page of their
+      // own ask the orchestrator the prototype's question; Decisions owed and Platform value
+      // open the queue and the ledger.
+      scoreOpen: () => this.askNew("What is driving my Hoist Score?"),
+      expOpen: () => this.askNew("What is my regulatory exposure, by regulation pack?"),
+      pnlOpen: () => this.askNew("Show my portfolio P&L against budget"),
+      // Decisions owed to you: every open decision, Critical's ten and the rest; one cell each
+      // (the first 60), the Critical ones filled. "—" until the queue has been read.
+      owedN: qlm.live ? String(qBadge.owed) : "—",
+      owedSub: qlm.live
+        ? qBadge.total + " in Critical · " + Math.max(0, qBadge.owed - qBadge.total) + " more across modules"
+        : (s.homeLoading ? "Reading the decision queue…" : "The decision queue has not been read yet"),
+      owedCells: qlm.live
+        ? decisionsOf(qPool).slice(0, 60).map((d, i) => ({ key: d.key, bg: i < qBadge.total ? "var(--st-risk)" : "var(--color-neutral-700)" }))
+        : [],
 
       isBuildings: s.signedIn && s.view === "buildings",
       isBuilding: s.signedIn && s.view === "bld",
@@ -1703,7 +1782,7 @@ export const renderValsMethods = {
           if (vm.live) return "Ask anything about vendor performance — " + vm.vendors.length + (vm.vendors.length === 1 ? " vendor" : " vendors") + (vm.month ? ", " + vm.month + " scorecard" : "");
           return "Ask anything about vendor performance";
         }
-        if (s.view === "report") return "Ask anything about this report, or ask for the next one";
+        if (s.view === "report") return "Ask anything about this track, or ask for the next one";
         if (s.view === "buildings") return "Ask anything about your buildings — schema, documents, open risk";
         if (s.view === "module" && mod) return "Ask anything about " + mod.name.toLowerCase() + " across the portfolio";
         return "Ask the portfolio anything";
@@ -2288,9 +2367,12 @@ export const renderValsMethods = {
         // The answer is finished and the server is laying it out (ccStreamTurn): a quiet cue
         // beside it until the layout lands, the socket closes, or the wait runs out.
         layingOut: !!(m.mid && (s.ccLayout || {})[m.mid]),
-        // Tool names behind a reply, de-duplicated, so the route is visible per message.
-        tools: (m.calls || []).filter((t, j, a) => a.indexOf(t) === j).join(" · "),
-        toolsShow: (m.calls || []).length ? "block" : "none",
+        // Tool names behind a reply, de-duplicated, so the route is visible per message. The
+        // server's presentation records (the card panel every routed engine attaches, the
+        // structured answer, the plan) read nothing, so they are not listed: an invoice answer
+        // footed "compliance_pipeline" named a part that had nothing to do with it (15 Dec 2026).
+        tools: shownTools(m.calls).join(" · "),
+        toolsShow: shownTools(m.calls).length ? "block" : "none",
         isNote: !!m.note,
         bg: m.error ? "var(--st-risk-bg)" : m.note ? "var(--color-bg)" : "var(--color-surface)",
         // Readable ink on the pink: the risk orange on it was 2.75:1 (17 Nov 2026 audit).
@@ -3086,17 +3168,41 @@ export const renderValsMethods = {
         : s.spError ? "Saved spaces unavailable — they could not be reached." : "",
       navSpaceNoteTip: s.spError || "",
 
-      navSessions: mySessions.slice(0, 8).map((q) => ({
-        id: q.id,
-        label: q.title || q.label,
-        when: ago(q.at),
-        icon: sessionIcon(q),
-        active: q.kind === "chat" && s.sessionId === q.id && s.view === "chat",
-        click: () => this.openSession(q.id),
-        remove: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.deleteSession(q.id); }
-      })),
-      navSessionsEmpty: !mySessions.length,
-      navSessionsMore: mySessions.length > 8 ? "All sessions · " + mySessions.length : "All sessions",
+      // The navigator's Sessions as the Hoistra v2 prototype draws them (14 Dec 2026): a row of
+      // category chips, All and then one per space with its count; each session carries its
+      // category as a tag that files it; the folder button adds a category. A category IS a
+      // space (spaceTargets, fileMany, the New space form): nothing is kept twice.
+      ...(() => {
+        const catOf = (q) => spaceTargets.find((sp) => inSpace(q, sp)) || null;
+        const filt = s.navSessFilter && spaceTargets.some((sp) => sp.key === s.navSessFilter) ? s.navSessFilter : null;
+        const shown = filt ? mySessions.filter((q) => inSpace(q, spaceTargets.find((sp) => sp.key === filt))) : mySessions;
+        return {
+          navSessChips: [{ key: null, label: "All", n: mySessions.length }]
+            .concat(spaceTargets.map((sp) => ({ key: sp.key, label: sp.name, n: mySessions.filter((q) => inSpace(q, sp)).length })))
+            .map((ch) => Object.assign(ch, { on: filt === ch.key, pick: () => this.setState({ navSessFilter: ch.key }) })),
+          navSessions: shown.slice(0, 8).map((q) => {
+            const cat = catOf(q);
+            return {
+              id: q.id,
+              label: q.title || q.label,
+              when: ago(q.at),
+              icon: sessionIcon(q),
+              active: q.kind === "chat" && s.sessionId === q.id && s.view === "chat",
+              click: () => this.openSession(q.id),
+              remove: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.deleteSession(q.id); },
+              // The tag: the space it is filed in (or the engine space that answered it), and
+              // a pick that files it. "Unsorted" takes it out of its space.
+              cat: cat ? cat.name : "Unsorted", catKey: q.spaceId || "",
+              catOpts: [{ v: "", l: "Unsorted" }].concat(spaceTargets.map((sp) => ({ v: sp.key, l: sp.name }))),
+              setCat: (e) => fileMany([q.id], e.target.value || null)
+            };
+          }),
+          navSessionsEmpty: !mySessions.length,
+          navSessFilterEmpty: !!mySessions.length && !shown.length,
+          navSessFilterName: filt ? (spaceTargets.find((sp) => sp.key === filt) || {}).name : "",
+          navSessionsMore: "All sessions · " + mySessions.length
+        };
+      })(),
 
       // Section badges are the spaces' live figures (the number off the badge) and the live
       // site count; nothing shows until its source has answered.
@@ -3112,12 +3218,14 @@ export const renderValsMethods = {
         { label: "Vendors", icon: "ph-chart-line-up", key: "vendors", count: spm.byKey.vendors.actionRequired === null || spm.byKey.vendors.actionRequired === undefined ? "" : String(spm.byKey.vendors.actionRequired) },
         { label: "Energy", icon: "ph-lightning", key: "energy", count: spm.byKey.energy.count === null ? "" : spm.byKey.energy.badge.split(" ")[0] },
         { label: "Assets", icon: "ph-cube", key: "assets", count: this.asVals(s).asThreatN },
-        { label: "Maintenance", icon: "ph-wrench", key: "ops", count: spm.byKey.ops.count === null ? "" : spm.byKey.ops.badge.split(" ")[0] }
+        { label: "Maintenance", icon: "ph-wrench", key: "ops", count: spm.byKey.ops.count === null ? "" : spm.byKey.ops.badge.split(" ")[0] },
+        { label: "Value Ledger", icon: "ph-coins", key: "ledger", count: "" }
       ].map((n) => {
         const active = (s.view === "module" && s.module === n.key)
           || ((s.view === "buildings" || s.view === "bld") && n.key === "buildings_user")
           || (s.view === "cc" && n.key === "compliance")
-          || ((s.view === "vp" || s.view === "vh") && n.key === "vendors");
+          || ((s.view === "vp" || s.view === "vh") && n.key === "vendors")
+          || (s.view === "ledger" && n.key === "ledger");
         return {
           key: n.key, label: n.label, icon: n.icon, count: n.count || "", show: n.count ? "flex" : "none",
           color: active ? "var(--color-accent)" : "var(--color-neutral-300)",
@@ -3126,6 +3234,7 @@ export const renderValsMethods = {
             if (n.key === "buildings_user") { window.scrollTo(0, 0); return this.setState({ view: "buildings", role: "user", navOpen: true, detail: null }); }
             if (n.key === "compliance") { window.scrollTo(0, 0); return this.setState({ view: "cc", navOpen: true, detail: null }); }
             if (n.key === "vendors") { window.scrollTo(0, 0); return this.setState({ view: "vp", navOpen: true, detail: null }); }
+            if (n.key === "ledger") return this.ledgerOpen();
             return this.openModule(n.key);
           }
         };
@@ -3453,7 +3562,7 @@ export const renderValsMethods = {
       deleteReportLabel: rep && s.rpArmed === "detail:" + rep.id ? "Click again to delete" : "Delete",
       deleteReportTitle: rep && s.rpArmed === "detail:" + rep.id
         ? "This removes the card and its refresh history for good"
-        : "Delete this report card",
+        : "Delete this track card",
       deleteReportArmed: !!rep && s.rpArmed === "detail:" + rep.id,
 
       reportsLoading: s.reportsLoading,
@@ -3464,11 +3573,11 @@ export const renderValsMethods = {
       setReportName: (e) => this.setState({ reportName: e.target.value }),
       // Opening goes through rpOpenBuilder so the newest conversation is already picked (8 Oct 2026).
       toggleReportMenu: () => (this.state.reportMenu
-        ? this.setState({ reportMenu: false, reportName: "", reportQuery: "", reportSrcId: null, reportQuestion: null })
+        ? this.setState({ reportMenu: false, reportName: "", reportQuery: "", reportSrcId: null, reportQuestion: null, reportPageSrc: null })
         : this.rpOpenBuilder(null)),
-      cancelReport: () => this.setState({ reportMenu: false, reportName: "" }),
+      cancelReport: () => this.setState({ reportMenu: false, reportName: "", reportPageSrc: null }),
       // From a session's ⋯ menu: the builder opens with that session chosen.
-      openReportFor: (id) => this.rpOpenBuilder(id),
+      openReportFor: (id) => this.setState({ reportPageSrc: null }, () => this.rpOpenBuilder(id)),
       createReport: () => this.rpCreate(),
       reportCadences: (s.reportPresets || []).map((c, k) => ({
         label: c.label,
@@ -3503,8 +3612,10 @@ export const renderValsMethods = {
         const kind = s.reportFilter || "all";
         const madeFrom = {};
         myCards.forEach((c) => { if (c && c.source_session_id) madeFrom[c.source_session_id] = true; });
-        const all = mySessions;
-        const shown = all.filter((r) => (kind === "all" || (kind === "tasks" ? r.kind === "task" : r.kind !== "task"))
+        // A page's "Schedule track" (actions.js) puts that page first, as a source of its own.
+        const pageSrc = pageSource(s);
+        const all = pageSrc ? [pageSrc].concat(mySessions) : mySessions;
+        const shown = all.filter((r) => (kind === "all" || r.kind === "page" || (kind === "tasks" ? r.kind === "task" : r.kind !== "task"))
           && (!q || String(r.title || "").toLowerCase().indexOf(q) > -1));
         const cur = all.find((r) => r.id === s.reportSrcId) || null;
         const n = (x) => x.length;
@@ -3515,8 +3626,9 @@ export const renderValsMethods = {
             return {
               id: r.id, label: r.title || r.label, on: on, task: r.kind === "task",
               icon: sessionIcon(r),
-              meta: [r.kind === "task" ? "Task" : (asked ? asked + (asked === 1 ? " question" : " questions") : "Conversation"),
-                r.page ? "from " + r.page : "", ago(r.at)].filter(Boolean).join(" · "),
+              meta: r.kind === "page" ? "This page · asks its own question each refresh"
+                : [r.kind === "task" ? "Task" : (asked ? asked + (asked === 1 ? " question" : " questions") : "Conversation"),
+                  r.page ? "from " + r.page : "", ago(r.at)].filter(Boolean).join(" · "),
               hasReport: !!madeFrom[r.id],
               pick: () => this.setState({ reportSrcId: r.id, reportQuestion: reportQuestionFor(r), reportName: "" })
             };
@@ -3529,9 +3641,10 @@ export const renderValsMethods = {
             .map(([k, label, count]) => ({ key: k, label: label, count: count, on: kind === k, pick: () => this.setState({ reportFilter: k }) })),
           reportPicked: !!cur,
           reportPickedTask: !!cur && cur.kind === "task",
+          reportPickedPage: !!cur && cur.kind === "page",
           reportQuestion: cur ? (s.reportQuestion !== undefined && s.reportQuestion !== null ? s.reportQuestion : reportQuestionFor(cur)) : "",
           setReportQuestion: (e) => this.setState({ reportQuestion: e.target.value }),
-          reportNamePh: cur ? (cur.title || "Report name") : "Report name",
+          reportNamePh: cur ? (cur.kind === "page" ? cur.page + " track" : (cur.title || "Track name")) : "Track name",
           reportCanCreate: !!cur && !!String((s.reportQuestion !== undefined && s.reportQuestion !== null ? s.reportQuestion : reportQuestionFor(cur)) || "").trim()
         };
       })(),
@@ -3566,7 +3679,7 @@ export const renderValsMethods = {
       reportGridEmpty: !myReports.length,
       // No cards because the read failed is not "no report cards yet" — say which it is.
       reportGridFailed: !myReports.length && !!s.reportsError,
-      reportGridFailText: "Your report cards could not be read (" + (s.reportsError || "") + "). They are not gone — this page could not reach them. Refresh to try again.",
+      reportGridFailText: "Your track cards could not be read (" + (s.reportsError || "") + "). They are not gone — this page could not reach them. Refresh to try again.",
       reportSelectedCount: (s.reportSelected || []).length,
       reportAnySelected: (s.reportSelected || []).length > 0,
       reportAllSelected: myCards.length > 0 && (s.reportSelected || []).length === myCards.length,
@@ -3597,10 +3710,10 @@ export const renderValsMethods = {
           cardIds: cards.map((c) => c.id),
           deleteLabel: armed
             ? (cards.length ? "Click again — deletes " + cards.length + " card" + (cards.length === 1 ? "" : "s") : "Click again to delete")
-            : "Delete report",
+            : "Delete track",
           deleteTitle: armed
-            ? "This deletes the report and every card on it, for good"
-            : "Delete this whole report" + (cards.length ? " and its " + cards.length + " card" + (cards.length === 1 ? "" : "s") : ""),
+            ? "This deletes the track and every card on it, for good"
+            : "Delete this whole track" + (cards.length ? " and its " + cards.length + " card" + (cards.length === 1 ? "" : "s") : ""),
           remove: (e) => {
             if (e && e.stopPropagation) e.stopPropagation();
             if (!armed) return this.rpArm("report:" + r.id);
@@ -3650,20 +3763,25 @@ export const renderValsMethods = {
       })),
       // Filtered by the drawer's "Show" chips (queueLive.filterQueue). The badge keeps the
       // unfiltered total — it is what is waiting, not what this view is showing.
-      // Everything on screen, urgent first (the model ranks risk first); and the same split in two.
-      queueItems: filterQueue(qPool, qFilter).map(qCard),
-      queueUrgentItems: filterQueue(qPool, qFilter).filter(isUrgent).map(qCard),
-      queueOtherItems: filterQueue(qPool, qFilter).filter((d) => !isUrgent(d)).map(qCard),
-      queueUrgentLabel: "Urgent · " + filterQueue(qPool, qFilter).filter(isUrgent).length,
-      queueOtherLabel: "Everything else · " + filterQueue(qPool, qFilter).filter((d) => !isUrgent(d)).length,
-      queueUrgentShow: qlm.live && filterQueue(qPool, qFilter).length ? "block" : "none",
-      queueOtherShow: filterQueue(qPool, qFilter).some((d) => !isUrgent(d)) ? "block" : "none",
+      // What is on screen: Critical (the P1s, at most CRITICAL_MAX), or every open decision from
+      // Home's "Decisions owed to you" — one list either way, in the model's order (priority, then age).
+      queueTitle: s.queueAll ? "Decisions owed to you" : "Critical",
+      queueItems: qShown.map(qCard),
+      queueListLabel: s.queueAll
+        ? "All · " + qShown.length
+        : "P1 · " + qShown.length + (p1Of(filterQueue(qPool, qFilter)).length > qShown.length ? " of " + p1Of(filterQueue(qPool, qFilter)).length + ", oldest first" : ""),
+      queueListShow: qlm.live && qShown.length ? "block" : "none",
+      // From Critical to the rest, and back; only when there is a rest to see.
+      queueSwitchShow: qlm.live && (s.queueAll || decisionsOf(qPool).length > criticalOf(qPool).length) ? "inline-flex" : "none",
+      queueSwitchLabel: s.queueAll ? "Back to Critical" : "All " + decisionsOf(qPool).length + " decisions owed",
+      queueSwitch: () => this.setState((p) => ({ queueAll: !p.queueAll })),
       // Snoozed urgent items, shown apart on request; counted nowhere.
       queueSnoozedItems: s.queueShowSnoozed ? filterQueue(qSnoozedPool, qFilter).map(qCard) : [],
-      // Counted from the cards on screen (All = Urgent + Everything else); a module with nothing in
-      // it is not offered, unless it is the one picked (so the way back to All is never lost).
+      // Counted from the cards that chip would put on screen in this view (Critical, or every
+      // decision); a module with nothing in it is not offered, unless it is the one picked (so
+      // the way back to All is never lost).
       queueFilterOpts: queueFiltersFor(instReports).map((f) => {
-        const n = f === "All" ? qPool.length : qPool.filter((i) => i.module === f).length;
+        const n = qInMode(filterQueue(qPool, f)).length;
         return { f: f, n: n };
       }).filter((x) => x.f === "All" || x.n > 0 || x.f === qFilter).map(({ f, n }) => {
         const on = qFilter === f;
@@ -3693,12 +3811,14 @@ export const renderValsMethods = {
       queueSettingsPressed: !!s.queueSettingsOpen,
       queueSettingsToggle: () => this.setState((p) => ({ queueSettingsOpen: !p.queueSettingsOpen })),
       // Live with nothing waiting is a fact worth stating; an empty drawer says nothing.
-      queueEmptyShow: qlm.live && !filterQueue(qPool, qFilter).length ? "block" : "none",
-      queueEmptyNote: qFilter !== "All"
+      queueEmptyShow: qlm.live && !qShown.length ? "block" : "none",
+      // Critical can be empty while lower-priority decisions wait: say so, and where they are.
+      queueEmptyNote: !s.queueAll && qOwedHere
+        ? "No P1 decision" + (qFilter !== "All" ? " in " + qFilter : "") + " is waiting — "
+          + qOwedHere + (qOwedHere === 1 ? " lower-priority decision is" : " lower-priority decisions are") + " in Decisions owed."
+        : qFilter !== "All"
         ? "Nothing in " + qFilter + " is waiting on you."
         : "Nothing is waiting on you" + (qSnoozedPool.length ? " apart from what you snoozed." : " — no pending approval, open anomaly or maintenance decision on your buildings."),
-      // Inside the Urgent section when there is nothing urgent but other items are listed.
-      queueNoUrgentShow: qlm.live && filterQueue(qPool, qFilter).length && !filterQueue(qPool, qFilter).some(isUrgent) ? "block" : "none",
 
       // Hoist Crons. Live: what the engines raised (approvals queue) and detected (energy
       // anomalies), newest first, grouped by day. Seed until the backend answers, and the
@@ -3803,7 +3923,16 @@ export const renderValsMethods = {
       // so the drawer opened by every cron row / anomaly / certificate could only be
       // dismissed with Escape (core.js's keydown handler). Same `detail: null` every other
       // dismissal in this file already uses (toggleQueue, goHome, the nav clicks above).
-      closeDetail: () => this.setState({ detail: null }),
+      closeDetail: () => this.setState({ detail: null, anReasonOpen: false, anReason: "", anActMsg: "" }),
+      // A live anomaly's drawer (energy.js anomalyDetailLive): the reason Mark expected asks for,
+      // and what the save said.
+      anReasonShow: !!(detail && detail.anomaly && s.anReasonOpen),
+      anReason: s.anReason || "",
+      setAnReason: (e) => this.setState({ anReason: e.target.value }),
+      anReasonSave: () => this.enAnomalyAct(detail && detail.anomaly, "mark_expected", s.anReason || ""),
+      anReasonCancel: () => this.setState({ anReasonOpen: false, anReason: "", anActMsg: "" }),
+      anActMsg: detail ? (s.anActMsg || "") : "",
+      anActBusy: !!s.anActBusy,
       detailFields: detail ? (detail.fields || []).map((f) => ({
         l: f.l, v: f.v,
         fg: f.editable ? "var(--color-accent)" : "var(--color-neutral-200)",
@@ -3821,6 +3950,10 @@ export const renderValsMethods = {
       acceptRefinement: () => detail && this.orch(detail.refinement, detail.title)
     };
 
+    // Inspection reports is a page of its own, and openInsp keeps whichever module was open: its rows
+    // and its Ask bar came only when that was Maintenance (15 Dec 2026 pre-push check - opened from the
+    // Ops Brain home card, the page was empty and its Ask did nothing).
+    if (s.view === "insp" && modKey !== "ops") Object.assign(vals, this.mxVals(s), this.mxLiveVals(s));
     if (mod) {
       const en = modKey === "energy" ? this.enVals(s) : null;
       if (en) {
@@ -3867,6 +4000,8 @@ export const renderValsMethods = {
     // The instance picker and the instance's user view (logic/instances.js) — last, so the
     // reports, spaces, home cards and ask bars it narrows are the finished ones.
     Object.assign(vals, this.instVals(s, vals));
+    // Close the loop (logic/actions.js): every finding on the page carries its action.
+    this.ctaVals(vals, s);
     return this.cvt(vals);
   }
 };

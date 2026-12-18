@@ -2,6 +2,7 @@
 // Ported from the Hoistra design reference. `vals` is the view model from useHoistra().
 import React from 'react';
 import UnreachableState from '../components/shell/UnreachableState.jsx';
+import CtaRow from '../components/CtaRow.jsx';
 
 export default function Maintenance({ vals }) {
   return (
@@ -281,7 +282,7 @@ export default function Maintenance({ vals }) {
                     <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {p.contract}
                     </div>
-                    <div style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div title={String(p.vendor || "")} style={{ fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {p.vendor}{" · "}{p.scope}
                     </div>
                   </div>
@@ -314,6 +315,7 @@ export default function Maintenance({ vals }) {
                 <div style={{ padding: "0 14px 10px", fontSize: "11px", color: "var(--color-neutral-400)", lineHeight: "1.45", display: p.noteShow }}>
                   {p.deferrals}{p.note}
                 </div>
+                <CtaRow acts={p} style={{ padding: "0 14px 10px", marginTop: "0" }} />
               </div>
             </React.Fragment>
           ))}

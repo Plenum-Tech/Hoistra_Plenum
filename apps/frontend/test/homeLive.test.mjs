@@ -215,7 +215,9 @@ test('hero counts hoisted buildings, certificates and countries from the live re
   assert.equal(hero.buildings, 2); // the "no building on certificate" bucket is not a building
   assert.equal(hero.certificates, 3);
   assert.equal(hero.vendors, 11);
-  assert.deepEqual(hero.countries, ['UK', 'US']);
+  // The buildings' countries: the US here is only a vendor's accreditation (15 Dec 2026 - a United
+  // Kingdom scope read "UK, US" because of it).
+  assert.deepEqual(hero.countries, ['UK']);
 });
 
 test('pending is the size of the approvals queue', () => {

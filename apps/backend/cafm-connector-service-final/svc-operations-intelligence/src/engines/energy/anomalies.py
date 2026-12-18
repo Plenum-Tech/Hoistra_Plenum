@@ -18,6 +18,7 @@ from ...models.energy import EnergyAnomaly, EnergyMeter, MeterReading
 from ...shared import name_lookup
 from ...shared.approvals import enqueue_approval, write_audit
 from . import detectors as D
+from .. import period as period_svc
 
 log = get_logger(__name__)
 
@@ -1031,6 +1032,7 @@ async def list_anomalies(
     anomaly_type: str | None = None,
     min_cost: float | None = None,
     min_days_active: int | None = None,
+    period: str | None = None,
     order_by: str = "detected_at",
 ) -> list[dict[str, Any]]:
     """Anomalies, narrowed by any of the dimensions the activity log shows.
@@ -1076,6 +1078,10 @@ async def list_anomalies(
         q = q.where(func.lower(EnergyAnomaly.anomaly_type) == wanted)
     if min_cost is not None:
         q = q.where(EnergyAnomaly.financial_gbp >= min_cost)
+    # The scope bar's period (engines/period.py): findings detected inside it.
+    win = period_svc.window(period)
+    if win is not None:
+        q = q.where(EnergyAnomaly.detected_at >= win[0], EnergyAnomaly.detected_at < win[1])
     if min_days_active is not None:
         # COALESCE, because window_start is NULL on every row in this deployment — only
         # window_end and detected_at are written. Filtering on window_start alone matched

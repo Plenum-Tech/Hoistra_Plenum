@@ -2111,9 +2111,21 @@ def scope_settings(principal) -> list[tuple[str, str]]:
 
         acting = (caller_organization_id.get() or "").strip()
         if acting:
-            return [("app.udr_unrestricted", "0"), ("app.udr_org", acting), ("app.udr_buildings", "")]
+            # The scope bar narrows a superadmin's view of that company too (15 Dec 2026): the
+            # caller was resolved for it (principal.for_company_in_view).
+            held = principal.building_ids
+            if held is not None and not held:
+                raise NotAllowed("none of this company's buildings is in the scope chosen on the scope bar - "
+                                 "choose All to read every building")
+            return [("app.udr_unrestricted", "0"), ("app.udr_org", acting),
+                    ("app.udr_buildings", "" if held is None else ",".join(str(b) for b in held))]
         return [("app.udr_unrestricted", "1"), ("app.udr_org", ""), ("app.udr_buildings", "")]
     if principal.building_ids is not None and not principal.building_ids:
+        # Allocated to buildings, none of them in the country chosen on the scope bar: that is the
+        # filter, not a missing allocation (15 Dec 2026 review).
+        if getattr(principal, "read_scoped", False) and getattr(principal, "allocation", None) != ():
+            raise NotAllowed("none of your buildings is in the country chosen on the scope bar - "
+                             "choose All countries to read every building")
         raise NotAllowed("you are not allocated to any building")
     return [("app.udr_unrestricted", "0"),
             ("app.udr_org", str(principal.organization_id) if principal.organization_id else ""),
