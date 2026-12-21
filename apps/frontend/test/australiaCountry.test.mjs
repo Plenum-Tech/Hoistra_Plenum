@@ -27,3 +27,13 @@ test('the other countries read as before', () => {
   assert.equal(countryMeta('AE').api, 'UAE');
   assert.equal(countryMeta('FR').name, 'FR', 'an unmapped code still passes through');
 });
+
+// 21 Dec 2026: the certificate pack was live and the Add building form still listed four
+// countries, so an Australian building could not be made from the screen at all.
+test('Australia can be chosen when a building is added', async () => {
+  const { COUNTRIES } = await import('../src/logic/buildingsCrud.js');
+  const au = COUNTRIES.find((c) => c.code === 'AU');
+  assert.ok(au, 'Australia is in the country list');
+  assert.equal(au.name, 'Australia');
+  assert.equal(new Set(COUNTRIES.map((c) => c.code)).size, COUNTRIES.length);
+});

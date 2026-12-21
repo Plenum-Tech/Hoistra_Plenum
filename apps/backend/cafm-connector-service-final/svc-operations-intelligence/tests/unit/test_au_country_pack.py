@@ -208,3 +208,93 @@ def test_every_type_has_a_verification_source_and_the_seed_runs_in_order():
 async def test_one_australian_looking_word_does_not_move_a_document(text: str):
     session = _Seeded(["UK", "US", "UAE", "AU"])
     assert await classify._detect_country(session, text.lower(), fallback="UK") == "UK"
+
+
+# ── every type lands on itself with the model silent (21 Dec 2026) ───────────────
+#
+# The model reads a document first; the keyword picker is what answers when it does not.
+# Run over all 63 types, 7 landed on a neighbour: a kitchen exhaust clean and a generator test
+# on fire detection (all three cite AS 1851), a lift contractor's licence on the lift's
+# inspection, an auditor's approval on the audit. The ten "commonest documents" above did not
+# include any of them.
+
+_FOOT = " Issued for premises at 12 Wharf Street, Sydney NSW 2000, Australia. ABN 12 345 678 901. Pty Ltd."
+
+
+def _a_document_naming(t: dict) -> str:
+    return (f"{t['certificate_type_name']}. {t.get('issuing_body') or ''}. "
+            f"{t.get('regulation_reference') or ''}." + _FOOT)
+
+
+@pytest.mark.parametrize("t", _pack()["certificate_types"], ids=lambda t: t["certificate_type_code"])
+def test_a_document_that_names_a_type_lands_on_that_type(t: dict):
+    picked, _confidence = classify._heuristic_pick(_rows(), _a_document_naming(t))
+    assert picked is not None and picked.certificate_type_code == t["certificate_type_code"]
+
+
+@pytest.mark.asyncio
+async def test_every_type_is_routed_to_australia():
+    session = _Seeded(["UK", "US", "UAE", "AU"])
+    for t in _pack()["certificate_types"]:
+        got = await classify._detect_country(session, _a_document_naming(t).lower(), fallback="UK")
+        assert got == "AU", t["certificate_type_code"]
+
+
+@pytest.mark.parametrize("text,code", [
+    ("EWIS annual service record. Occupant warning system tested to AS 1851-2012. Warden intercom points operational.", "AU_EWIS_AS1851"),
+    ("Kitchen exhaust hood, duct and fan cleaned and inspected. Grease filters replaced. Before and after photographs attached.", "AU_KITCHEN_EXHAUST_AS1851"),
+    ("Standby diesel generator six-monthly service. Load bank test 2 hours at 80%. Fuel polished.", "AU_GENERATOR_SERVICE"),
+    ("Security licence Class 1A, 1C. NSW Police Security Licensing and Enforcement Directorate. Licensee: J. Citizen.", "AU_SECURITY_OPERATIVE_LICENCE"),
+    ("Master licence 000102030. Security Industry Act 1997 (NSW). Coastline Security Pty Ltd.", "AU_SECURITY_MASTER_LICENCE"),
+    ("NABERS Accredited Assessor certificate of accreditation, Energy for Offices. Assessor number 4411.", "AU_NABERS_ASSESSOR"),
+    ("Lift contractor electrical contractor licence 123456C. Technicians hold restricted lift mechanic certificates.", "AU_LIFT_CONTRACTOR_COMPETENCY"),
+    ("Approved cooling water system auditor. Approval under the Public Health Regulation 2022, issued by NSW Health.", "AU_COOLING_WATER_AUDITOR_APPROVAL"),
+    # The neighbours keep their own documents.
+    ("Cooling water system audit certificate. Approved auditor. Public Health Regulation 2022.", "AU_COOLING_TOWER_AUDIT"),
+    ("Fire detection and alarm system annual service to AS 1851. Fire indicator panel, detectors and sounders tested.", "AU_FIRE_DETECTION_AS1851"),
+    ("Lift annual safety inspection to AS 1735. Car, landing doors, governor and buffers examined.", "AU_LIFT_INSPECTION_AS1735"),
+    ("Building Energy Efficiency Certificate BEEC B1234-2026/1. NABERS Energy 4.5 stars. Tenancy lighting assessment attached.", "AU_BEEC"),
+])
+def test_the_seven_that_had_no_words_of_their_own_and_their_neighbours(text: str, code: str):
+    picked, _confidence = classify._heuristic_pick(_rows(), text)
+    assert picked is not None and picked.certificate_type_code == code
+
+
+# ── what the first real Australian documents showed (21 Dec 2026) ────────────────
+#
+# 133 PDFs were built for Banksia Quay Tower's certificates and read back with this code. Two
+# things failed that the single-sentence documents above could not show.
+
+def test_an_audit_certificate_on_the_auditors_letterhead_is_still_the_audit():
+    # The auditor's letterhead says what the auditor is. With two hints on those words the
+    # approval outvoted the audit on every audit certificate that auditor issued.
+    text = ("Hydra Compliance Auditors | NSW Health approved cooling water system auditor #CWA-0412 | "
+            "9 Wattle Street, Ultimo NSW 2007, Australia\n"
+            "Cooling Water System Annual Audit Certificate (Legionella)\n"
+            "Banksia Quay Tower, 88 Banksia Quay Road, Pyrmont, Sydney NSW 2009. "
+            "Risk management plan audited; cooling towers CT-01 and CT-02 comply.")
+    picked, _ = classify._heuristic_pick(_rows(), text)
+    assert picked.certificate_type_code == "AU_COOLING_TOWER_AUDIT"
+
+
+def test_a_rating_that_names_its_accredited_assessor_is_still_the_rating():
+    text = ("NABERS Energy rating certificate. Banksia Quay Tower, Sydney NSW. 5.0 stars, base building. "
+            "Rating prepared by a NABERS Accredited Assessor. Valid to 08/07/2027.")
+    picked, _ = classify._heuristic_pick(_rows(), text)
+    assert picked.certificate_type_code == "AU_NABERS_ENERGY"
+
+
+def test_a_certificate_number_with_an_underscore_is_read_whole():
+    # The engine's own labelled line. The pattern stopped at the first underscore, matched
+    # nothing, and the number was then taken from a contractor licence in the letterhead: the
+    # same number for every document that contractor issued, which on ingest is one certificate.
+    from src.engines.compliance.extract import _heuristic_extract
+
+    text = ("Harbourline Mechanical Services Pty Ltd | NSW contractor licence 318452C | Alexandria NSW 2015\n"
+            "Air-Handling and Water System Microbial Control Maintenance (AS/NZS 3666.2)\n"
+            "Compliance Engine - canonical fields\n"
+            "certificate_number: AU_AIR_WATER_SYSTEMS_AS3666-B-761-2026\n"
+            "issue_date: 03/11/2026\nexpiry_date: 03/11/2027\n")
+    fields, _conf = _heuristic_extract(text, ["certificate_number", "issue_date", "expiry_date"])
+    assert fields["certificate_number"] == "AU_AIR_WATER_SYSTEMS_AS3666-B-761-2026"
+    assert (fields["issue_date"], fields["expiry_date"]) == ("2026-11-03", "2027-11-03")

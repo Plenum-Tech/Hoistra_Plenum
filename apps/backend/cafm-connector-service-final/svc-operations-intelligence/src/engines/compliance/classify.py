@@ -169,6 +169,30 @@ _AU_KEYWORD_HINTS: dict[str, str] = {
     "master licence": "AU_SECURITY_MASTER_LICENCE",
     "safe work method statement": "AU_SWMS",
     "swms": "AU_SWMS",
+    # Seven types that had no words of their own (21 Dec 2026). With the model silent each
+    # landed on a neighbour that shares its standard or its subject: a kitchen exhaust clean
+    # and a generator test read as fire detection (all three cite AS 1851), a lift
+    # contractor's licence as the lift's inspection, an auditor's approval as the audit.
+    "emergency warning and intercom": "AU_EWIS_AS1851",
+    "ewis": "AU_EWIS_AS1851",
+    "kitchen exhaust": "AU_KITCHEN_EXHAUST_AS1851",
+    "generator": "AU_GENERATOR_SERVICE",
+    "individual security licence": "AU_SECURITY_OPERATIVE_LICENCE",
+    "security operative": "AU_SECURITY_OPERATIVE_LICENCE",
+    "security licence": "AU_SECURITY_OPERATIVE_LICENCE",
+    "security business licence": "AU_SECURITY_MASTER_LICENCE",
+    # A rating certificate and a BEEC both name the "accredited assessor" who produced them, so
+    # those two words say nothing about which document this is; "assessor accreditation" does.
+    "assessor accreditation": "AU_NABERS_ASSESSOR",
+    "accreditation as a nabers assessor": "AU_NABERS_ASSESSOR",
+    "lift contractor": "AU_LIFT_CONTRACTOR_COMPETENCY",
+    # An audit certificate is written on the auditor's letterhead, which says "approved cooling
+    # water system auditor" - so that phrase is on both documents. It counts once for the
+    # approval; the audit's own words count for the audit, and outvote it on an audit.
+    "approved cooling water system auditor": "AU_COOLING_WATER_AUDITOR_APPROVAL",
+    "audit certificate": "AU_COOLING_TOWER_AUDIT",
+    "certificate of audit": "AU_COOLING_TOWER_AUDIT",
+    "annual audit": "AU_COOLING_TOWER_AUDIT",
 }
 
 _STOP_TOKENS = {
