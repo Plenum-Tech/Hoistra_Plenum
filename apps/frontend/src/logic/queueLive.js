@@ -105,8 +105,21 @@ export function shapeLiveQueue(input, now) {
 
   // ── open energy anomalies: detected, priced, waiting for a person ──
   if (raw.anomalies) {
-    (raw.anomalies.anomalies || []).forEach((a) => {
-      if (String(a.status || "open").toLowerCase() !== "open") return;
+    // One card per meter and kind of anomaly (Bala, 21 Dec 2026: no repeated items). The
+    // engine detects the same fault again in each period it persists, so one meter held up to
+    // four open rows for one problem; the newest detection is the card, and says how often.
+    const openOnes = (raw.anomalies.anomalies || []).filter((a) => String(a.status || "open").toLowerCase() === "open");
+    const subject = (a) => String(a.meter_id || a.asset_id || a.building_id || a.id) + "|" + String(a.anomaly_type || "");
+    const newest = {}, seen = {};
+    openOnes.forEach((a) => {
+      const k = subject(a);
+      seen[k] = (seen[k] || 0) + 1;
+      const was = newest[k];
+      if (!was || (Date.parse(a.detected_at) || 0) > (Date.parse(was.detected_at) || 0)) newest[k] = a;
+    });
+    openOnes.forEach((a) => {
+      if (newest[subject(a)] !== a) return;
+      const times = seen[subject(a)];
       const pct = num(a.metric_pct), cost = num(a.financial_gbp);
       const ms = Date.parse(a.detected_at);
       items.push({
@@ -118,7 +131,8 @@ export function shapeLiveQueue(input, now) {
         tone: "warn",
         title: humanise(a.anomaly_type) + (a.meter_id ? " — meter " + a.meter_id : ""),
         meta: "Detected " + fmtDateTime(a.detected_at) +
-          (pct !== null ? " · " + Math.round(pct) + "% above baseline" : ""),
+          (pct !== null ? " · " + Math.round(pct) + "% above baseline" : "") +
+          (times > 1 ? " · detected " + times + " times" : ""),
         money: cost !== null ? gbp(cost) + "/yr" : "Unpriced",
         moneyValue: cost,
         at: isNaN(ms) ? 0 : ms,
@@ -131,7 +145,14 @@ export function shapeLiveQueue(input, now) {
   // ── maintenance decisions owed: blocked, awaiting approval, to raise ──
   // Already shaped rows (maintenanceLive.shapeDecision); `d` is kept whole so the click
   // can open the exact detail the Maintenance page's own row opens.
+  //
+  // A "To raise" decision is not one of them (Bala, 21 Dec 2026: "nothing but only creating
+  // work order … not required at all"). It is a pending approvals item handed back by the
+  // maintenance read as an order that does not exist yet — no asset, no detail, a card that
+  // read "—" — and the item is already in this queue under the module that raised it. An
+  // energy anomaly's own card is where a work order is raised (today.js actionOf).
   (raw.decisions || []).forEach((d) => {
+    if (d.state === "To raise") return;
     items.push({
       kind: "decision",
       module: "Maintenance",
@@ -182,6 +203,57 @@ export function scopeQueue(model, reports) {
   const byModule = {};
   items.forEach((i) => { byModule[i.module] = (byModule[i.module] || 0) + 1; });
   return Object.assign({}, model, { items: items, byModule: byModule, count: model.live ? items.filter((i) => !i.info).length : null });
+}
+
+//: Nobody is shown more than this many things waiting on them, anywhere (Bala, 21 Dec 2026:
+//: "I do not want to see more than 30 items at any point in time anywhere"). Home read 1,297
+//: decisions owed, and a number that size reads as a platform nobody is on top of.
+export const QUEUE_MAX = 30;
+//: A count for a badge: the number, or "30+" past the cap. "" stays "".
+export function capCount(n) {
+  if (n === null || n === undefined || n === "") return "";
+  const v = typeof n === "number" ? n : parseInt(String(n).replace(/[^0-9]/g, ""), 10);
+  if (!isFinite(v)) return String(n);
+  return v > QUEUE_MAX ? QUEUE_MAX + "+" : String(v);
+}
+
+// The queue a person is shown: the QUEUE_MAX most pressing open items, and no more. Pure.
+//
+// Which ones: Critical first (the P1s, at most CRITICAL_MAX, as the pill counts them), then
+// the modules in turn, each giving its next most pressing item, so the list is the top of
+// every module and not thirty items from whichever raised the most. The model's own order
+// (priority, then age) decides within a module and is the order of the result. A notice
+// (`info`) takes a place only when the decisions leave one.
+//
+// A snoozed item is out of the running, so the next one comes up in its place; the snoozed
+// ones ride along (the drawer lists them apart), themselves at most QUEUE_MAX. `more` says
+// decisions wait behind the list, so a screen can say the list is the most urgent ones and
+// never present thirty as the total.
+export function shortlistQueue(model, snoozed, now) {
+  if (!model || !model.live) return model;
+  const t = typeof now === "number" ? now : Date.now();
+  const sz = snoozed || {};
+  const off = (i) => !!(sz[i.key] && sz[i.key] > t);
+  const all = model.items || [];
+  const open = all.filter((i) => !off(i));
+  const decisions = decisionsOf(open);
+  const keep = new Set(criticalOf(decisions));
+  const lanes = {};
+  decisions.forEach((d) => { if (!keep.has(d)) (lanes[d.module] = lanes[d.module] || []).push(d); });
+  const names = Object.keys(lanes);
+  for (let turn = 0; keep.size < QUEUE_MAX && names.some((m) => lanes[m].length > turn); turn++) {
+    names.forEach((m) => { if (keep.size < QUEUE_MAX && lanes[m].length > turn) keep.add(lanes[m][turn]); });
+  }
+  open.filter((i) => i.info).forEach((n) => { if (keep.size < QUEUE_MAX) keep.add(n); });
+  const parked = new Set(all.filter(off).slice(0, QUEUE_MAX));
+  const items = all.filter((i) => keep.has(i) || parked.has(i));
+  const byModule = {};
+  items.forEach((i) => { byModule[i.module] = (byModule[i.module] || 0) + 1; });
+  return Object.assign({}, model, {
+    items: items, byModule: byModule,
+    count: items.filter((i) => !i.info && !parked.has(i)).length,
+    more: decisions.length > decisions.filter((d) => keep.has(d)).length
+  });
 }
 
 // The drawer's "Show" chips an instance offers: none for a module it does not have.
@@ -351,13 +423,14 @@ export const queueLiveMethods = {
     // Everything the platform notices read, so the memo turns over when any of it does.
     // The minute too, so "35 min ago" in a notice moves on rather than freezing in the memo.
     // The instance and role too: the queue holds only the instance's own modules (scopeQueue).
-    const deps = [hr, mr, s.ccLive, s.cronJobs, s.cronLoadedAt, s.cronCanManage, s.usageRaw, s.account, s.viewOrgId, s.instance, s.role, Math.floor(Date.now() / 60000)];
+    // The snoozes too: the shortlist fills a snoozed item's place with the next one.
+    const deps = [hr, mr, s.ccLive, s.cronJobs, s.cronLoadedAt, s.cronCanManage, s.usageRaw, s.account, s.viewOrgId, s.instance, s.role, s.queueSnoozes, Math.floor(Date.now() / 60000)];
     const m = this._queueMemo;
     if (m && m.deps.length === deps.length && m.deps.every((d, i) => d === deps[i])) return m.model;
     const mx = this.mxModel();
     const hm = typeof this.homeModel === "function" ? this.homeModel() : null;
     const role = String((s.account && s.account.role) || "").toLowerCase();
-    const model = scopeQueue(shapeLiveQueue({
+    const model = shortlistQueue(scopeQueue(shapeLiveQueue({
       approvals: (hr && hr.approvals) || null,
       anomalies: (hr && hr.anomalies) || null,
       // Every decision owed (mxRaw.decisionsAll), not the page's period: Critical is what
@@ -376,7 +449,7 @@ export const queueLiveMethods = {
         usage: (s.usageRaw && s.usageRaw.totals) || null,
         compliance: instanceShowsModule(instanceReports(s), "Compliance")
       })
-    }), instanceReports(s));
+    }), instanceReports(s)), this.queueSnoozesHere());
     this._queueMemo = { deps: deps, model: model };
     return model;
   },
