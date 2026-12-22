@@ -125,7 +125,7 @@ def _mean(vals: Sequence[float]) -> float | None:
 #: wrong; the label was, and a portfolio spanning four countries cannot add up a column whose
 #: unit changes row by row. The currency now travels with the figure.
 CURRENCY_BY_COUNTRY: dict[str, str] = {
-    "UK": "GBP", "GB": "GBP", "AE": "AED", "US": "USD", "SG": "SGD",
+    "UK": "GBP", "GB": "GBP", "AE": "AED", "US": "USD", "SG": "SGD", "AU": "AUD",
 }
 DEFAULT_CURRENCY = "GBP"
 

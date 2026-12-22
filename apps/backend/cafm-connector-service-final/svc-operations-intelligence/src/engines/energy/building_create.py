@@ -63,13 +63,16 @@ USE_TYPE_STORES_AS: dict[str, str] = {
     "other": "Other",
 }
 
-COUNTRY_CODES = {"UK", "US", "AE", "SG"}
+COUNTRY_CODES = {"UK", "US", "AE", "SG", "AU"}
 #: The pack each market is scored against, matched on the standard the migration seeds.
 PACK_STANDARD_FOR = {
     "UK": "CIBSE TM46",
     "US": "Energy Star · ASHRAE 100",
     "SG": "BCA Benchmarking Report",
     "AE": "Rolling portfolio benchmark",
+    # Australia has a certificate pack and no energy standard on this platform yet (no NABERS
+    # reference table), so its buildings read against comparable buildings, as the UAE's do.
+    "AU": "Rolling portfolio benchmark",
 }
 GRANULARITIES = {"none", "building-level", "sub-metered"}
 

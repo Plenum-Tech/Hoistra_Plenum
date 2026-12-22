@@ -56,7 +56,7 @@ const ANOM_TONE = {
 // Currency symbols for the markets the platform prices in. A code we do not have a symbol
 // for is printed as the code — "MXN 1.2k" reads correctly, "£1.2k" on a Mexican building
 // does not.
-const CURRENCY_SYMBOL = { GBP: "£", USD: "$", AED: "AED ", SGD: "S$", EUR: "€" };
+const CURRENCY_SYMBOL = { GBP: "£", USD: "$", AED: "AED ", SGD: "S$", AUD: "A$", EUR: "€" };
 
 // The API used to return only financial_gbp and this used to hardcode a pound sign, so a
 // Dubai building's dirhams were printed as sterling. The row now carries its own currency.

@@ -51,7 +51,8 @@ WINDOW_MONTHS = 12
 #: median); the US and Singapore rules are named here so a US building is scored under
 #: LL97 / Energy Star and a Singapore one against the BCA reference — never silently under
 #: the rolling median because the pack left the field empty.
-MARKET_RULE = {"UK": "tm46", "GB": "tm46", "US": "ll97", "SG": "bca", "AE": "portfolio_rolling"}
+MARKET_RULE = {"UK": "tm46", "GB": "tm46", "US": "ll97", "SG": "bca", "AE": "portfolio_rolling",
+               "AU": "portfolio_rolling"}
 
 
 def _rule_for(cc: str | None) -> str:

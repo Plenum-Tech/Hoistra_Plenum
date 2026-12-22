@@ -54,6 +54,7 @@ _PER_KWH = {
     "USD": lambda v: f"${v:.2f}/kWh",
     "AED": lambda v: f"{v * 100:.1f} fils/kWh",
     "SGD": lambda v: f"S${v:.2f}/kWh",
+    "AUD": lambda v: f"A${v:.2f}/kWh",
 }
 
 

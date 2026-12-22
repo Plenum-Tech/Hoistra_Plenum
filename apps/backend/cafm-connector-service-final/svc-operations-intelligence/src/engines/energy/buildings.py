@@ -89,6 +89,12 @@ BENCHMARK_PACKS: dict[str, dict[str, Any]] = {
         "standing_note": "no operational standard · comparable buildings in the portfolio",
         "numeric_source": "portfolio_rolling",
     },
+    "AU": {
+        "standard": "Rolling portfolio benchmark",
+        "standing": "none",
+        "standing_note": "no NABERS reference on this platform yet · comparable buildings in the portfolio",
+        "numeric_source": "portfolio_rolling",
+    },
 }
 _FALLBACK_PACK = {
     "standard": "Rolling portfolio benchmark",

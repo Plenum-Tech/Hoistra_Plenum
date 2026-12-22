@@ -86,7 +86,8 @@ def is_weekend(dt: datetime) -> bool:
 #: money, and comparing a dirham figure against a sterling threshold made every AE anomaly
 #: read three times more urgent than the identical UK one. Roughly equivalent sums, not
 #: exchange rates — the point is that "worth escalating" means the same thing everywhere.
-HIGH_SEVERITY_AT: dict[str, float] = {"GBP": 500.0, "USD": 650.0, "AED": 2400.0, "SGD": 850.0}
+HIGH_SEVERITY_AT: dict[str, float] = {"GBP": 500.0, "USD": 650.0, "AED": 2400.0, "SGD": 850.0,
+                                      "AUD": 1000.0}
 
 
 def severity_for(amount: float | None, currency: str | None) -> str:

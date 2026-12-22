@@ -27,7 +27,7 @@ HEADER = "x-scope-country"
 _CODE = re.compile(r"^[A-Za-z]{2,3}$")
 #: The same folding the client applies (complianceLive.js normCountry), so "UK" on the bar
 #: matches a row stored as GB, and "AE" one stored as UAE.
-_FOLD = {"GB": "UK", "GBR": "UK", "UAE": "AE", "ARE": "AE", "USA": "US", "SGP": "SG"}
+_FOLD = {"GB": "UK", "GBR": "UK", "UAE": "AE", "ARE": "AE", "USA": "US", "SGP": "SG", "AUS": "AU"}
 
 _TTL_SECONDS = 60.0
 _cache: dict[str, tuple[float, dict[str, str]]] = {}
