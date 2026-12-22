@@ -6,7 +6,8 @@ with where it is, what it is evidenced by, who decided it and how far it has got
 
     detected   the platform found it and nobody has decided anything
     actioned   somebody decided: an anomaly acknowledged, an invoice line challenged
-    realised   the money or the risk is gone: the anomaly resolved, the line rejected
+    realised   the money or the risk is gone: the anomaly marked resolved (with what was
+               done and by whom), the line rejected
     verified   a finance system has confirmed it — set nowhere here, because no finance
                system writes back yet; a realised line stays realised until one does
 
@@ -16,7 +17,9 @@ One saving, one line, by the same rules the summary's totals use:
   * energy — per meter its largest priced finding, and per building and fuel the one reading
     of the supply (supply meters, or the floor meters, or the asset meters) that is largest;
   * vendors — per vendor and month the larger of the flagged invoice lines and the
-    cost-variance alert, because an over-rate bill raises both.
+    cost-variance alert, because an over-rate bill raises both;
+  * risk — a risk a person recorded with its figure and where the figure comes from
+    (value_risk.py). Nothing computes a penalty avoided, so nothing here derives one.
 
 An invoice line approved as charged, or whose flag was dismissed, is no longer a saving and is
 not listed. A capex line (repair instead of replace) is an estimate: low confidence, and the
@@ -69,6 +72,8 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
         amount = _num(r.get("amount"))
         if not amount or amount <= 0:
             continue
+        stage = _ENERGY_STAGE.get(str(r.get("status") or "open").lower(), "detected")
+        note = str(r.get("note") or "").strip()
         lines.append({
             "id": "EN-" + str(r.get("id")), "cat": "energy",
             # Named by the meter's own number when it has one; never by a uuid.
@@ -77,9 +82,11 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             "building_id": r.get("building_id"),
             "owner": r.get("owner"),
             "evidence": {"type": "meter", "ref": str(r.get("meter_ref") or "Meter readings")[:36]},
-            "stage": _ENERGY_STAGE.get(str(r.get("status") or "open").lower(), "detected"),
+            "stage": stage,
             "amount": round(amount, 2), "confidence": 3,
-            "basis": "measured excess, a year at the meter's tariff",
+            # A resolved line says what the person who resolved it said was done.
+            "basis": ("resolved · " + note[:160]) if stage == "realised" and note
+            else "measured excess, a year at the meter's tariff",
             "at": _iso(r.get("at")),
         })
 
@@ -154,6 +161,28 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             "at": _iso(r.get("at")),
         })
 
+    # A risk a person put a figure on (engines/value_risk.py): staged from its own status, and
+    # its basis is where they said the figure comes from. A stated figure, so never "High".
+    for r in rows("risk"):
+        amount = _num(r.get("amount"))
+        if not amount or amount <= 0:
+            continue
+        status = str(r.get("status") or "detected").lower()
+        note = str(r.get("note") or "").strip()
+        basis = str(r.get("basis") or "").strip() or "stated figure"
+        lines.append({
+            "id": "RSK-" + str(r.get("id")), "cat": "risk",
+            "what": str(r.get("what") or "Risk"),
+            "where": r.get("building") or "Building not recorded",
+            "building_id": r.get("building_id"),
+            "owner": r.get("owner"),
+            "evidence": {"type": "certificate", "ref": str(r.get("ref") or "Risk record")[:36]},
+            "stage": status if status in ("detected", "actioned", "realised") else "detected",
+            "amount": round(amount, 2), "confidence": 2,
+            "basis": (basis + " · removed: " + note[:160]) if status == "realised" and note else basis,
+            "at": _iso(r.get("at")),
+        })
+
     lines.sort(key=lambda x: -x["amount"])
     capped = len(lines) > MAX_LINES
     return {"lines": lines[:MAX_LINES], "merged_overlaps": merged, "unread": unread,
@@ -192,7 +221,7 @@ async def read_value_lines(
             SELECT DISTINCT ON (COALESCE(a.meter_id::text, a.id::text))
                    a.id::text AS id, COALESCE(a.meter_id::text, a.id::text) AS grp,
                    a.meter_id::text AS meter, a.anomaly_type AS what, a.building_id,
-                   a.financial_gbp AS amount, a.status, a.detected_at AS at,
+                   a.financial_gbp AS amount, a.status, a.detected_at AS at, a.pm_reason AS note,
                    COALESCE(to_jsonb(a) ->> 'acted_by', to_jsonb(a) ->> 'acknowledged_by') AS owner
               FROM plenum_cafm.energy_anomalies a
              WHERE a.status NOT IN ('superseded','dismissed') AND a.financial_gbp IS NOT NULL
@@ -217,7 +246,7 @@ async def read_value_lines(
               FROM per_role ORDER BY bkey, fuel, d DESC
         )
         SELECT p.id, p.meter, p.meter_ref, p.what, p.building_id::text AS building_id, {name} AS building,
-               p.amount, p.status, p.at, p.owner
+               p.amount, p.status, p.at, p.owner, p.note
           FROM placed p
           JOIN winner w ON w.bkey = p.bkey AND w.fuel = p.fuel AND w.role = p.role
           LEFT JOIN plenum_cafm.buildings b ON b.building_id = p.building_id
@@ -290,6 +319,20 @@ async def read_value_lines(
          ORDER BY r.replace_cost_gbp DESC
          LIMIT {MAX_LINES}
     """, {**base, **bparams})
+
+    bpred_k, kparams = access.building_predicate(building_ids, "k.building_id", prefix="kscope")
+    raw["risk"] = await _grab_rows(session, f"""
+        SELECT k.id::text AS id, k.title AS what, k.status, k.amount_gbp AS amount, k.basis,
+               k.evidence_ref AS ref, k.outcome_note AS note,
+               COALESCE(k.decided_by, k.recorded_by) AS owner,
+               COALESCE(k.decided_at, k.recorded_at) AS at,
+               k.building_id::text AS building_id, {name} AS building
+          FROM plenum_cafm.value_risk_lines k
+          LEFT JOIN plenum_cafm.buildings b ON b.building_id = k.building_id
+         WHERE k.recorded_at >= :y0 AND k.recorded_at < :y1{org.replace("organization_id", "k.organization_id")}{bpred_k}
+         ORDER BY k.amount_gbp DESC
+         LIMIT {MAX_LINES}
+    """, {**base, **kparams})
 
     # Actual spend by building, for the Finance view: invoice lines through their invoice's
     # building. No budget ledger exists, so there is no budget to set it against.

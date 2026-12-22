@@ -96,6 +96,187 @@ test('the page: stage cards, category chips, rows, totals and filters', () => {
   done();
 });
 
+// Mark resolved (21 Dec 2026): nothing could move an energy line to Realised, so the card read
+// £0 whatever had been fixed. It is offered once a line is Actioned and never sent without a note.
+const ACTED = { ok: true, finance_connected: false, unread: [], lines: [
+  line(),
+  line({ id: 'EN-2', what: 'Baseline drift', stage: 'actioned', amount: 700 }),
+  line({ id: 'EN-3', what: 'Asset spike', stage: 'realised', amount: 300 })
+] };
+
+test('an actioned energy line can be marked resolved; a detected or realised one cannot', () => {
+  c.setState({ view: 'ledger', homeRaw: { ledger: ACTED, ll97: null } });
+  const rows = c.renderVals().lgRows;
+  const acts = (id) => rows.find((r) => r.id === id).acts.map((a) => a.label);
+  assert.deepEqual(acts('EN-2'), ['Mark resolved']);
+  assert.deepEqual(acts('EN-1'), ['Acknowledge', 'Monitor', 'Mark expected']);
+  assert.deepEqual(acts('EN-3'), []);
+  done();
+});
+
+test('resolving asks what was done, and sends nothing until it is said', async () => {
+  const sent = [];
+  c.enAnomalySave = async (id, action, why) => { sent.push([id, action, why]); return { ok: true, status: 'resolved', acted_by: 'Asha Rao' }; };
+  c.setState({ view: 'ledger', homeRaw: { ledger: ACTED, ll97: null } });
+  c.renderVals().lgRows.find((r) => r.id === 'EN-2').acts[0].run();
+  let row = c.renderVals().lgRows.find((r) => r.id === 'EN-2');
+  assert.equal(row.reasonOpen, true);
+  assert.match(row.reasonHint, /^What was done\?/);
+  assert.equal(row.reasonLabel, 'What was done to resolve Baseline drift');
+  assert.equal(await row.saveReason(), false, 'an empty note is not a resolution');
+  assert.deepEqual(sent, []);
+  row = c.renderVals().lgRows.find((r) => r.id === 'EN-2');
+  assert.equal(row.msgBad, true);
+  assert.match(row.msg, /Say what was done to resolve it/);
+
+  row.setReason({ target: { value: '  Boiler schedule corrected  ' } });
+  row = c.renderVals().lgRows.find((r) => r.id === 'EN-2');
+  assert.equal(await row.saveReason(), true);
+  assert.deepEqual(sent, [['2', 'resolve', 'Boiler schedule corrected']]);
+  const v = c.renderVals();
+  row = v.lgRows.find((r) => r.id === 'EN-2');
+  assert.equal(row.stage, 'Realised');
+  assert.equal(row.owner, 'Asha Rao', 'the line carries who resolved it');
+  assert.equal(row.reasonOpen, false);
+  assert.match(row.msg, /^Resolved\. This line is now Realised/);
+  assert.deepEqual(row.acts, [], 'a resolved line takes no further decision');
+  assert.deepEqual(v.lgStages.map((g) => g.label + ' ' + g.total + ' ' + g.count),
+    ['Detected £1.0k 1 line', 'Actioned £0 0 lines', 'Realised £1.0k 2 lines', 'Verified £0 0 lines']);
+  done();
+});
+
+test('a resolution the service refuses is not shown as made', async () => {
+  c.enAnomalySave = async () => { throw new Error('already_settled'); };
+  c.setState({ view: 'ledger', homeRaw: { ledger: ACTED, ll97: null }, lgReasonFor: 'EN-2', lgReasonMode: 'resolve', lgReason: 'Fixed' });
+  assert.equal(await c.renderVals().lgRows.find((r) => r.id === 'EN-2').saveReason(), false);
+  const row = c.renderVals().lgRows.find((r) => r.id === 'EN-2');
+  assert.equal(row.stage, 'Actioned');
+  assert.equal(row.msg, 'Not saved — already_settled');
+  done();
+});
+
+test('the reason box still asks why when the line is being marked expected', () => {
+  c.setState({ view: 'ledger', homeRaw: { ledger: ACTED, ll97: null } });
+  c.renderVals().lgRows.find((r) => r.id === 'EN-1').acts[2].run();
+  const row = c.renderVals().lgRows.find((r) => r.id === 'EN-1');
+  assert.match(row.reasonHint, /^Why is this expected\?/);
+  assert.equal(row.reasonLabel, 'Reason Weekend spike is expected');
+  done();
+});
+
+// A risk a person records (21 Dec 2026): nothing computes a penalty avoided, so Penalties · insurance
+// had nothing but the LL97 exposure. The form asks for the figure and where it comes from.
+const { opsApi } = await import('../src/api/opsIntelligence.js');
+const RISKY = { ok: true, finance_connected: false, unread: [], lines: [
+  line({ id: 'RSK-9', cat: 'risk', what: 'LOLER lapse avoided', where: 'Bishopsgate Tower', evidence: { type: 'certificate', ref: 'LOLER-4471-26' }, stage: 'detected', amount: 85000, confidence: 2, basis: "insurer's stated exposure" }),
+  line({ id: 'RSK-8', cat: 'risk', what: 'Old risk', evidence: { type: 'certificate', ref: 'X' }, stage: 'realised', amount: 500, confidence: 2 })
+] };
+
+test('a risk line sits under Penalties · insurance and opens the compliance register', () => {
+  c.setState({ view: 'ledger', homeRaw: { ledger: RISKY, ll97: null } });
+  const v = c.renderVals();
+  const row = v.lgRows.find((r) => r.id === 'RSK-9');
+  assert.equal(row.cat, 'Penalties · insurance');
+  assert.equal(row.conf, 'Medium', 'a stated figure is never High');
+  assert.equal(row.ev, 'LOLER-4471-26');
+  assert.equal(v.lgCats.find((x) => x.key === 'risk').v, '£86k');
+  assert.deepEqual(row.acts.map((a) => a.label), ['Mark removed']);
+  assert.deepEqual(v.lgRows.find((r) => r.id === 'RSK-8').acts, [], 'a removed risk takes no further decision');
+  row.evOpen();
+  assert.equal(c.state.view, 'cc');
+  done();
+});
+
+test('Mark removed needs what removed it, then saves on the risk line and the line is Realised', async () => {
+  const sent = [];
+  const was = opsApi.decideRiskLine;
+  opsApi.decideRiskLine = async (id, to, note) => { sent.push([id, to, note]); return { ok: true, status: 'realised', decided_by: 'Asha Rao' }; };
+  try {
+    c.homeLoad = () => {};
+    c.setState({ view: 'ledger', homeRaw: { ledger: RISKY, ll97: null } });
+    const row = () => c.renderVals().lgRows.find((r) => r.id === 'RSK-9');
+    row().acts[0].run();
+    assert.match(row().reasonHint, /^What removed the risk\?/);
+    assert.equal(await row().saveReason(), false);
+    assert.deepEqual(sent, []);
+    assert.match(row().msg, /Say what removed the risk/);
+    row().setReason({ target: { value: 'Certificate renewed' } });
+    assert.equal(await row().saveReason(), true);
+    assert.deepEqual(sent, [['9', 'realised', 'Certificate renewed']]);
+    assert.equal(row().stage, 'Realised');
+    assert.equal(row().owner, 'Asha Rao');
+    assert.match(row().msg, /^Recorded\. The risk is removed/);
+  } finally { opsApi.decideRiskLine = was; done(); }
+});
+
+test('recording a risk: every part is asked for, and an amount with no basis is not sent', async () => {
+  const sent = [], said = [];
+  const was = opsApi.recordRiskLine;
+  opsApi.recordRiskLine = async (body) => { sent.push(body); return { ok: true, status: body.removed ? 'realised' : 'detected' }; };
+  try {
+    let reloads = 0;
+    c.homeLoad = () => { reloads += 1; };
+    c.flash = (m) => said.push(m);
+    c.scopeAllBuildings = () => [{ id: 'b2', name: 'Zeta House' }, { id: 'b1', name: 'Bishopsgate Tower' }];
+    c.setState({ view: 'ledger', homeRaw: { ledger: RISKY, ll97: null } });
+    assert.equal(c.renderVals().lgRisk, null);
+    c.renderVals().lgRiskStart();
+    const form = () => c.renderVals().lgRisk;
+    assert.deepEqual(form().buildings.map((b) => b.name), ['Bishopsgate Tower', 'Zeta House']);
+    const fill = (key, value) => form().set(key)({ target: key === 'removed' ? { checked: value } : { value } });
+    const refused = async (re) => { assert.equal(await form().save(), false); assert.match(form().msg, re); assert.equal(form().msgBad, true); };
+    await refused(/Say what the risk is/);
+    fill('title', 'LOLER lapse avoided on Lift Asset-4471');
+    await refused(/Choose the building/);
+    fill('building', 'b1');
+    await refused(/amount at risk/);
+    fill('amount', '£85,000');
+    await refused(/where the figure comes from/);
+    fill('basis', "Insurer's stated exposure");
+    fill('removed', true);
+    await refused(/what removed the risk/);
+    assert.deepEqual(sent, [], 'nothing was sent while a part was missing');
+    fill('note', 'Certificate renewed');
+    fill('ref', ' LOLER-4471-26 ');
+    assert.equal(await form().save(), true);
+    assert.deepEqual(sent, [{ building_id: 'b1', title: 'LOLER lapse avoided on Lift Asset-4471', amount_gbp: 85000,
+      basis: "Insurer's stated exposure", evidence_ref: 'LOLER-4471-26', removed: true, outcome_note: 'Certificate renewed' }]);
+    assert.equal(c.renderVals().lgRisk, null, 'the form closes');
+    assert.equal(reloads, 1, 'the ledger is read again');
+    assert.match(said[0], /^Recorded\. The line is Realised under Penalties · insurance/);
+  } finally { opsApi.recordRiskLine = was; done(); }
+});
+
+test('a risk the service refuses stays on the form with what it said', async () => {
+  const was = opsApi.recordRiskLine;
+  opsApi.recordRiskLine = async () => { throw new Error('That building is not one of this company\'s.'); };
+  try {
+    c.setState({ view: 'ledger', homeRaw: { ledger: RISKY, ll97: null },
+      lgRisk: { title: 'T', building: 'b1', ref: '', amount: '10', basis: 'B', removed: false, note: '' } });
+    assert.equal(await c.renderVals().lgRisk.save(), false);
+    assert.equal(c.renderVals().lgRisk.msg, "Not saved — That building is not one of this company's.");
+    assert.equal(c.renderVals().lgRisk.f.title, 'T', 'what was typed is kept');
+  } finally { opsApi.recordRiskLine = was; done(); }
+});
+
+test('the two risk calls go to the value routes with the body the service reads', async () => {
+  const seen = [];
+  const was = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    seen.push({ path: new URL(url).pathname, method: opts.method, body: JSON.parse(opts.body) });
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ ok: true }) };
+  };
+  try {
+    await opsApi.recordRiskLine({ building_id: 'b1', title: 'T', amount_gbp: 5, basis: 'B', evidence_ref: null, removed: false, outcome_note: null });
+    await opsApi.decideRiskLine('abc', 'realised', 'Renewed');
+  } finally { globalThis.fetch = was; done(); }
+  assert.deepEqual(seen.map((x) => x.method + ' ' + x.path), [
+    'POST /backend/ops-intelligence/api/value/risk-lines',
+    'POST /backend/ops-intelligence/api/value/risk-lines/abc/decide']);
+  assert.equal(seen[0].body.basis, 'B');
+  assert.deepEqual(seen[1].body, { to: 'realised', note: 'Renewed' });
+});
+
 test('the Home card opens the ledger, and the navigator lists it', () => {
   c.setState({ role: 'user' });
   const v = c.renderVals();

@@ -10,6 +10,7 @@ from fastapi import (APIRouter, Depends, File, Form, HTTPException, Query, Respo
                      UploadFile, status)
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...db import get_session
@@ -1409,8 +1410,28 @@ async def act_anomaly(
 ):
     await access.assert_owned(session, s, "energy_anomalies", anomaly_id, action="act on")
     return await anom_svc.act_on_anomaly(
-        session, anomaly_id, action=body.action, reason=body.reason
+        session, anomaly_id, action=body.action, reason=body.reason,
+        actor=await _person_name(session, s.user_id),
     )
+
+
+async def _person_name(session: AsyncSession, user_id: UUID) -> str | None:
+    """The caller's name for the record: their full name, else the address they sign in with.
+
+    None when neither can be read. A uuid is never a name: beside a decision it reads as data.
+    """
+    try:
+        res = await session.execute(
+            text("SELECT full_name, email FROM plenum_cafm.users WHERE id::text = :id"), {"id": str(user_id)},
+        )
+    except Exception:  # noqa: BLE001 - a name that cannot be read never refuses the decision
+        await session.rollback()
+        return None
+    try:
+        row = res.first()
+        return ((row[0] or "").strip() or (row[1] or "").strip() or None) if row else None
+    except Exception:  # noqa: BLE001 - nor does a row in a shape this does not know
+        return None
 
 
 @router.post("/reports/monthly")

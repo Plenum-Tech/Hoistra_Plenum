@@ -507,6 +507,20 @@ async def _bms_trends(session: AsyncSession, meter: EnergyMeter, since: datetime
     return [(r[0], r[1], float(r[2]), float(r[3])) for r in rows]
 
 
+def _window_reaches_before(window_start: datetime, resolved_at: datetime | None) -> bool:
+    """Whether a window still holds readings from before a finding was marked resolved.
+
+    Every rule reads the 35 days behind its window's end. For 35 days after a person says a
+    fault is fixed, that window still contains the faulty readings, so the rule fires on the
+    past and would raise the fault again the next morning - undoing the resolution with
+    nothing new seen. Once the window begins after the resolution, a firing is made of
+    readings taken since the fix and is a new event, raised as one.
+    """
+    if resolved_at is None:
+        return False
+    return _aware(window_start) < _aware(resolved_at)
+
+
 def _supersede(duplicate, kept) -> None:
     """Close one finding as the same fault as another, keeping the trail between them.
 
@@ -755,6 +769,27 @@ async def scan_meter_anomalies(
             )
             continue
 
+        # Marked resolved by a person, and this window still reaches back before they did:
+        # the firing is the fault they dealt with, not a new one (see _window_reaches_before).
+        resolved_at = (
+            await session.execute(
+                select(func.max(EnergyAnomaly.acted_at))
+                .where(
+                    EnergyAnomaly.meter_id == meter.id,
+                    EnergyAnomaly.anomaly_type == hit["anomaly_type"],
+                    EnergyAnomaly.status == "resolved",
+                )
+            )
+        ).scalar()
+        if _window_reaches_before(_new_window_start, resolved_at):
+            log.info(
+                "energy.anomaly.resolved_window_not_clear",
+                meter_id=str(meter_id),
+                anomaly_type=hit["anomaly_type"],
+                resolved_at=_aware(resolved_at).isoformat(),
+            )
+            continue
+
         row = EnergyAnomaly(
             id=uuid4(),
             organization_id=organization_id or meter.organization_id,
@@ -834,44 +869,68 @@ async def scan_meter_anomalies(
             "rules_run": len(detectors), "skipped": skipped if readings else {"all": "no readings"}}
 
 
+#: What a person can decide on a finding: the status it takes and the action recorded.
+_ANOMALY_ACTIONS = {
+    "acknowledge": ("acknowledged", "acknowledge"),
+    "acknowledged": ("acknowledged", "acknowledge"),
+    "monitor": ("monitoring", "monitor"),
+    "monitoring": ("monitoring", "monitor"),
+    "mark_expected": ("expected", "mark_expected"),
+    "expected": ("expected", "mark_expected"),
+    "resolve": ("resolved", "resolve"),
+    "resolved": ("resolved", "resolve"),
+}
+
+
 async def act_on_anomaly(
     session: AsyncSession,
     anomaly_id: UUID,
     *,
     action: str,
     reason: str | None = None,
+    actor: str | None = None,
 ) -> dict[str, Any]:
-    """Acknowledge / Monitor / Mark expected (with reason)."""
+    """Acknowledge / Monitor / Mark expected (with reason) / Mark resolved (with what was done).
+
+    Resolved is the one that says the money or the risk is gone, which is what moves the
+    finding's Value Ledger line to Realised. Nothing can check that claim yet, so it is never
+    taken without a note of what was done, and it is kept with who made it. ``actor`` is the
+    person's name as the route resolved it; nothing here invents one.
+
+    A finding already settled (resolved, closed, dismissed, superseded) takes no further
+    decision: acknowledging a resolved finding would quietly reopen it.
+    """
     action_l = action.lower().replace(" ", "_")
-    mapping = {
-        "acknowledge": ("acknowledged", "acknowledge"),
-        "acknowledged": ("acknowledged", "acknowledge"),
-        "monitor": ("monitoring", "monitor"),
-        "monitoring": ("monitoring", "monitor"),
-        "mark_expected": ("expected", "mark_expected"),
-        "expected": ("expected", "mark_expected"),
-    }
-    if action_l not in mapping:
-        return {"ok": False, "error": "action must be acknowledge | monitor | mark_expected"}
-    if action_l in {"mark_expected", "expected"} and not (reason or "").strip():
+    if action_l not in _ANOMALY_ACTIONS:
+        return {"ok": False, "error": "action must be acknowledge | monitor | mark_expected | resolve"}
+    status, pm_action = _ANOMALY_ACTIONS[action_l]
+    note = (reason or "").strip()
+    if pm_action == "mark_expected" and not note:
         return {"ok": False, "error": "reason_required_for_mark_expected"}
+    if pm_action == "resolve" and not note:
+        return {"ok": False, "error": "note_required_for_resolve"}
 
     row = await session.get(EnergyAnomaly, anomaly_id)
     if not row:
         return {"ok": False, "error": "not_found"}
-    status, pm_action = mapping[action_l]
+    was = str(row.status or "open").lower()
+    if was in _SETTLED_STATUSES:
+        return {"ok": False, "error": "already_settled", "status": was}
+    now = datetime.now(timezone.utc)
     row.status = status
     row.pm_action = pm_action
     row.pm_reason = reason
-    row.acted_at = datetime.now(timezone.utc)
-    row.updated_at = datetime.now(timezone.utc)
+    row.acted_at = now
+    row.updated_at = now
+    if actor:
+        row.acted_by = actor
     await write_audit(
         session,
-        actor="pm",
+        actor=actor or "pm",
         action_type=f"energy.anomaly.{pm_action}",
         source_feature="C",
         organization_id=row.organization_id,
-        input_payload={"anomaly_id": str(anomaly_id), "reason": reason},
+        input_payload={"anomaly_id": str(anomaly_id), "reason": reason, "from_status": was},
     )
     await session.commit()
     return {
@@ -879,6 +938,7 @@ async def act_on_anomaly(
         "anomaly_id": str(anomaly_id),
         "status": row.status,
         "pm_action": row.pm_action,
+        "acted_by": actor,
         "note": "Stored for future Work Order Engine consumption; no WO created in this phase.",
     }
 

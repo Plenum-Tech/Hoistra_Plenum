@@ -78,7 +78,12 @@ export function hoistGraphModel(reg) {
     const best = {};
     own.forEach((c) => { if (!best[c.code] || c.days > best[c.code].days) best[c.code] = c; });
     const packCodes = packs[b.cc] && packs[b.cc].length ? packs[b.cc] : null;
-    const codes = (packCodes || b.gapCodes || []).slice();
+    // What this building has to hold: the types the pack expects of every building, less the
+    // ones its own record says do not apply, plus the conditional ones that record says do
+    // (they arrive among its gaps), plus whatever it already holds.
+    const na = b.naCodes || [];
+    const codes = (packCodes || []).filter((k) => na.indexOf(k) < 0);
+    (b.gapCodes || []).forEach((k) => { if (codes.indexOf(k) < 0) codes.push(k); });
     Object.keys(best).forEach((k) => { if (codes.indexOf(k) < 0) codes.push(k); });
 
     const rows = codes.map((code, i) => {

@@ -2,12 +2,12 @@
   "pack_id": "AU-COMPLIANCE-v1.0",
   "country_code": "AU",
   "pack_version": "1.0",
-  "description": "Australian FM compliance pack: national standards and model WHS law, with the state form named where states differ (NSW, VIC, QLD).",
+  "description": "Australian FM compliance pack: national standards and model WHS law, with the state form named where states differ (NSW, VIC, QLD). Types marked applies_by_default false are conditional (on what is installed, the state, or a hospital use) and are required of a building only where its own record says so.",
   "source_docx": null,
   "type_counts": {
-    "building": 35,
+    "building": 78,
     "vendor": 28,
-    "total": 63
+    "total": 106
   },
   "verification_registers": [
     {
@@ -2067,6 +2067,1542 @@
         ]
       },
       "frequency_text": "Per the approval term."
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_OCCUPANCY_APPROVAL",
+      "certificate_type_name": "Occupancy Permit / Occupation Certificate",
+      "certificate_scope": "Building",
+      "trade_category": "General",
+      "regulation_reference": "State building legislation; NCC building classification",
+      "regulation_url": "https://www.orange.nsw.gov.au/wp-content/uploads/2023/08/Building-Work-Flowchart-and-FAQs.pdf#page=3",
+      "frequency_months": null,
+      "issuing_body": "Building certifier / authority",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At occupation/change where required.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_APPROVED_PLANS_PERMIT",
+      "certificate_type_name": "Approved Plans, Building Permit and Conditions",
+      "certificate_scope": "Building",
+      "trade_category": "General",
+      "regulation_reference": "State building legislation; NCC",
+      "regulation_url": "https://www.orange.nsw.gov.au/wp-content/uploads/2023/08/Building-Work-Flowchart-and-FAQs.pdf#page=3",
+      "frequency_months": null,
+      "issuing_body": "Certifier / building authority",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At construction or triggered alterations.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PERFORMANCE_SOLUTION",
+      "certificate_type_name": "Fire Engineering Report / Performance Solution Approval",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "NCC; approval conditions",
+      "regulation_url": "https://www.orange.nsw.gov.au/wp-content/uploads/2023/08/Building-Work-Flowchart-and-FAQs.pdf#page=3",
+      "frequency_months": null,
+      "issuing_body": "Fire engineer / certifier",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At approval; review on changes.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If applicable",
+        "office": "If applicable"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_SAFETY_SCHEDULE",
+      "certificate_type_name": "Fire Safety Schedule (Essential Safety Measure Schedule)",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "State building legislation and approval conditions",
+      "regulation_url": "https://www.planning.nsw.gov.au/the-planning-system/buildings/fire-safety-in-buildings/fire-safety-certification",
+      "frequency_months": null,
+      "issuing_body": "Certifier / authority",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At approval or amendments.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ACCESS_AUDIT",
+      "certificate_type_name": "Access Audit and Rectification Record (Premises Standards)",
+      "certificate_scope": "Building",
+      "trade_category": "General",
+      "regulation_reference": "Disability Discrimination Act; Premises Standards for applicable work",
+      "regulation_url": "https://humanrights.gov.au/resource-hub/by-resource-type/publications/guidelines/articles/disability-rights/housing-and-premises/guidelines-application-premises-standards",
+      "frequency_months": null,
+      "issuing_body": "Access consultant / facilities",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At triggered works or complaints; periodic review prudent.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SUPPLEMENTARY_FIRE_STATEMENT",
+      "certificate_type_name": "Supplementary Fire Safety Statement",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "NSW fire safety schedule",
+      "regulation_url": "https://www.planning.nsw.gov.au/the-planning-system/buildings/fire-safety-in-buildings/fire-safety-certification",
+      "frequency_months": null,
+      "issuing_body": "Owner; accredited practitioner",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At schedule interval.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If scheduled in NSW",
+        "office": "If scheduled in NSW"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIRE_INTERFACE_TEST",
+      "certificate_type_name": "Fire System Interface (Cause and Effect) Test",
+      "certificate_scope": "Building",
+      "trade_category": "Fire",
+      "regulation_reference": "Approved fire strategy / fire schedule",
+      "regulation_url": "https://www.planning.nsw.gov.au/the-planning-system/buildings/fire-safety-in-buildings/fire-safety-certification",
+      "frequency_months": null,
+      "issuing_body": "Fire engineer / integrated contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per applicable schedule / alterations.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "If installed"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ELECTRICAL_COMPLIANCE_CERT",
+      "certificate_type_name": "Electrical Certificate of Compliance / Certificate of Electrical Safety",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "State electrical safety legislation; AS/NZS 3000 as applicable",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/electricians/electrical-compliance-requirements",
+      "frequency_months": null,
+      "issuing_body": "Licensed electrician / inspector as required",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "On completion of regulated work.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "On regulated works",
+        "office": "On regulated works"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_FIXED_ELECTRICAL_INSPECTION",
+      "certificate_type_name": "Fixed Electrical Installation Inspection and Safety Assessment",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "Electrical safety and WHS duties; applicable standards",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/electricians/electrical-compliance-requirements",
+      "frequency_months": null,
+      "issuing_body": "Licensed electrical contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Risk / local obligations / asset schedule.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HV_MAINTENANCE",
+      "certificate_type_name": "High-Voltage Equipment Maintenance, Protection and Switching Records",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "State electrical law, network requirements and approved design",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/electricians/electrical-compliance-requirements",
+      "frequency_months": null,
+      "issuing_body": "Authorised HV contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Approved program/risk/OEM.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "If installed"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_UPS_BATTERY_TEST",
+      "certificate_type_name": "UPS and Battery Capacity and Autonomy Test",
+      "certificate_scope": "Building",
+      "trade_category": "Electrical",
+      "regulation_reference": "Approved design; critical power requirements / OEM",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "UPS specialist",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Approved program / OEM.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "If installed"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HVAC_COMMISSIONING",
+      "certificate_type_name": "HVAC Commissioning, Ventilation and Maintenance Report",
+      "certificate_scope": "Building",
+      "trade_category": "HVAC",
+      "regulation_reference": "NCC; approved design; WHS duty; AS 1668 where applicable",
+      "regulation_url": "https://www.orange.nsw.gov.au/wp-content/uploads/2023/08/Building-Work-Flowchart-and-FAQs.pdf#page=3",
+      "frequency_months": null,
+      "issuing_body": "Mechanical contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Commission at installation/changes; approved service plan.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_REFRIGERANT_SERVICE_RECORD",
+      "certificate_type_name": "Refrigerant Service, Leak and Recovery Record",
+      "certificate_scope": "Building",
+      "trade_category": "HVAC",
+      "regulation_reference": "Commonwealth refrigerant rules; handling codes as applicable",
+      "regulation_url": "https://www.arctick.org/refrigerant-trading-authorisation",
+      "frequency_months": null,
+      "issuing_body": "Licensed refrigeration contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Applicable obligations/maintenance program.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "If installed"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_COOLING_TOWER_REGISTRATION",
+      "certificate_type_name": "Cooling Water System Registration / Notification",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "NSW Public Health framework; VIC cooling tower public health regime",
+      "regulation_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/legionella-taskforce.aspx",
+      "frequency_months": null,
+      "issuing_body": "Owner / local council; Victorian health regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/legionella-taskforce.aspx",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Registration/notification as prescribed; update on changes; Registration period 1, 2 or 3 years as chosen.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If NSW regulated system; If VIC cooling tower",
+        "office": "If NSW regulated system; If VIC cooling tower"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_COOLING_TOWER_SAMPLING",
+      "certificate_type_name": "Cooling Water Legionella and Heterotrophic Colony Count Results",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "NSW cooling water system requirements",
+      "regulation_url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/legionella-taskforce.aspx",
+      "frequency_months": 1,
+      "issuing_body": "Competent sampler / laboratory",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Monthly under NSW framework.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If NSW regulated system",
+        "office": "If NSW regulated system"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WATER_RISK_MANAGEMENT_PLAN",
+      "certificate_type_name": "Water Risk Management Plan (WRMP)",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "QLD public health requirements for prescribed facilities; local health rules elsewhere",
+      "regulation_url": "https://www.health.qld.gov.au/public-health/industry-environment/environment-land-water/water/risk-management/plan/develop/create-plan",
+      "frequency_months": null,
+      "issuing_body": "Water safety team / facility operator",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "As prescribed; review at triggers.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "QLD prescribed facilities; others conditional",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_WATER_SAMPLING",
+      "certificate_type_name": "Potable and Clinical Water Microbial and Chemical Sampling Report",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "WRMP, drinking water and infection control requirements as applicable",
+      "regulation_url": "https://www.health.qld.gov.au/public-health/industry-environment/environment-land-water/water/risk-management/plan/develop/create-plan",
+      "frequency_months": null,
+      "issuing_body": "Laboratory / water safety team",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per risk plan / local obligations.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical risk-managed",
+        "office": "Risk based"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PLUMBING_COMPLIANCE_CERT",
+      "certificate_type_name": "Plumbing and Drainage Compliance Certificate",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "Jurisdiction plumbing legislation",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/plumbers-and-drainers/plumbing-inspection-documents",
+      "frequency_months": null,
+      "issuing_body": "Licensed plumber / regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "On regulated work completion.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "On regulated works",
+        "office": "On regulated works"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_TRADE_WASTE_CONSENT",
+      "certificate_type_name": "Trade Waste Consent / Permit and Monitoring Returns",
+      "certificate_scope": "Building",
+      "trade_category": "Water",
+      "regulation_reference": "Local water authority trade waste conditions",
+      "regulation_url": "https://www.sydneywater.com.au/build-develop/plumbing/backflow-prevention.html",
+      "frequency_months": null,
+      "issuing_body": "Water authority / operator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.sydneywater.com.au/build-develop/plumbing/backflow-prevention.html",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Consent conditions / renewal.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If discharge requires consent",
+        "office": "If discharge requires consent"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PLANT_DESIGN_REGISTRATION",
+      "certificate_type_name": "Plant Design Registration (Lifts, Escalators and Moving Walks)",
+      "certificate_scope": "Building",
+      "trade_category": "Lifts",
+      "regulation_reference": "Local WHS/OHS plant registration requirements",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/managing-health-and-safety/plant-supply-design-and-registration/overview",
+      "frequency_months": null,
+      "issuing_body": "Designer / regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.safeworkaustralia.gov.au/safety-topic/managing-health-and-safety/plant-supply-design-and-registration/overview",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At design registration/changes as required.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If registrable equipment",
+        "office": "If registrable equipment"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PRESSURE_EQUIPMENT_REGISTRATION",
+      "certificate_type_name": "Boiler and Pressure Vessel Design and Item Registration",
+      "certificate_scope": "Building",
+      "trade_category": "Pressure Systems",
+      "regulation_reference": "Jurisdiction WHS/OHS laws; hazard level criteria",
+      "regulation_url": "https://www.worksafe.qld.gov.au/licensing-and-registrations/plant-registration/what-type-of-plant-requires-registration",
+      "frequency_months": null,
+      "issuing_body": "Owner/designer / regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.worksafe.qld.gov.au/licensing-and-registrations/plant-registration/what-type-of-plant-requires-registration",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Registration and renewal as specified locally.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If registrable equipment",
+        "office": "If registrable equipment"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_LIFTING_PLANT_REGISTRATION",
+      "certificate_type_name": "Crane, Hoist and Access Equipment Registration and Inspection Log",
+      "certificate_scope": "Building",
+      "trade_category": "Lifts",
+      "regulation_reference": "Local WHS/OHS plant requirements",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/managing-health-and-safety/plant-supply-design-and-registration/overview",
+      "frequency_months": null,
+      "issuing_body": "Regulator / competent inspector",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.safeworkaustralia.gov.au/safety-topic/managing-health-and-safety/plant-supply-design-and-registration/overview",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Local registration and inspection regime.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If applicable",
+        "office": "If applicable"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ASBESTOS_CLEARANCE",
+      "certificate_type_name": "Asbestos Clearance Inspection and Clearance Certificate",
+      "certificate_scope": "Building",
+      "trade_category": "Asbestos",
+      "regulation_reference": "Applicable WHS/OHS asbestos removal laws",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/asbestos/managing-risks",
+      "frequency_months": null,
+      "issuing_body": "Licensed removalist / independent competent assessor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "For each prescribed removal job before reoccupation as required.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "On regulated removal",
+        "office": "On regulated removal"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_DANGEROUS_GOODS_LICENCE",
+      "certificate_type_name": "Dangerous Goods and Bulk Fuel Licence / Notification",
+      "certificate_scope": "Building",
+      "trade_category": "H&S",
+      "regulation_reference": "State dangerous goods/WHS and environmental requirements",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/chemicals/hazardous-chemicals/whs-duties-related-hazardous-chemicals",
+      "frequency_months": null,
+      "issuing_body": "Operator / regulator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/chemicals/hazardous-chemicals/whs-duties-related-hazardous-chemicals",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per regulator / permit conditions.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If threshold or activity triggers",
+        "office": "If threshold or activity triggers"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_CONFINED_SPACE_PERMIT",
+      "certificate_type_name": "Confined Space Entry Permit and Risk Assessment",
+      "certificate_scope": "Building",
+      "trade_category": "H&S",
+      "regulation_reference": "Applicable WHS/OHS confined space duties",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/duties-tool/construction/hazards-information/confined-spaces",
+      "frequency_months": null,
+      "issuing_body": "PCBU / competent authorised person",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "For each regulated entry.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "When applicable entry occurs",
+        "office": "When applicable entry occurs"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_MEDICAL_GAS_COMMISSIONING",
+      "certificate_type_name": "Medical Gas Pipeline Installation and Commissioning Test (AS 2896)",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "State medical gas licensing rules; AS 2896 where applicable",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/medical-gasfitter-and-technician-obligations",
+      "frequency_months": null,
+      "issuing_body": "Licensed/competent gasfitter and tester",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "On installation or regulated alteration.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_MEDICAL_GAS_LICENCE",
+      "certificate_type_name": "Medical Gas Contractor Licence and Technician Credentials",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "NSW medical gas licensing framework; other jurisdictions vary",
+      "regulation_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/medical-gasfitter-and-technician-obligations",
+      "frequency_months": null,
+      "issuing_body": "Regulator / contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/medical-gasfitter-and-technician-obligations",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Valid at time of regulated work.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If regulated work",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_MEDICAL_GAS_SERVICE",
+      "certificate_type_name": "Medical Gas Supply and Alarm Service and Functional Test",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "AS 2896 as adopted; facility engineering requirements",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "Medical gas specialist",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Approved maintenance / risk program.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_PATIENT_AREA_ELECTRICAL_AS3003",
+      "certificate_type_name": "Patient Area Electrical Verification and Periodic Test (AS/NZS 3003)",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "AS/NZS 3003 where adopted; health engineering guidance",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "Competent electrical tester",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "As applicable standard / health program.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If patient areas designated",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_THEATRE_HVAC_VALIDATION",
+      "certificate_type_name": "Operating Theatre HVAC Validation (Pressure, Filtration, Air Changes)",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "Health engineering guidelines; infection prevention requirements",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "HVAC validation specialist",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Commissioning; risk/schedule and after relevant changes.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If such services present",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ISOLATION_ROOM_VERIFICATION",
+      "certificate_type_name": "Isolation Room Pressure Differential and Airflow Verification",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "Health engineering and infection prevention guidance",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "HVAC specialist / infection prevention team",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "As risk plan / monitoring design / health program.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If rooms installed",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HEPA_INTEGRITY_TEST",
+      "certificate_type_name": "HEPA Filter Integrity Test and Validation",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "Health design, room classification and standards as adopted",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "Specialist testing contractor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per design and validation plan.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If installed",
+        "office": "Rare if installed"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_STERILISER_VALIDATION_AS5369",
+      "certificate_type_name": "Steriliser and Reprocessing Equipment Validation (AS 5369)",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "NSQHS action 3.17; AS 5369:2023 compliance framework",
+      "regulation_url": "https://www.safetyandquality.gov.au/accreditation/advisories/advisory-as2401-national-safety-and-quality-health-service-standards-requirements-reprocessing-reusable-medical-devices-health-service-organisations",
+      "frequency_months": null,
+      "issuing_body": "Sterilisation service / specialist",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per applicable validation/monitoring plan.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If reprocessing services",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_RADIATION_LICENCE",
+      "certificate_type_name": "Radiation Management Licence / Equipment Registration",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "State/territory radiation legislation",
+      "regulation_url": "https://www.arpansa.gov.au/understanding-radiation/sources-radiation/occupational-exposure/occupational-exposure-medical",
+      "frequency_months": null,
+      "issuing_body": "Radiation regulator / responsible licensee",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.arpansa.gov.au/understanding-radiation/sources-radiation/occupational-exposure/occupational-exposure-medical",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per regulator / licence conditions.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If regulated sources",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_RADIATION_SHIELDING_TEST",
+      "certificate_type_name": "Radiation Shielding Assessment and Compliance Test",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "State radiation requirements and approved facility design",
+      "regulation_url": "https://www.arpansa.gov.au/understanding-radiation/sources-radiation/occupational-exposure/occupational-exposure-medical",
+      "frequency_months": null,
+      "issuing_body": "Medical physicist / qualified assessor",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "At installation/change and as regulator requires.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If applicable",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_HEALTH_FACILITY_LICENCE",
+      "certificate_type_name": "Private Health Facility Licence",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "State health facility licensing requirements",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "State health regulator / operator",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per state licence/approval and change triggers.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If facility subject to licensing",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_NSQHS_ACCREDITATION",
+      "certificate_type_name": "NSQHS Standards Accreditation",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "NSQHS Clinical Governance Standard action 1.29 and applicable scheme",
+      "regulation_url": "https://www.safetyandquality.gov.au/national-standards/nsqhs-standards/clinical-governance-standard",
+      "frequency_months": null,
+      "issuing_body": "Accreditation agency / health service",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.safetyandquality.gov.au/national-standards/nsqhs-standards/clinical-governance-standard",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Per accreditation cycle and action deadlines.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Applicable health service",
+        "office": "Not typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_UTILITY_OUTAGE_EXERCISE",
+      "certificate_type_name": "Utility Outage Plan and Clinical Continuity Exercise",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "NSQHS governance; health engineering requirements",
+      "regulation_url": "https://www.safetyandquality.gov.au/national-standards/nsqhs-standards/clinical-governance-standard",
+      "frequency_months": null,
+      "issuing_body": "Health service / facilities team",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Risk-based schedule and after changes.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical acute care",
+        "office": "Recommended if critical tenants"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_CLINICAL_WASTE_RECORD",
+      "certificate_type_name": "Clinical Waste Storage Assessment and Disposal Record",
+      "certificate_scope": "Building",
+      "trade_category": "Hospital engineering",
+      "regulation_reference": "State environment/public health and waste rules",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/hazards/chemicals/hazardous-chemicals/whs-duties-related-hazardous-chemicals",
+      "frequency_months": null,
+      "issuing_body": "Waste generator / licensed service",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Permit/consignment/inspection requirements locally.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If regulated clinical waste",
+        "office": "If relevant waste generated"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_SOCI_REGISTRATION",
+      "certificate_type_name": "Critical Infrastructure Asset Registration (SOCI Act)",
+      "certificate_scope": "Building",
+      "trade_category": "Security",
+      "regulation_reference": "Security of Critical Infrastructure Act 2018 (Cth)",
+      "regulation_url": "https://www.cisc.gov.au/information-for-your-industry/healthcare-and-medical/legislation-regulation-and-compliance/soci-act-2018",
+      "frequency_months": null,
+      "issuing_body": "Responsible entity / CISC",
+      "required_contractor_accreditation": null,
+      "verification_url": "https://www.cisc.gov.au/information-for-your-industry/healthcare-and-medical/legislation-regulation-and-compliance/soci-act-2018",
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "As prescribed by applicable obligations.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If critical hospital asset under Act",
+        "office": "Generally not hospital asset"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_VOLUNTARY_SUSTAINABILITY_RATING",
+      "certificate_type_name": "Voluntary Sustainability Rating Report (Green Star and voluntary NABERS)",
+      "certificate_scope": "Building",
+      "trade_category": "Energy",
+      "regulation_reference": "Voluntary rating or lease/contract requirements",
+      "regulation_url": "https://www.cbd.gov.au/how-get-certified/building-energy-efficiency-certificates-beecs/building-energy-efficiency-certificate",
+      "frequency_months": null,
+      "issuing_body": "Accredited assessor / owner",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Rating scheme/contract period.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "If adopted",
+        "office": "If adopted"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_BMS_ALARM_TEST",
+      "certificate_type_name": "BMS Critical Alarm Test and Fault Trend Report",
+      "certificate_scope": "Building",
+      "trade_category": "HVAC",
+      "regulation_reference": "Approved design, OEM and risk-based maintenance; specific alarms may be mandatory",
+      "regulation_url": "https://www.health.nsw.gov.au/Hospitals/Publications/engineering-services-guide.pdf",
+      "frequency_months": null,
+      "issuing_body": "Controls specialist",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Risk and approved program.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
+    },
+    {
+      "pack_id": "AU-COMPLIANCE-v1.0",
+      "country_code": "AU",
+      "pack_version": "1.0",
+      "certificate_type_code": "AU_ASSET_COMPLIANCE_SCHEDULE",
+      "certificate_type_name": "Asset Register and Compliance Schedule",
+      "certificate_scope": "Building",
+      "trade_category": "General",
+      "regulation_reference": "Evidence governance; individual statutory registers remain separate",
+      "regulation_url": "https://www.safeworkaustralia.gov.au/safety-topic/managing-health-and-safety/plant-supply-design-and-registration/overview",
+      "frequency_months": null,
+      "issuing_body": "Facilities / compliance manager",
+      "required_contractor_accreditation": null,
+      "verification_url": null,
+      "key_fields_schema": {
+        "required": [
+          "certificate_number",
+          "issue_date",
+          "expiry_date"
+        ],
+        "optional": [
+          "Building address",
+          "State",
+          "System or equipment covered",
+          "Issued or carried out by",
+          "Result",
+          "Next review or trigger"
+        ]
+      },
+      "frequency_text": "Update on changes and review regularly.",
+      "applies_by_default": false,
+      "applies_when": {
+        "hospital": "Typical",
+        "office": "Typical"
+      }
     }
   ]
 }

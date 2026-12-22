@@ -568,7 +568,7 @@ CREATE TABLE plenum_cafm.insurance_policies (
     data_batch text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT insurance_policies_coverage_type_check CHECK (((coverage_type)::text = ANY ((ARRAY['property'::character varying, 'general liability'::character varying, 'umbrella liability'::character varying, 'equipment breakdown'::character varying, 'terrorism'::character varying, 'flood'::character varying, 'earthquake'::character varying, 'windstorm'::character varying])::text[]))),
+    CONSTRAINT insurance_policies_coverage_type_check CHECK (((coverage_type)::text = ANY ((ARRAY['property'::character varying, 'general liability'::character varying, 'umbrella liability'::character varying, 'equipment breakdown'::character varying, 'terrorism'::character varying, 'flood'::character varying, 'earthquake'::character varying, 'windstorm'::character varying, 'business interruption'::character varying, 'environmental liability'::character varying])::text[]))),
     CONSTRAINT insurance_policies_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'expired'::character varying])::text[])))
 );
 

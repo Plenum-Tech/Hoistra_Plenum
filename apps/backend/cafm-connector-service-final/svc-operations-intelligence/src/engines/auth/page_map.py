@@ -182,6 +182,9 @@ _own((SHARED,), "/api/approvals",
 # A vendor's address, for a draft to them: for the pages that write to vendors.
 _own((V, C, O), "/api/approvals", "GET /vendor-contact")
 _own((SHARED,), "/api/value", "GET /summary", "GET /savings", "GET /ledger")
+# A risk a person records for the ledger (engines/value_risk.py) is a Compliance record: the
+# routes ask for that page themselves too, so the gate and the handler say the same thing.
+_own((C,), "/api/value", "POST /risk-lines", "POST /risk-lines/{line_id}/decide")
 # The scope bar's portfolios: listed to every signed-in caller (held to their company and buildings
 # inside the handler); created, changed and filled by an administrator (engines/portfolios.py).
 _own((SHARED,), "/api/portfolios", "GET /")

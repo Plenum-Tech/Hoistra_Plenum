@@ -33,6 +33,12 @@ class CountryCertificatePack(Base):
     key_fields_schema: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     alert_thresholds: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Expected of every building in the country (True), or only of a building whose own
+    # record in building_certificate_applicability says it applies (False): a medical gas
+    # test, a radiation licence. See migrations/phase2_compliance_pack_applicability.sql.
+    applies_by_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

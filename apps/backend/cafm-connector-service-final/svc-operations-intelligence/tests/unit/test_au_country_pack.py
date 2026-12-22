@@ -41,6 +41,10 @@ def test_the_pack_is_bundled_and_says_what_it_is():
     assert pack["type_counts"] == {"building": len(building), "vendor": len(vendor), "total": len(types)}
     assert len(building) + len(vendor) == len(types), "a type has a scope that is neither Building nor Vendor"
     assert len(building) >= 30 and len(vendor) >= 25
+    # The types expected of every building, apart from the conditional ones (see the end of
+    # this file). A conditional vendor type does not exist: applicability is a building's.
+    assert sum(1 for t in building if t.get("applies_by_default", True)) == 35
+    assert all(t.get("applies_by_default", True) for t in vendor)
 
 
 def test_no_type_is_listed_twice_and_every_code_is_australian():
@@ -298,3 +302,57 @@ def test_a_certificate_number_with_an_underscore_is_read_whole():
     fields, _conf = _heuristic_extract(text, ["certificate_number", "issue_date", "expiry_date"])
     assert fields["certificate_number"] == "AU_AIR_WATER_SYSTEMS_AS3666-B-761-2026"
     assert (fields["issue_date"], fields["expiry_date"]) == ("2026-11-03", "2027-11-03")
+
+
+# ── conditional types (22 Dec 2026) ──────────────────────────────────────────────
+#
+# The first Australian portfolio's own compliance matrix held 82 kinds of evidence; 43 of them
+# were types the pack did not have: building approvals, plant registrations, hospital
+# engineering. They are in the pack so a document of that kind is filed under its own name,
+# and marked conditional so no building is measured against a steriliser validation unless
+# its own record says it has a steriliser (tests for that: test_coverage_follows_a_buildings_
+# own_record.py).
+
+def test_a_conditional_type_says_what_it_depends_on_and_claims_no_interval_it_was_not_given():
+    conditional = [t for t in _pack()["certificate_types"] if t.get("applies_by_default") is False]
+    assert len(conditional) == 43
+    for t in conditional:
+        assert t["certificate_scope"] == "Building"
+        assert set(t["applies_when"]) == {"hospital", "office"} and all(t["applies_when"].values())
+        assert t["regulation_url"].startswith("https://") and t["issuing_body"] and t["frequency_text"]
+        # A one-off document (an occupancy permit) has no expiry to demand.
+        assert t["key_fields_schema"]["required"][:2] == ["certificate_number", "issue_date"]
+    # The source gave an interval in words for all but one of these. Months are written only
+    # where it gave a number: monthly cooling water sampling.
+    with_months = {t["certificate_type_code"]: t["frequency_months"] for t in conditional if t["frequency_months"]}
+    assert with_months == {"AU_COOLING_TOWER_SAMPLING": 1}
+
+
+@pytest.mark.parametrize("text,code", [
+    ("Occupancy permit or occupation certificate. Class 9a, 10 levels. Issued 15 August 2013 by the building certifier.", "AU_OCCUPANCY_APPROVAL"),
+    ("Integrated cause-and-effect test record. Fire system interfaces: lifts, HVAC shutdown, door release.", "AU_FIRE_INTERFACE_TEST"),
+    ("HV maintenance, protection and switching records. 11 kV high-voltage transformer TX-01.", "AU_HV_MAINTENANCE"),
+    ("UPS and batteries: capacity, autonomy and fault test report. 30 minute autonomy test passed.", "AU_UPS_BATTERY_TEST"),
+    ("Legionella and heterotrophic colony count results, cooling tower CT-01, monthly sample.", "AU_COOLING_TOWER_SAMPLING"),
+    ("Water risk management plan (WRMP) for a prescribed facility. Reviewed by the water safety team.", "AU_WATER_RISK_MANAGEMENT_PLAN"),
+    ("Trade waste consent and monitoring returns. Grease arrestor discharge to sewer.", "AU_TRADE_WASTE_CONSENT"),
+    ("Asbestos removal: clearance inspection and clearance certificate before reoccupation, by an independent licensed assessor.", "AU_ASBESTOS_CLEARANCE"),
+    ("Confined space entry permit and risk assessment. Tank T-2. Standby person named.", "AU_CONFINED_SPACE_PERMIT"),
+    ("Medical gas pipeline installation and commissioning test evidence to AS 2896. Oxygen, medical air, suction.", "AU_MEDICAL_GAS_COMMISSIONING"),
+    ("Medical gas supply and alarms: servicing, alarm, reserve and functional test report.", "AU_MEDICAL_GAS_SERVICE"),
+    ("Patient area electrical verification to AS/NZS 3003. Body-protected and cardiac-protected areas, RCD and LIM tests.", "AU_PATIENT_AREA_ELECTRICAL_AS3003"),
+    ("Operating theatre HVAC validation: pressure, filtration and air change report. 20 air changes per hour.", "AU_THEATRE_HVAC_VALIDATION"),
+    ("HEPA filter integrity and replacement validation report. DOP scan test passed.", "AU_HEPA_INTEGRITY_TEST"),
+    ("Steriliser validation, qualification and monitoring evidence under AS 5369:2023.", "AU_STERILISER_VALIDATION_AS5369"),
+    ("Radiation management licence and equipment registration. CT scanner, fixed X-ray.", "AU_RADIATION_LICENCE"),
+    ("Clinical waste storage assessment and disposal records. Consignment notes attached.", "AU_CLINICAL_WASTE_RECORD"),
+    # The neighbours keep their own documents.
+    ("Cooling water system risk management plan, reviewed every five years. Cooling towers CT-01 and CT-02.", "AU_COOLING_TOWER_RMP"),
+    ("Annual Fire Safety Statement (AFSS). Each measure in the fire safety schedule was assessed by an accredited practitioner.", "AU_FIRE_SAFETY_STATEMENT"),
+    ("Asbestos register and asbestos management plan, reviewed under WHS Regulation Part 8.3.", "AU_ASBESTOS_REGISTER"),
+    ("Pressure equipment in-service inspection to AS/NZS 3788. Air receiver, relief valve tested.", "AU_PRESSURE_EQUIPMENT_AS3788"),
+    ("NABERS Energy rating certificate. 5.5 stars. Base building. Valid to 14 March 2027.", "AU_NABERS_ENERGY"),
+])
+def test_a_conditional_types_own_document_lands_on_it_and_its_neighbours_keep_theirs(text: str, code: str):
+    picked, _confidence = classify._heuristic_pick(_rows(), text)
+    assert picked is not None and picked.certificate_type_code == code

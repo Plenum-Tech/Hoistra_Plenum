@@ -174,6 +174,14 @@ export const opsApi = {
   valueLedger: (query) =>
     apiFetch(B, '/api/value/ledger', { query: withOrg(query), timeoutMs: 30000 }),
 
+  // A risk a person puts a figure on, for the ledger's Penalties · insurance category, and its
+  // removal (engines/value_risk.py). The company goes in the body, as for every write.
+  recordRiskLine: (body) =>
+    apiFetch(B, '/api/value/risk-lines', { method: 'POST', body: withOrg(body), timeoutMs: 20000 }),
+  decideRiskLine: (id, to, note) =>
+    apiFetch(B, '/api/value/risk-lines/' + encodeURIComponent(id) + '/decide', {
+      method: 'POST', body: withOrg({ to: to, note: note || null }), timeoutMs: 20000 }),
+
   // The company's portfolios (svc-operations-intelligence engines/portfolios.py): listed to everyone,
   // changed by an administrator. `configured: false` until the database has the portfolio columns.
   portfolios: () => apiFetch(B, '/api/portfolios', { query: withOrg({}), timeoutMs: 15000 }),
