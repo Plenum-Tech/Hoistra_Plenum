@@ -281,7 +281,9 @@ async def test_the_reuse_lookup_is_this_routes_pending_item_for_this_certificate
     lock = next(i for i, s in enumerate(order) if "pg_advisory_xact_lock" in s)
     look = next(i for i, s in enumerate(order) if "approvals_queue_items" in s)
     assert lock < look, "a double click waits for the first insert, then finds it"
-    [(sql, params)] = [(s, p) for s, p in db.statements if "approvals_queue_items" in s]
+    # The route's own lookup is the first; enqueue_approval's look for an item already
+    # waiting (21 Dec 2026) follows it when nothing was reused.
+    (sql, params) = [(s, p) for s, p in db.statements if "approvals_queue_items" in s][0]
     assert "approvals_queue_items.status = %(status_1)s" in sql and params["status_1"] == "pending"
     assert params["item_type_1"] == "vendor_email"
     assert params["related_entity_type_1"] == "compliance_certificate"
@@ -297,7 +299,9 @@ async def test_an_item_already_sent_is_never_handed_back():
     # lookup leaves it out, so the next press drafts afresh instead of reopening old wording.
     db = FakeDB(_cert(), contact={"vendor_name": "Brook Gas", "email": "office@brook.example"})
     await certs_mod.draft_renewal_email(db, certificate_id=CERT_ID, organization_id=ORG_A)
-    [(sql, params)] = [(s, p) for s, p in db.statements if "approvals_queue_items" in s]
+    # The route's own lookup is the first; enqueue_approval's look for an item already
+    # waiting (21 Dec 2026) follows it when nothing was reused.
+    (sql, params) = [(s, p) for s, p in db.statements if "approvals_queue_items" in s][0]
     assert "->> %(payload_2)s), %(coalesce_1)s) != %(coalesce_2)s" in sql
     assert params["payload_2"] == "email_sent" and params["coalesce_1"] == "false" and params["coalesce_2"] == "true"
 

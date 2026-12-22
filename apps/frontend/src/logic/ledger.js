@@ -96,8 +96,11 @@ export const ledgerMethods = {
   },
 
   // Acknowledge / Monitor / Mark expected on an energy line: saved on the very anomaly the line
-  // stands for (its id is EN-<anomaly id>), so the line itself moves to Actioned. The line is
-  // marked actioned here once the service has said so; the reload that follows confirms it.
+  // stands for (its id is EN-<anomaly id>), so the line itself moves to Actioned. Mark resolved,
+  // offered once a line is Actioned, says the money or the risk is gone and moves it to Realised:
+  // nothing can check that yet, so it is never sent without a note of what was done, and the
+  // service keeps it with who said so. The line is moved here once the service has said so; the
+  // reload that follows confirms it.
   async ledgerAct(lineId, action, reason) {
     if (this.state.lgActBusy) return false;
     const why = (reason || "").trim();
@@ -105,11 +108,27 @@ export const ledgerMethods = {
       this.setState({ lgActMsg: { id: lineId, text: "Say why this is expected — the reason is kept with the anomaly.", bad: true } });
       return false;
     }
+    if (action === "risk_removed" && !why) {
+      this.setState({ lgActMsg: { id: lineId, text: "Say what removed the risk — the note is kept with the line, beside your name.", bad: true } });
+      return false;
+    }
+    if (action === "resolve" && !why) {
+      this.setState({ lgActMsg: { id: lineId, text: "Say what was done to resolve it — the note is kept with the anomaly, beside your name.", bad: true } });
+      return false;
+    }
     this.setState({ lgActBusy: lineId, lgActMsg: null });
     try {
       const inv = /^INV-/.test(String(lineId));
-      let to = "actioned", text = "";
-      if (inv) {
+      let to = "actioned", text = "", by = null;
+      if (/^RSK-/.test(String(lineId))) {
+        // A risk a person recorded: its removal is saved on the risk line itself.
+        const r = await opsApi.decideRiskLine(String(lineId).replace(/^RSK-/, ""), "realised", why);
+        if (!r || r.ok === false) throw new Error((r && r.error) || "the service refused it");
+        if (typeof this.homeLoad === "function") this.homeLoad();
+        by = r.decided_by || null;
+        to = "realised";
+        text = "Recorded. The risk is removed and this line is now Realised.";
+      } else if (inv) {
         // An invoice line: the decision is saved on the invoice's verification. Dispute is
         // actioned, reject is realised (the overcharge is not paid), approve as charged means
         // there was no saving, so the line leaves the ledger.
@@ -122,17 +141,23 @@ export const ledgerMethods = {
         text = { challenge: "Disputed. This line is now Actioned.", reject: "Rejected. This line is now Realised — the overcharge is not paid.",
           approve: "Approved as charged. It was not a saving, so it leaves the ledger." }[action];
       } else {
-        await this.enAnomalySave(String(lineId).replace(/^EN-/, ""), action, why);
-        text = ({ acknowledge: "Acknowledged", monitor: "Put on monitoring", mark_expected: "Marked expected" }[action] || "Saved") + ". This line is now Actioned.";
+        const r = await this.enAnomalySave(String(lineId).replace(/^EN-/, ""), action, why);
+        by = (r && r.acted_by) || null;
+        if (action === "resolve") {
+          to = "realised";
+          text = "Resolved. This line is now Realised — it counts as delivered once finance confirms it.";
+        } else {
+          text = ({ acknowledge: "Acknowledged", monitor: "Put on monitoring", mark_expected: "Marked expected" }[action] || "Saved") + ". This line is now Actioned.";
+        }
       }
       this.setState((p) => {
         const raw = p.homeRaw || {};
         const led = raw.ledger && Array.isArray(raw.ledger.lines)
           ? Object.assign({}, raw.ledger, { lines: raw.ledger.lines
             .filter((l) => !(l && l.id === lineId && to === null))
-            .map((l) => l && l.id === lineId ? Object.assign({}, l, { stage: to }) : l) })
+            .map((l) => l && l.id === lineId ? Object.assign({}, l, { stage: to }, by ? { owner: by } : {}) : l) })
           : raw.ledger;
-        return { lgActBusy: null, lgReasonFor: null, lgReason: "", homeRaw: Object.assign({}, raw, { ledger: led }),
+        return { lgActBusy: null, lgReasonFor: null, lgReasonMode: null, lgReason: "", homeRaw: Object.assign({}, raw, { ledger: led }),
           // A line that left the ledger has no row to carry its message: the toast says it.
           lgActMsg: to === null ? null : { id: lineId, text: text, bad: false } };
       });
@@ -140,6 +165,46 @@ export const ledgerMethods = {
       return true;
     } catch (e) {
       this.setState({ lgActBusy: null, lgActMsg: { id: lineId, text: "Not saved — " + ((e && e.message) || String(e)), bad: true } });
+      return false;
+    }
+  },
+
+  // Record a risk somebody has put a figure on (Penalties · insurance). Nothing computes a penalty
+  // avoided, so a person says what it is, where, how much, and where the figure comes from; the
+  // service refuses an amount with no basis. `removed` records it as already gone, with the note.
+  ledgerRiskOpen() {
+    this.setState({ lgRisk: { title: "", building: "", ref: "", amount: "", basis: "", removed: false, note: "" }, lgRiskMsg: null, lgTab: "ledger" });
+  },
+  ledgerRiskCancel() { this.setState({ lgRisk: null, lgRiskMsg: null }); },
+  ledgerRiskSet(key, value) {
+    if (!this.state.lgRisk) return;
+    this.setState({ lgRisk: Object.assign({}, this.state.lgRisk, { [key]: value }), lgRiskMsg: null });
+  },
+  async ledgerRiskSave() {
+    const f = this.state.lgRisk;
+    if (!f || this.state.lgRiskBusy) return false;
+    const amount = Number(String(f.amount || "").replace(/[£,\s]/g, ""));
+    const missing = !String(f.title || "").trim() ? "Say what the risk is."
+      : !f.building ? "Choose the building."
+      : !(amount > 0) ? "Give the amount at risk, in pounds, as a number above zero."
+      : !String(f.basis || "").trim() ? "Say where the figure comes from. An amount with no basis is not recorded."
+      : f.removed && !String(f.note || "").trim() ? "Say what removed the risk."
+      : "";
+    if (missing) { this.setState({ lgRiskMsg: { text: missing, bad: true } }); return false; }
+    this.setState({ lgRiskBusy: true, lgRiskMsg: null });
+    try {
+      const r = await opsApi.recordRiskLine({
+        building_id: f.building, title: String(f.title).trim(), amount_gbp: amount, basis: String(f.basis).trim(),
+        evidence_ref: String(f.ref || "").trim() || null, removed: !!f.removed,
+        outcome_note: f.removed ? String(f.note).trim() : null
+      });
+      if (!r || r.ok === false) throw new Error((r && r.error) || "the service refused it");
+      this.setState({ lgRiskBusy: false, lgRisk: null, lgRiskMsg: null });
+      this.flash("Recorded. The line is " + (r.status === "realised" ? "Realised" : "Detected") + " under Penalties · insurance.");
+      if (typeof this.homeLoad === "function") this.homeLoad();
+      return true;
+    } catch (e) {
+      this.setState({ lgRiskBusy: false, lgRiskMsg: { text: "Not saved — " + ((e && e.message) || String(e)), bad: true } });
       return false;
     }
   },
@@ -236,6 +301,17 @@ export const ledgerMethods = {
         v: c[0] === "hours" ? "—" : dash(sum(lines.filter((x) => c[0] === "all" || x.cat === c[0]))),
         pick: () => this.setState({ lgCat: fc === c[0] ? "all" : c[0] })
       })),
+      // The form for a risk a person records. Its buildings are the company's own list.
+      lgRiskStart: () => this.ledgerRiskOpen(),
+      lgRisk: s.lgRisk ? {
+        f: s.lgRisk, busy: !!s.lgRiskBusy,
+        buildings: (typeof this.scopeAllBuildings === "function" ? this.scopeAllBuildings() : [])
+          .filter((b) => b && b.id).map((b) => ({ id: String(b.id), name: b.name || b.building_code || String(b.id) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        set: (key) => (e) => this.ledgerRiskSet(key, key === "removed" ? !!e.target.checked : e.target.value),
+        save: () => this.ledgerRiskSave(), cancel: () => this.ledgerRiskCancel(),
+        msg: s.lgRiskMsg ? s.lgRiskMsg.text : "", msgBad: !!(s.lgRiskMsg && s.lgRiskMsg.bad)
+      } : null,
       lgShownNote: shown.length + " of " + lines.length + " lines" + (fs !== "all" ? " · " + fs : "") + (L.capped ? " · the largest 400 are listed" : ""),
       lgRows: shown.map((x) => {
         const n = nextStep(x, fin);
@@ -257,7 +333,15 @@ export const ledgerMethods = {
           acts: x.cat === "energy" && /^EN-/.test(x.id) && x.st === "detected" ? [
             { label: "Acknowledge", run: () => this.ledgerAct(x.id, "acknowledge") },
             { label: "Monitor", run: () => this.ledgerAct(x.id, "monitor") },
-            { label: "Mark expected", run: () => this.setState({ lgReasonFor: x.id, lgReason: "", lgActMsg: null }) }
+            { label: "Mark expected", run: () => this.setState({ lgReasonFor: x.id, lgReasonMode: "mark_expected", lgReason: "", lgActMsg: null }) }
+          ]
+          // A recorded risk that still stands: what is left to record is its removal.
+          : /^RSK-/.test(x.id) && (x.st === "detected" || x.st === "actioned") ? [
+            { label: "Mark removed", run: () => this.setState({ lgReasonFor: x.id, lgReasonMode: "risk_removed", lgReason: "", lgActMsg: null }) }
+          ]
+          // Once somebody has decided on it, the outcome is still to record: the fault fixed.
+          : x.cat === "energy" && /^EN-/.test(x.id) && x.st === "actioned" ? [
+            { label: "Mark resolved", run: () => this.setState({ lgReasonFor: x.id, lgReasonMode: "resolve", lgReason: "", lgActMsg: null }) }
           ]
           // A flagged invoice line: dispute it, reject it, or accept it as charged. Once
           // disputed, the outcome is still to record (rejected, or approved after all).
@@ -270,8 +354,14 @@ export const ledgerMethods = {
           reasonOpen: s.lgReasonFor === x.id,
           reason: s.lgReasonFor === x.id ? (s.lgReason || "") : "",
           setReason: (e) => this.setState({ lgReason: e.target.value }),
-          saveReason: () => this.ledgerAct(x.id, "mark_expected", s.lgReason || ""),
-          cancelReason: () => this.setState({ lgReasonFor: null, lgReason: "", lgActMsg: null }),
+          // The one box asks for whichever note the chosen action needs.
+          reasonHint: s.lgReasonMode === "resolve" ? "What was done? e.g. boiler schedule corrected, WO-1042 closed"
+            : s.lgReasonMode === "risk_removed" ? "What removed the risk? e.g. certificate renewed on 3 December"
+            : "Why is this expected? e.g. tenant fit-out raises the load",
+          reasonLabel: s.lgReasonMode === "resolve" ? "What was done to resolve " + x.what
+            : s.lgReasonMode === "risk_removed" ? "What removed the risk: " + x.what : "Reason " + x.what + " is expected",
+          saveReason: () => this.ledgerAct(x.id, ["resolve", "risk_removed"].indexOf(s.lgReasonMode) >= 0 ? s.lgReasonMode : "mark_expected", s.lgReason || ""),
+          cancelReason: () => this.setState({ lgReasonFor: null, lgReasonMode: null, lgReason: "", lgActMsg: null }),
           msg: s.lgActMsg && s.lgActMsg.id === x.id ? s.lgActMsg.text : "",
           msgBad: !!(s.lgActMsg && s.lgActMsg.id === x.id && s.lgActMsg.bad)
         };

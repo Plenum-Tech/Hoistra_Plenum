@@ -447,7 +447,7 @@
  "insurance_policies": {
   "answers": "What are the insurance renewal deadlines? | Which policies are in force and what are their limits? | Which policy has lapsed?",
   "grain": "one term of one insurance policy on a building",
-  "purpose": "Insurance the owner holds on a building: property, general liability, umbrella, equipment breakdown, terrorism, flood, earthquake, windstorm. Each row is one policy term with its limit, premium and dates; expiration_date is the renewal deadline. These are not the contractors' insurance certificates, which are compliance certificates."
+  "purpose": "Insurance the owner holds on a building: property, general liability, umbrella, equipment breakdown, terrorism, flood, earthquake, windstorm, business interruption, environmental liability. Each row is one policy term with its limit, premium and dates; expiration_date is the renewal deadline. These are not the contractors' insurance certificates, which are compliance certificates."
  },
  "inventory_transactions": {
   "answers": "What is the complete history of movements for a specific part? | How much did we spend on a particular part over time?",

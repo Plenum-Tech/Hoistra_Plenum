@@ -221,6 +221,54 @@ async def write_audit(
     return row
 
 
+async def _pending_twin(
+    session: AsyncSession,
+    *,
+    source_feature: str,
+    item_type: str,
+    summary: str,
+    payload: dict[str, Any] | None,
+    organization_id: UUID | None,
+    related_entity_type: str | None,
+    related_entity_id: UUID | None,
+) -> ApprovalsQueueItem | None:
+    """The item already waiting about this same thing, if there is one.
+
+    The same thing is the same company, module, kind of item and subject, and then either the
+    same certificate (the payload names it) or, where no certificate is named, the same words.
+    A certificate notice changes its words every day ("-5 days remaining", "-8 days
+    remaining") and is still one notice; an invoice flag's words carry the line and the
+    amount, so two flags on one invoice with different words stay two. Only a pending item is
+    a twin: one somebody decided is history, and the thing coming back is a new decision.
+
+    An item whose email has gone out is not a twin either. It stays pending until it is
+    decided, and it is the record of what was sent and when; a fresh draft raised after it is
+    a new item beside it, as it was before (certificates.draft_renewal_email relies on this).
+    """
+    q = ApprovalsQueueItem
+    same = [
+        q.status == "pending",
+        func.coalesce(q.payload["email_sent"].astext, "false") != "true",
+        q.source_feature == source_feature,
+        q.item_type == item_type,
+        q.organization_id == organization_id if organization_id is not None
+        else q.organization_id.is_(None),
+        q.related_entity_type == related_entity_type if related_entity_type is not None
+        else q.related_entity_type.is_(None),
+        q.related_entity_id == related_entity_id if related_entity_id is not None
+        else q.related_entity_id.is_(None),
+    ]
+    certificate = (payload or {}).get("certificate_id")
+    if certificate:
+        same.append(q.payload["certificate_id"].astext == str(certificate))
+    else:
+        same.append(q.summary == summary)
+    found = await session.execute(
+        select(q).where(and_(*same)).order_by(q.created_at.desc()).limit(1)
+    )
+    return found.scalars().first()
+
+
 async def enqueue_approval(
     session: AsyncSession,
     *,
@@ -234,6 +282,39 @@ async def enqueue_approval(
     related_entity_id: UUID | None = None,
     email_draft: dict[str, Any] | None = None,
 ) -> ApprovalsQueueItem:
+    # The same thing raised again is the same item, brought up to date. Every caller here runs
+    # on a schedule and re-raises whatever is still true, and until 21 Dec 2026 each run added
+    # a row: one company held 2,771 pending items for about 1,100 things, "Vendor blocked —
+    # SafeLift Engineering" seventy times over, and Home read 1,297 decisions owed.
+    waiting = await _pending_twin(
+        session, source_feature=source_feature, item_type=item_type, summary=summary,
+        payload=payload, organization_id=organization_id,
+        related_entity_type=related_entity_type, related_entity_id=related_entity_id,
+    )
+    if waiting is not None:
+        escalated = str(waiting.severity or "").lower() != str(severity or "").lower()
+        was = waiting.severity
+        waiting.summary = summary
+        waiting.severity = severity
+        # What was recorded on the item since it was raised stays: the new payload is laid
+        # over the old one, key by key, never in place of it.
+        waiting.payload = {**(waiting.payload or {}), **(payload or {})}
+        if email_draft is not None:
+            waiting.email_draft = email_draft
+        waiting.updated_at = datetime.now(timezone.utc)
+        await session.flush()
+        # A day count moving on is not an event. A change of severity is.
+        if escalated:
+            await write_audit(
+                session,
+                actor="system",
+                action_type="approvals_queue.severity_changed",
+                source_feature=source_feature,
+                organization_id=organization_id,
+                output_payload={"queue_item_id": str(waiting.id), "item_type": item_type},
+                detail={"severity": severity, "was": was, "summary": summary},
+            )
+        return waiting
     item = ApprovalsQueueItem(
         id=uuid4(),
         organization_id=organization_id,

@@ -52,10 +52,18 @@ def _in_country(rows: list[dict[str, Any]], country: str) -> tuple[list[dict[str
 # basis they are showing; the field exists per row as well as per response so a row stays
 # self-describing once a per-site basis is added.
 REQUIRED_BASIS_COUNTRY_PACK = "country_pack"
+# The per-site basis (22 Dec 2026). A building that has lines in
+# building_certificate_applicability is measured against what those lines say: a pack type
+# recorded as not applying is taken out, and a conditional type (applies_by_default false:
+# a medical gas test, a radiation licence) is added only where a line says it applies or the
+# building already holds one. A building with no lines is measured exactly as before.
+REQUIRED_BASIS_BUILDING_RECORD = "country_pack_and_building_record"
 REQUIRED_BASIS_NOTE = (
-    "`required` is every Building type in the country pack. Applicability per building is "
-    "not recorded, so this measures pack completeness, not compliance — no building is "
-    "expected to hold every type."
+    "`required` starts from the Building types the country pack expects of every building. "
+    "Where a building has its own applicability record (required_basis "
+    "country_pack_and_building_record), types recorded as not applying are removed and "
+    "conditional types recorded as applying are added. Where it has none, this measures pack "
+    "completeness, not compliance — no building is expected to hold every type."
 )
 
 
@@ -69,10 +77,93 @@ def _as_uuid_str(value: Any) -> str | None:
         return None
 
 
+def _one_building_name(rows: list[dict[str, Any]]) -> str | None:
+    """The building's name, when every certificate in the bucket names the same one.
+
+    A bucket keyed on a site reference that matches no row in ``plenum_cafm.sites`` had only
+    the reference to show: a building appeared in coverage as "B-761" while its certificates
+    called it "Banksia Quay Tower". The screen joins the two by name, so the same building was
+    listed twice, once with coverage and no certificates and once the other way round. The
+    certificates already say what the building is called.
+    """
+    names = {str(r.get("building_name") or "").strip() for r in rows} - {""}
+    return next(iter(names)) if len(names) == 1 else None
+
+
 def _pct(on_record: int, required: int) -> float:
     if required <= 0:
         return 100.0
     return round(100.0 * on_record / required, 1)
+
+
+async def _applicability(
+    session: AsyncSession,
+    *,
+    building_ids: list[str],
+    country: str,
+    organization_id: UUID | None,
+) -> dict[str, dict[str, bool]]:
+    """What each building's own record says: ``{building_id: {type_code: applies}}``.
+
+    Read by building id, and by company when one is given, so a line recorded by one company
+    never changes another's figure. A database without the table (it arrives with
+    phase2_compliance_pack_applicability.sql) answers nothing, and coverage is then the pack
+    alone, as it was before the table existed.
+    """
+    ids = sorted({b for b in (_as_uuid_str(x) for x in building_ids) if b})
+    if not ids:
+        return {}
+    sql = (
+        "SELECT building_id::text AS building_id, certificate_type_code, applies "
+        "FROM plenum_cafm.building_certificate_applicability "
+        "WHERE building_id = ANY(CAST(:ids AS uuid[])) AND upper(country_code) = :country"
+    )
+    params: dict[str, Any] = {"ids": ids, "country": country.upper()}
+    if organization_id:
+        sql += " AND organization_id = :oid"
+        params["oid"] = str(organization_id)
+    try:
+        async with session.begin_nested():
+            rows = (await session.execute(text(sql), params)).mappings().all()
+    except Exception as exc:  # noqa: BLE001 — a missing record must never fail coverage
+        log.warning("coverage.applicability_failed", error=str(exc)[:200])
+        return {}
+    out: dict[str, dict[str, bool]] = {}
+    for r in rows:
+        out.setdefault(str(r["building_id"]), {})[str(r["certificate_type_code"])] = bool(
+            r["applies"]
+        )
+    return out
+
+
+def required_of(
+    *,
+    default_types: set[str],
+    conditional_types: set[str],
+    held: set[str],
+    records: list[dict[str, bool]],
+) -> tuple[set[str], set[str]]:
+    """The types a building is measured against, and those recorded as not applying.
+
+    ``records`` is one ``{type_code: applies}`` map per building in the bucket (a bucket is
+    one building almost always; a site can hold several). A default type is taken out only
+    when every one of those buildings records that it does not apply, so one building's
+    exemption never hides another's gap. A conditional type is added when any of them
+    records that it applies, or when one is already held: a certificate on file is itself
+    the statement that the type applies here. A recorded "does not apply" wins over a held
+    certificate, because a person wrote it.
+    """
+    if not records:
+        return set(default_types) | (conditional_types & held), set()
+    known = default_types | conditional_types
+    not_applicable = {
+        code for code in known if all(rec.get(code) is False for rec in records)
+    }
+    applies = {code for code in known if any(rec.get(code) is True for rec in records)}
+    required = (default_types - not_applicable) | (
+        conditional_types & ((applies | held) - not_applicable)
+    )
+    return required, not_applicable
 
 
 async def _site_labels(session: AsyncSession, site_keys: list[str]) -> dict[str, str]:
@@ -219,12 +310,20 @@ async def building_coverage(
 
     country = normalize_country(country_code)
     pack = await list_pack_types(session, country_code=country, scope="Building")
-    required_codes = [
+    # Expected of every building, and expected only where a building's own record says so.
+    # A pack row with no such column (a test double, an older row) is a default type.
+    default_types = {
+        str(p.certificate_type_code)
+        for p in pack
+        if getattr(p, "certificate_type_code", None) and getattr(p, "applies_by_default", True)
+    }
+    conditional_types = {
         str(p.certificate_type_code)
         for p in pack
         if getattr(p, "certificate_type_code", None)
-    ]
-    required_set = set(required_codes)
+        and not getattr(p, "applies_by_default", True)
+    }
+    pack_known = bool(default_types or conditional_types)
 
     # Sites with an activated pack — they belong in coverage at 0% even with no certificate
     # on file, because a pack activated on a site is an obligation the site has.
@@ -310,19 +409,39 @@ async def building_coverage(
     _keys = [str(b["site_key"]) for b in buckets.values() if b["site_key"]]
     labels = await _site_labels(session, _keys)
     places = await _site_regions(session, _keys)
+    recorded = await _applicability(
+        session,
+        building_ids=[str(c.get("building_id") or "") for c in certs],
+        country=country,
+        organization_id=organization_id,
+    )
 
     buildings: list[dict[str, Any]] = []
     for key, b in buckets.items():
         rows = b["rows"]
         site_key = b["site_key"]
-        present = {
+        held = {
             str(r.get("certificate_type_code") or r.get("cert_type") or "").strip()
             for r in rows
             if (r.get("certificate_type_code") or r.get("cert_type"))
         }
-        present &= required_set if required_set else present
-        gaps = sorted(required_set - present) if required_set else []
-        on_record = len(required_set & present) if required_set else len(present)
+        bucket_buildings = sorted(
+            {str(r.get("building_id")) for r in rows if r.get("building_id")}
+        )
+        # Every building in the bucket must have a record for the record to be the basis:
+        # one building's lines say nothing about its neighbour on the same site.
+        records = [recorded[bid] for bid in bucket_buildings if bid in recorded]
+        if len(records) != len(bucket_buildings):
+            records = []
+        required_set, not_applicable = required_of(
+            default_types=default_types,
+            conditional_types=conditional_types,
+            held=held,
+            records=records,
+        )
+        present = held & required_set if pack_known else held
+        gaps = sorted(required_set - present) if pack_known else []
+        on_record = len(present)
         current = sum(1 for r in rows if str(r.get("status") or "").lower() == "current")
         lapsed = sum(1 for r in rows if str(r.get("status") or "").lower() == "lapsed")
         site_uuid = _as_uuid_str(site_key)
@@ -336,6 +455,7 @@ async def building_coverage(
                 "site_name": (
                     (labels.get(str(site_key)) if site_key else None)
                     or b["label"]
+                    or _one_building_name(rows)
                     or (str(site_key) if site_key else "Portfolio (no building on certificate)")
                 ),
                 # Whether this building is a row in plenum_cafm.sites or only a name on a
@@ -365,9 +485,14 @@ async def building_coverage(
                     or country
                 ),
                 "required": len(required_set),
-                "required_basis": REQUIRED_BASIS_COUNTRY_PACK,
+                "required_basis": (
+                    REQUIRED_BASIS_BUILDING_RECORD if records else REQUIRED_BASIS_COUNTRY_PACK
+                ),
                 "on_record": on_record,
                 "gaps": gaps,
+                # Pack types this building's own record says do not apply to it. They are
+                # in neither `required` nor `gaps`; listed so the figure can be explained.
+                "not_applicable": sorted(not_applicable),
                 "coverage_pct": _pct(on_record, len(required_set)),
                 "certificates_total": len(rows),
                 "compliant": current,
@@ -396,10 +521,16 @@ async def building_coverage(
         # a certificate that never said which country's rules it answers to cannot be
         # scored against any country's pack.
         "certificates_without_country": unscoped,
-        "required_types": len(required_set),
+        # The types the pack expects of every building. Conditional types are counted per
+        # building, in each row's `required`, only where they apply.
+        "required_types": len(default_types),
+        "conditional_types": len(conditional_types),
         "required_basis": REQUIRED_BASIS_COUNTRY_PACK,
         "required_basis_note": REQUIRED_BASIS_NOTE,
         "average_coverage_pct": avg,
+        "buildings_with_own_record": sum(
+            1 for b in buildings if b["required_basis"] == REQUIRED_BASIS_BUILDING_RECORD
+        ),
         "buildings_linked_to_site": sum(1 for b in buildings if b["linked"]),
         "buildings_unlinked": sum(1 for b in buildings if not b["linked"]),
         "buildings": buildings,

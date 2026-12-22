@@ -84,7 +84,14 @@ async def seed_pack_from_path(
     """Load one Country Certificate Pack JSON (any country) into country_certificate_packs.
 
     Idempotent: if the country+version already exists and ``force`` is False, it backfills
-    missing thresholds and keeps issuing bodies / Verify-now URLs in sync with the JSON.
+    missing thresholds, keeps issuing bodies / Verify-now URLs in sync with the JSON, and adds
+    any type the JSON holds that the table does not.
+
+    That last part was missing until 22 Dec 2026: a type added to a pack file reached a new
+    database and never an existing one, because "already present" was decided by the pack
+    version alone. 43 Australian types were added to version 1.0 that day and would have been
+    in the file and in no deployed pack. A type is only ever added here, never removed or
+    renamed: a row an admin has edited stays as edited.
     """
     pack = load_pack_json(path)
     country = pack["country_code"]
@@ -131,10 +138,25 @@ async def seed_pack_from_path(
             if src.get("issuing_body") and row.issuing_body != src.get("issuing_body"):
                 row.issuing_body = src.get("issuing_body")
                 changed = True
+            want_default = bool(src.get("applies_by_default", True)) if src else None
+            if want_default is not None and row.applies_by_default != want_default:
+                row.applies_by_default = want_default
+                changed = True
             if changed:
                 verify_synced += 1
-        if backfilled or verify_synced:
+        held = {row.certificate_type_code for row in rows}
+        added = 0
+        for item in pack.get("certificate_types") or []:
+            if item["certificate_type_code"] in held:
+                continue
+            row = _pack_row(item, defaults)
+            session.add(row)
+            rows.append(row)
+            added += 1
+        if backfilled or verify_synced or added:
             await session.commit()
+        if added:
+            log.info("country_pack.types_added", country=country, version=version, types=added)
         from .verification_sources import seed_verification_sources
 
         sources = await seed_verification_sources(session)
@@ -144,6 +166,7 @@ async def seed_pack_from_path(
             "country_code": country,
             "pack_version": version,
             "types": len(rows),
+            "types_added": added,
             "thresholds_backfilled": backfilled,
             "verification_urls_synced": verify_synced,
             "type_counts": _count_scopes(rows),
@@ -171,28 +194,7 @@ async def seed_pack_from_path(
 
     inserted = 0
     for item in pack["certificate_types"]:
-        session.add(
-            CountryCertificatePack(
-                pack_id=item["pack_id"],
-                country_code=item["country_code"],
-                pack_version=item["pack_version"],
-                certificate_type_code=item["certificate_type_code"],
-                certificate_type_name=item["certificate_type_name"],
-                certificate_scope=item["certificate_scope"],
-                trade_category=item.get("trade_category"),
-                regulation_reference=item.get("regulation_reference"),
-                regulation_url=item.get("regulation_url"),
-                frequency_months=item.get("frequency_months"),
-                issuing_body=item.get("issuing_body"),
-                required_contractor_accreditation=item.get(
-                    "required_contractor_accreditation"
-                ),
-                verification_url=item.get("verification_url"),
-                key_fields_schema=item.get("key_fields_schema") or {},
-                alert_thresholds=item.get("alert_thresholds") or defaults,
-                is_active=True,
-            )
-        )
+        session.add(_pack_row(item, defaults))
         inserted += 1
 
     await session.commit()
@@ -219,6 +221,29 @@ async def seed_pack_from_path(
         "alert_thresholds_default": defaults,
         "verification_sources": sources,
     }
+
+
+def _pack_row(item: dict[str, Any], defaults: dict[str, Any]) -> CountryCertificatePack:
+    """One pack type as its table row. ``applies_by_default`` is True unless the file says not."""
+    return CountryCertificatePack(
+        pack_id=item["pack_id"],
+        country_code=item["country_code"],
+        pack_version=item["pack_version"],
+        certificate_type_code=item["certificate_type_code"],
+        certificate_type_name=item["certificate_type_name"],
+        certificate_scope=item["certificate_scope"],
+        trade_category=item.get("trade_category"),
+        regulation_reference=item.get("regulation_reference"),
+        regulation_url=item.get("regulation_url"),
+        frequency_months=item.get("frequency_months"),
+        issuing_body=item.get("issuing_body"),
+        required_contractor_accreditation=item.get("required_contractor_accreditation"),
+        verification_url=item.get("verification_url"),
+        key_fields_schema=item.get("key_fields_schema") or {},
+        alert_thresholds=item.get("alert_thresholds") or defaults,
+        applies_by_default=bool(item.get("applies_by_default", True)),
+        is_active=True,
+    )
 
 
 def _count_scopes(rows: list[CountryCertificatePack]) -> dict[str, int]:
@@ -395,6 +420,7 @@ async def load_country_pack_from_json_admin(
                 verification_url=item.get("verification_url"),
                 key_fields_schema=item.get("key_fields_schema") or {},
                 alert_thresholds=item.get("alert_thresholds") or defaults,
+                applies_by_default=bool(item.get("applies_by_default", True)),
                 is_active=True,
             )
         )
@@ -429,6 +455,7 @@ def pack_to_dict(row: CountryCertificatePack) -> dict[str, Any]:
         "verification_url": row.verification_url,
         "key_fields_schema": row.key_fields_schema,
         "alert_thresholds": row.alert_thresholds or default_alert_thresholds(),
+        "applies_by_default": bool(getattr(row, "applies_by_default", True)),
         "is_active": row.is_active,
     }
 

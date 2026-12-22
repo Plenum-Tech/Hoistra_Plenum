@@ -32,12 +32,24 @@ def compute_pack_facts(
         "total_types": len(types),
         "note": (
             "These counts are computed from the pack rows. Use them verbatim — do not "
-            "re-derive them. A type with nothing on record is still required."
+            "re-derive them. A type with nothing on record is still required. Conditional "
+            "types (a medical gas test, a radiation licence) are counted apart: one is "
+            "required of a building only where that building's own record says it applies, "
+            "so a conditional type with nothing on record is not a gap by itself."
         ),
         "by_scope": {},
     }
     for scope in ("Building", "Vendor"):
-        in_scope = [t for t in types if str(t.get("certificate_scope")) == scope]
+        of_scope = [t for t in types if str(t.get("certificate_scope")) == scope]
+        # Expected of every building or vendor, against expected only where it applies. A pack
+        # row that does not say is a default type, which is what every row was before
+        # 22 Dec 2026.
+        in_scope = [t for t in of_scope if t.get("applies_by_default", True) is not False]
+        conditional = {
+            str(t.get("certificate_type_code"))
+            for t in of_scope
+            if t.get("applies_by_default", True) is False
+        }
         codes = {str(t.get("certificate_type_code")) for t in in_scope}
         held = held_by_scope[scope] & codes
         trades: dict[str, list[str]] = {}
@@ -53,6 +65,8 @@ def compute_pack_facts(
             "by_trade": {k: len(v) for k, v in sorted(trades.items())},
             "codes_held": sorted(held),
             "codes_with_nothing_on_record": sorted(codes - held),
+            "conditional_types": len(conditional),
+            "conditional_codes_held": sorted(held_by_scope[scope] & conditional),
         }
 
     # Rows that answer to no pack type at all — a US or legacy instrument cannot evidence a

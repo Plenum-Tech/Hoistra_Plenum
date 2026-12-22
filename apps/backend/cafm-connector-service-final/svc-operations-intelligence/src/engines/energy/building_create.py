@@ -63,6 +63,8 @@ USE_TYPE_STORES_AS: dict[str, str] = {
     "other": "Other",
 }
 
+#: Australia joined on 21 Dec 2026. The certificate pack for it had been live for days, and the
+#: form still could not make an Australian building: the two on file were not made here.
 COUNTRY_CODES = {"UK", "US", "AE", "SG", "AU"}
 #: The pack each market is scored against, matched on the standard the migration seeds.
 PACK_STANDARD_FOR = {
@@ -70,8 +72,8 @@ PACK_STANDARD_FOR = {
     "US": "Energy Star · ASHRAE 100",
     "SG": "BCA Benchmarking Report",
     "AE": "Rolling portfolio benchmark",
-    # Australia has a certificate pack and no energy standard on this platform yet (no NABERS
-    # reference table), so its buildings read against comparable buildings, as the UAE's do.
+    # No NABERS reference table on this platform, so an Australian building is read against
+    # comparable buildings - the pack the two Australian locations on file already carry.
     "AU": "Rolling portfolio benchmark",
 }
 GRANULARITIES = {"none", "building-level", "sub-metered"}
@@ -598,6 +600,13 @@ async def create_building(
         "gross_area_sqft": clean.get("gross_area_sqft"),
         "site_id": clean.get("site_id"),
         "location_id": loc["location_id"],
+        # The country chosen on the form, on the building's own row as well as on its
+        # location. The location is what picks the rule book, and for a long time it was the
+        # only place the country went - so every building made here had an empty
+        # country_code, and anything that counted a country's buildings from that column
+        # counted none: on 21 Dec 2026 "how many Australian buildings" answered 0 with
+        # Banksia Quay Tower on file. Written only where the column exists.
+        "country_code": clean["country_code"],
         # The company, when the column exists (access_control.sql adds it). Without it
         # the building is invisible to every company admin until a superadmin assigns it.
         "organization_id": clean.get("organization_id"),

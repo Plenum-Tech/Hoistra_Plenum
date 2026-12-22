@@ -175,8 +175,12 @@ def _heuristic_extract(text: str, fields: list[str]) -> tuple[dict[str, Any], di
         text,
         re.I,
     )
+    # The engine's own labelled line, so whatever follows the label is the number. An underscore
+    # or a dot is part of it: "AU_BACKFLOW_AS2845-B-761-R02-2026" stopped at "AU", matched
+    # nothing, and the number was then taken from a contractor licence in the letterhead - the
+    # same number for every document that contractor issued (21 Dec 2026).
     engine_cert = re.search(
-        r"(?:^|\n)\s*certificate_number\s*[|\t:]\s*([A-Z0-9][A-Z0-9\-/]{2,})",
+        r"(?:^|\n)\s*certificate_number\s*[|\t:]\s*([A-Z0-9][A-Z0-9_.\-/]{2,})",
         text,
         re.I,
     )

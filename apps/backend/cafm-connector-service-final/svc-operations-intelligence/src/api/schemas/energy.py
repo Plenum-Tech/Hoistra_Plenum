@@ -81,7 +81,8 @@ class AnomalyScanRequest(BaseModel):
 
 
 class AnomalyActionRequest(BaseModel):
-    action: str  # acknowledge | monitor | mark_expected
+    action: str  # acknowledge | monitor | mark_expected | resolve
+    #: Why it is expected, or what was done to resolve it. Required for those two.
     reason: str | None = None
 
 

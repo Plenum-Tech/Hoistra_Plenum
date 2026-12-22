@@ -42,7 +42,7 @@ export const COUNTRIES = [
   { code: 'US', name: 'United States', standard: 'Energy Star · ASHRAE 100', standing: 'enacted' },
   { code: 'AE', name: 'United Arab Emirates', standard: 'Rolling portfolio benchmark', standing: 'no operational standard' },
   { code: 'SG', name: 'Singapore', standard: 'BCA Benchmarking Report', standing: 'submission mandatory' },
-  { code: 'AU', name: 'Australia', standard: 'Rolling portfolio benchmark', standing: 'no NABERS reference yet' }
+  { code: 'AU', name: 'Australia', standard: 'Rolling portfolio benchmark', standing: 'no operational standard' }
 ];
 
 export const GRANULARITIES = [

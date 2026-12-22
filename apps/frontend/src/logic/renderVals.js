@@ -1,7 +1,7 @@
 import { docLabel } from './chatCases.js';
 import { choiceCards, choiceIntro } from './choiceCards.js';
 const PERIOD_NAME = { today: "Today", "7d": "Last 7 days", mtd: "Month to date", qtd: "Quarter to date", "12m": "Last 12 months" };
-import { filterQueue, queueFiltersFor, queueBadge, isUrgent, decisionsOf, criticalOf, p1Of } from './queueLive.js';
+import { filterQueue, queueFiltersFor, queueBadge, isUrgent, decisionsOf, criticalOf, p1Of, capCount, QUEUE_MAX } from './queueLive.js';
 import { plainFailure } from './plainErrors.js';
 import { actionOf } from './today.js';
 import { instanceReports, instanceShowsModule } from './instances.js';
@@ -556,11 +556,11 @@ export const renderValsMethods = {
       queueBadgeTitle: !qlm.live ? "The decision queue has not been read yet"
         : (qBadge.total ? qBadge.total + " P1 " + (qBadge.total === 1 ? "decision" : "decisions") + ", oldest first" : "No P1 decision is waiting")
           + (qBadge.p1 > qBadge.total ? " · " + (qBadge.p1 - qBadge.total) + " more P1" : "")
-          + " · " + qBadge.owed + " decisions owed in all"
+          + " · " + (qlm.more ? "the " + qBadge.owed + " most urgent decisions shown" : qBadge.owed + " decisions owed in all")
           + (qSnoozedPool.length ? " · " + qSnoozedPool.length + " snoozed" : ""),
       // The drawer's own line: Critical against the whole, so the pill's count is never mistaken for the total.
       queueHeadLine: !qlm.live ? "Not read yet"
-        : qBadge.p1 + " P1 · " + qBadge.owed + " decisions owed in all",
+        : qBadge.p1 + " P1 · " + (qlm.more ? "the " + qBadge.owed + " most urgent decisions" : qBadge.owed + " decisions owed in all"),
       chainOpen: s.chainOpen, chainIcon: s.chainOpen ? "ph-caret-down" : "ph-caret-right",
       toastOn: !!s.toast, toast: s.toast, askedQuery: s.askedQuery,
       themeIcon: s.dark ? "ph-sun" : "ph-moon",
@@ -835,7 +835,10 @@ export const renderValsMethods = {
       // (the first 60), the Critical ones filled. "—" until the queue has been read.
       owedN: qlm.live ? String(qBadge.owed) : "—",
       owedSub: qlm.live
-        ? qBadge.total + " in Critical · " + Math.max(0, qBadge.owed - qBadge.total) + " more across modules"
+        // Thirty at most (queueLive QUEUE_MAX). When more wait behind them the line says these
+        // are the most urgent, so the figure is never read as the whole backlog.
+        ? (qlm.more ? "The " + qBadge.owed + " most urgent · " + qBadge.total + " in Critical"
+          : qBadge.total + " in Critical · " + Math.max(0, qBadge.owed - qBadge.total) + " more across modules")
         : (s.homeLoading ? "Reading the decision queue…" : "The decision queue has not been read yet"),
       owedCells: qlm.live
         ? decisionsOf(qPool).slice(0, 60).map((d, i) => ({ key: d.key, bg: i < qBadge.total ? "var(--st-risk)" : "var(--color-neutral-700)" }))
@@ -3213,12 +3216,12 @@ export const renderValsMethods = {
       // s.role, never a mix of both lists at once.
       navSections: s.role === "admin" ? [] : [
         { label: "Buildings", icon: "ph-buildings", key: "buildings_user", count: "" },
-        { label: "Compliance", icon: "ph-shield-check", key: "compliance", count: spm.byKey.compliance.count === null ? "" : spm.byKey.compliance.badge.split(" ")[0] },
+        { label: "Compliance", icon: "ph-shield-check", key: "compliance", count: spm.byKey.compliance.count === null ? "" : capCount(spm.byKey.compliance.badge.split(" ")[0]) },
         // Vendors is a notification count: vendors needing action (blocked or below 80), each once.
-        { label: "Vendors", icon: "ph-chart-line-up", key: "vendors", count: spm.byKey.vendors.actionRequired === null || spm.byKey.vendors.actionRequired === undefined ? "" : String(spm.byKey.vendors.actionRequired) },
-        { label: "Energy", icon: "ph-lightning", key: "energy", count: spm.byKey.energy.count === null ? "" : spm.byKey.energy.badge.split(" ")[0] },
-        { label: "Assets", icon: "ph-cube", key: "assets", count: this.asVals(s).asThreatN },
-        { label: "Maintenance", icon: "ph-wrench", key: "ops", count: spm.byKey.ops.count === null ? "" : spm.byKey.ops.badge.split(" ")[0] },
+        { label: "Vendors", icon: "ph-chart-line-up", key: "vendors", count: spm.byKey.vendors.actionRequired === null || spm.byKey.vendors.actionRequired === undefined ? "" : capCount(spm.byKey.vendors.actionRequired) },
+        { label: "Energy", icon: "ph-lightning", key: "energy", count: spm.byKey.energy.count === null ? "" : capCount(spm.byKey.energy.badge.split(" ")[0]) },
+        { label: "Assets", icon: "ph-cube", key: "assets", count: this.asVals(s).asThreatN > QUEUE_MAX ? capCount(this.asVals(s).asThreatN) : this.asVals(s).asThreatN },
+        { label: "Maintenance", icon: "ph-wrench", key: "ops", count: spm.byKey.ops.count === null ? "" : capCount(spm.byKey.ops.badge.split(" ")[0]) },
         { label: "Value Ledger", icon: "ph-coins", key: "ledger", count: "" }
       ].map((n) => {
         const active = (s.view === "module" && s.module === n.key)
@@ -3773,7 +3776,7 @@ export const renderValsMethods = {
       queueListShow: qlm.live && qShown.length ? "block" : "none",
       // From Critical to the rest, and back; only when there is a rest to see.
       queueSwitchShow: qlm.live && (s.queueAll || decisionsOf(qPool).length > criticalOf(qPool).length) ? "inline-flex" : "none",
-      queueSwitchLabel: s.queueAll ? "Back to Critical" : "All " + decisionsOf(qPool).length + " decisions owed",
+      queueSwitchLabel: s.queueAll ? "Back to Critical" : (qlm.more ? "The " + decisionsOf(qPool).length + " most urgent decisions" : "All " + decisionsOf(qPool).length + " decisions owed"),
       queueSwitch: () => this.setState((p) => ({ queueAll: !p.queueAll })),
       // Snoozed urgent items, shown apart on request; counted nowhere.
       queueSnoozedItems: s.queueShowSnoozed ? filterQueue(qSnoozedPool, qFilter).map(qCard) : [],

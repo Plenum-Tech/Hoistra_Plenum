@@ -19,7 +19,9 @@ globalThis.fetch = async (url, opts) => {
     // As the server does: a saved decision is what the ledger reads on its next read.
     if (r.body && r.body.ok && served) {
       const id = 'EN-' + u.pathname.split('/').slice(-2)[0];
-      served = Object.assign({}, served, { lines: served.lines.map((l) => l.id === id ? Object.assign({}, l, { stage: 'actioned' }) : l) });
+      // A resolution is read as Realised, every other decision as Actioned (value_lines.py).
+      const to = posts[posts.length - 1].body.action === 'resolve' ? 'realised' : 'actioned';
+      served = Object.assign({}, served, { lines: served.lines.map((l) => l.id === id ? Object.assign({}, l, { stage: to }) : l) });
     }
     return { ok: r.status === 200, status: r.status, headers: { get: () => null }, text: async () => JSON.stringify(r.body) };
   }
@@ -108,10 +110,10 @@ const ledger = { ok: true, finance_connected: false, unread: [], lines: [
 const row = (id) => c.renderVals().lgRows.find((r) => r.id === id);
 const onLedger = () => { served = ledger; c = new HoistraLogic({}); c.setState({ signedIn: true, view: 'ledger', homeRaw: { ledger } }); };
 
-test('a detected energy line offers the three; an actioned one and an invoice line do not', () => {
+test('a detected energy line offers the three; an actioned one offers Mark resolved; an invoice line neither', () => {
   done(); onLedger();
   assert.deepEqual(row('EN-an-1').acts.map((a) => a.label), ['Acknowledge', 'Monitor', 'Mark expected']);
-  assert.deepEqual(row('EN-an-2').acts, []);
+  assert.deepEqual(row('EN-an-2').acts.map((a) => a.label), ['Mark resolved']);
   assert.deepEqual(row('INV-1').acts, []);
   done();
 });
@@ -123,6 +125,22 @@ test('Acknowledge on a ledger line saves on its own anomaly and the line becomes
   const r = row('EN-an-1');
   assert.equal(r.stage, 'Actioned');
   assert.equal(r.msg, 'Acknowledged. This line is now Actioned.');
+  assert.deepEqual(r.acts.map((a) => a.label), ['Mark resolved'], 'what is left to record is the outcome');
+  done();
+});
+
+// 21 Dec 2026: nothing could move an energy line past Actioned. The note is what the service is sent.
+test('Mark resolved on an actioned line sends resolve with what was done, and the line is Realised', async () => {
+  done(); onLedger();
+  row('EN-an-2').acts[0].run();
+  assert.equal(await row('EN-an-2').saveReason(), false, 'nothing is sent without a note');
+  assert.equal(posts.length, 0);
+  row('EN-an-2').setReason({ target: { value: 'Boiler schedule corrected' } });
+  await row('EN-an-2').saveReason(); await settle();
+  assert.deepEqual(posts[0], { path: '/backend/ops-intelligence/api/energy/anomalies/an-2/act', body: { action: 'resolve', reason: 'Boiler schedule corrected' } });
+  const r = row('EN-an-2');
+  assert.equal(r.stage, 'Realised');
+  assert.match(r.msg, /^Resolved\. This line is now Realised/);
   assert.deepEqual(r.acts, []);
   done();
 });

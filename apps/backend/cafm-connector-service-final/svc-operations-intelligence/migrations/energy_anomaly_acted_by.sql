@@ -1,0 +1,13 @@
+-- Who decided on an energy finding.
+--
+-- plenum_cafm.energy_anomalies has always kept what was decided (status, pm_action), why
+-- (pm_reason) and when (acted_at), and never who. The Value Ledger says every pound has an
+-- owner and showed a dash for every acknowledged line, because there was no column to read.
+--
+-- "Mark resolved" (21 Dec 2026) is a person's claim that the money or the risk is gone, with
+-- nothing yet able to check it, so it is not taken without a name beside it. The name is the
+-- person's as the service resolved it at the time: their full name, else the address they
+-- sign in with. Decisions made before this stay without one; nothing is guessed for them.
+--
+-- Additive and idempotent. Nullable with no default, so no row is rewritten.
+ALTER TABLE plenum_cafm.energy_anomalies ADD COLUMN IF NOT EXISTS acted_by text;

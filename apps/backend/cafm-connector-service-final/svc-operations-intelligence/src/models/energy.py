@@ -172,6 +172,9 @@ class EnergyAnomaly(Base):
     pm_action: Mapped[str | None] = mapped_column(String(40))
     pm_reason: Mapped[str | None] = mapped_column(Text)
     acted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Who decided (migrations/energy_anomaly_acted_by.sql). Deferred: no read selects it, so a
+    #: database the migration has not reached still lists its anomalies; only a decision needs it.
+    acted_by: Mapped[str | None] = mapped_column(Text, deferred=True)
     queue_item_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

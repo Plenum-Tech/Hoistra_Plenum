@@ -27,6 +27,56 @@ function Bars({ rows, tone }) {
   );
 }
 
+// A risk a person records for Penalties · insurance: nothing computes a penalty avoided, so the
+// form asks for the figure and where it comes from. The service refuses an amount with no basis.
+function RiskForm({ r }) {
+  const f = r.f;
+  const LABEL = { display: "flex", flexDirection: "column", gap: "5px", fontSize: "11px", color: "var(--color-neutral-400)", minWidth: "0" };
+  const IN = { fontSize: "12px", padding: "7px 10px" };
+  return (
+    <div role="form" aria-label="Record a risk" style={{ ...CARD, marginTop: "12px", padding: "16px" }}>
+      <div style={{ fontSize: "13px", fontWeight: "500" }}>{"Record a risk"}</div>
+      <div style={{ fontSize: "11.5px", color: "var(--color-neutral-500)", marginTop: "4px", lineHeight: "1.5", maxWidth: "84ch" }}>
+        {"For a penalty or an insurance exposure the platform cannot work out itself. The amount is your figure, so say where it comes from. It is listed as medium confidence and counts as delivered only once finance confirms it."}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "12px", marginTop: "14px" }}>
+        <label style={LABEL}>{"What the risk is"}
+          <input className="input" autoFocus value={f.title} onChange={r.set("title")} placeholder="e.g. LOLER lapse avoided on Lift Asset-4471" style={IN} />
+        </label>
+        <label style={LABEL}>{"Building"}
+          <select className="input" value={f.building} onChange={r.set("building")} style={IN}>
+            <option value="">{"Choose a building"}</option>
+            {r.buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+        <label style={LABEL}>{"Amount at risk (£)"}
+          <input className="input" inputMode="decimal" value={f.amount} onChange={r.set("amount")} placeholder="e.g. 85000" style={IN} />
+        </label>
+        <label style={LABEL}>{"Evidence reference (optional)"}
+          <input className="input" value={f.ref} onChange={r.set("ref")} placeholder="e.g. certificate LOLER-4471-26" style={IN} />
+        </label>
+      </div>
+      <label style={{ ...LABEL, marginTop: "12px" }}>{"Where the figure comes from"}
+        <input className="input" value={f.basis} onChange={r.set("basis")} placeholder="e.g. insurer's stated exposure if the lift runs without a current report" style={IN} />
+      </label>
+      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", marginTop: "12px" }}>
+        <input type="checkbox" checked={!!f.removed} onChange={r.set("removed")} />
+        <span>{"The risk is already removed (record it as Realised)"}</span>
+      </label>
+      {f.removed ? (
+        <label style={{ ...LABEL, marginTop: "10px" }}>{"What removed it"}
+          <input className="input" value={f.note} onChange={r.set("note")} placeholder="e.g. certificate renewed on 3 December" style={IN} />
+        </label>
+      ) : null}
+      {r.msg ? <div role="status" style={{ marginTop: "10px", fontSize: "11.5px", color: r.msgBad ? "var(--st-risk)" : "var(--st-ok)" }}>{r.msg}</div> : null}
+      <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
+        <button type="button" className="btn btn-primary" onClick={r.save} disabled={r.busy} style={{ fontSize: "12px", padding: "7px 14px" }}>{r.busy ? "Saving…" : "Record"}</button>
+        <button type="button" className="btn btn-secondary" onClick={r.cancel} style={{ fontSize: "12px", padding: "7px 14px" }}>{"Cancel"}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function ValueLedger({ vals }) {
   return (
     <div style={{ flex: "1", display: "flex", justifyContent: "center", padding: "0 32px 80px" }}>
@@ -85,7 +135,14 @@ export default function ValueLedger({ vals }) {
               ))}
               <div style={{ flex: "1" }}></div>
               <span style={{ fontSize: "11.5px", color: "var(--color-neutral-500)" }}>{vals.lgShownNote}</span>
+              {vals.lgRisk ? null : (
+                <button type="button" className="hv15" onClick={vals.lgRiskStart}
+                  style={{ ...BARE, display: "inline-flex", alignItems: "center", gap: "5px", fontSize: "11.5px", padding: "5px 11px", borderRadius: "7px", border: "1px solid var(--color-accent)", background: "transparent", color: "var(--color-accent)", whiteSpace: "nowrap" }}>
+                  <i className="ph ph-plus" aria-hidden="true" style={{ fontSize: "11px" }}></i><span>{"Record a risk"}</span>
+                </button>
+              )}
             </div>
+            {vals.lgRisk ? <RiskForm r={vals.lgRisk} /> : null}
             <div style={{ ...CARD, marginTop: "12px", overflowX: "auto" }}>
               <div role="table" aria-label="Value ledger lines" style={{ minWidth: "980px" }}>
                 <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: "12px", padding: "10px 16px", borderBottom: "1px solid var(--color-divider)", ...KICK }}>
@@ -137,7 +194,7 @@ export default function ValueLedger({ vals }) {
                     <div style={{ display: "flex", gap: "8px", alignItems: "center", padding: "0 16px 10px", borderBottom: r.msg ? "none" : "1px solid var(--color-divider)" }}>
                       <input className="input" autoFocus value={r.reason} onChange={r.setReason}
                         onKeyDown={(e) => { if (e.key === "Enter") r.saveReason(); if (e.key === "Escape") r.cancelReason(); }}
-                        placeholder="Why is this expected? e.g. tenant fit-out raises the load" aria-label={"Reason " + r.what + " is expected"}
+                        placeholder={r.reasonHint} aria-label={r.reasonLabel}
                         style={{ flex: "1", fontSize: "12px", padding: "7px 10px" }} />
                       <button type="button" className="btn btn-primary" onClick={r.saveReason} disabled={r.busy} style={{ fontSize: "12px", padding: "7px 14px" }}>{r.busy ? "Saving…" : "Save"}</button>
                       <button type="button" className="btn btn-secondary" onClick={r.cancelReason} style={{ fontSize: "12px", padding: "7px 14px" }}>{"Cancel"}</button>

@@ -253,13 +253,20 @@ export function shapeLiveCompliance(input) {
   const typeName = {};
   const packByCc = {};
   Object.keys(packs).forEach((cc) => {
-    const p = { building: [], vendor: [], byCode: {} };
+    // `building` is what the pack expects of EVERY building. A conditional type
+    // (applies_by_default false: a medical gas test, a radiation licence) is expected only of
+    // a building whose own record says so, and the coverage row is what knows that, so those
+    // are kept apart: counted as gaps for every building they would show an office tower as
+    // missing a steriliser validation.
+    const p = { building: [], conditional: [], vendor: [], byCode: {} };
     (packs[cc] || []).forEach((t) => {
       const code = t.certificate_type_code;
       if (!code) return;
       p.byCode[code] = t;
       if (!typeName[code]) typeName[code] = t.certificate_type_name || code;
-      (String(t.certificate_scope || "").toLowerCase() === "vendor" ? p.vendor : p.building).push(code);
+      if (String(t.certificate_scope || "").toLowerCase() === "vendor") p.vendor.push(code);
+      else if (t.applies_by_default === false) p.conditional.push(code);
+      else p.building.push(code);
     });
     packByCc[cc] = p;
   });
@@ -330,7 +337,7 @@ export function shapeLiveCompliance(input) {
   // certificate names that coverage did not (a building in a country whose pack is not seeded).
   const bMap = {};
   const ensureB = (name, cc) => {
-    if (!bMap[name]) bMap[name] = { name: name, cc: cc, state: null, use: "—", cov: 0, on: 0, req: 0, certs: 0, high: 0, med: 0, cur: 0, blocked: 0, noDoc: 0, gaps: [], gapCodes: [], linked: false, siteId: null, _n: 0, _codes: {} };
+    if (!bMap[name]) bMap[name] = { name: name, cc: cc, state: null, use: "—", cov: 0, on: 0, req: 0, certs: 0, high: 0, med: 0, cur: 0, blocked: 0, noDoc: 0, gaps: [], gapCodes: [], naCodes: [], linked: false, siteId: null, _n: 0, _codes: {} };
     return bMap[name];
   };
   // The country comes from the ROW, not from which country's endpoint returned it. The
@@ -343,6 +350,8 @@ export function shapeLiveCompliance(input) {
       x.cov = Math.round(Number(b.coverage_pct || 0)); x.on = b.on_record || 0; x.req = b.required || 0;
       x.certs = b.certificates_total || 0; x.linked = !!b.linked; x.siteId = b.site_id || b.site_ref || null;
       x.gapCodes = b.gaps || []; x.gaps = (b.gaps || []).map(nameOf);
+      // Types the building's own record says do not apply to it: neither required nor a gap.
+      x.naCodes = b.not_applicable || [];
       x.use = b.linked ? "Site on record" : "Named on certificate only";
       // Where it is, for the scope filter's region tier. The certificate's own state is
       // the fallback below; the site row is the better source because it is filled in for
@@ -483,7 +492,7 @@ export function shapeLiveCompliance(input) {
     const p = packByCc[cc];
     return {
       code: cc, flag: m.flag, name: m.name,
-      pack: p && (p.building.length || p.vendor.length) ? p.building.length + " building · " + p.vendor.length + " vendor types" : "pack not loaded",
+      pack: p && (p.building.length || p.vendor.length) ? (p.building.length + p.conditional.length) + " building · " + p.vendor.length + " vendor types" : "pack not loaded",
       certs: cs.length, lapsed: cs.filter((c) => c.days < 0).length
     };
   }).sort((a, b) => b.certs - a.certs || a.name.localeCompare(b.name));
@@ -508,6 +517,10 @@ export function shapeLiveCompliance(input) {
         const d = Math.min.apply(null, cs.map((c) => c.days));
         return d < 0 ? "risk" : d <= 90 ? "warn" : "ok";
       }
+      // The building's own record first: it says a type does not apply here, or that a
+      // conditional one does (the server lists that one among the building's gaps).
+      if (b.naCodes.indexOf(code) > -1) return "na";
+      if (b.gapCodes.indexOf(code) > -1) return "gap";
       if (!p || !p.building.length) return "gap";
       return p.building.indexOf(code) > -1 ? "gap" : "na";
     });

@@ -53,7 +53,7 @@ PATCHABLE = frozenset(
 #: Columns a patch can write. The rest of what it accepts lives in raw_metadata.
 _COLUMNS = frozenset(
     {"name", "building_code", "primary_use", "floors", "gross_area_sqft",
-     "site_id", "location_id", "raw_metadata"}
+     "site_id", "location_id", "raw_metadata", "country_code"}
 )
 _EXTRA_KEYS = ("use_mix", "metering_granularity", "metering_route", "postcode",
                "city", "country", "use_type")
@@ -225,8 +225,10 @@ async def update_building(
                 merged.pop(k, None)
             else:
                 merged[k] = v
-        # country_code and region are not columns, but the relocation reads them back on a
-        # later patch that changes only one of the pair.
+        # Kept in the metadata as well: region is not a column, and the relocation reads the
+        # pair back on a later patch that changes only one of them. A changed country is also
+        # written to the building's own country_code column (see _COLUMNS) where it exists,
+        # so the row never names a different country from the location it was just moved to.
         for k in ("country_code", "region"):
             if clean.get(k):
                 merged[k] = clean[k]
