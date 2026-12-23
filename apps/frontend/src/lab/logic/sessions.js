@@ -8,7 +8,7 @@ export const LEVELS = ['logic', 'ux', 'domain'];
 export const LEVEL_TEXT = Object.freeze({ logic: 'Logic', ux: 'User experience', domain: 'Domain' });
 export const TYPE_TEXT = Object.freeze({ single_domain: 'Single domain', multi_domain: 'Multi-domain', multi_turn: 'Multi-turn', failure: 'Failure' });
 // Where a live conversation that is not a chat came from (eval_store.session_channel, 18 Nov 2026), in the Type column.
-export const CHANNEL_TEXT = Object.freeze({ report: 'Report run', rerun: 'Rerun', upload: 'Upload', skill_lab: 'Skill lab' });
+export const CHANNEL_TEXT = Object.freeze({ report: 'Report run', rerun: 'Rerun', upload: 'Upload', skill_lab: 'Skill lab', cmms: 'CMMS' });
 
 // Why a live question's conversation is not filed yet, in words (19 Nov 2026, Hussain: "the question should never be stuck
 // on reading mode"). The service says `state` (eval_store._why_waiting); only "reading" says Reading in…. A row from an

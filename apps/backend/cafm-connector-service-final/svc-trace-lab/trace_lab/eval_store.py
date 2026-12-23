@@ -896,7 +896,7 @@ async def _company_names(run: dict[str, Any]) -> list[dict[str, Any]]:
 #: Where a live conversation that is not a chat came from, by its session id (provenance.INFERRED_CHANNEL_SQL's
 #: session-id rules): a report card's scheduled run, a rerun, an upload, a Skill lab run. None for a chat.
 _CHANNEL_PREFIXES = (("report-", "report"), ("rerun", "rerun"), ("docs-", "upload"), ("ing-", "upload"),
-                     ("skilllab-", "skill_lab"))
+                     ("skilllab-", "skill_lab"), ("cmms-", "cmms"))   # cmms-: asked from the Hoistra CMMS
 
 
 def session_channel(session_id: Any) -> str | None:

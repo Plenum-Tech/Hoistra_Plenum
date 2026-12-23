@@ -290,6 +290,7 @@ test('a live conversation that is not a chat says where it came from in the Type
   assert.equal(sessionRow({ id: 'rerun-1', channel: 'rerun' }).type, 'Rerun');
   assert.equal(sessionRow({ id: 'docs-1', channel: 'upload' }).type, 'Upload');
   assert.equal(sessionRow({ id: 'skilllab-1', channel: 'skill_lab' }).type, 'Skill lab');
+  assert.equal(sessionRow({ id: 'cmms-1', channel: 'cmms' }).type, 'CMMS', 'asked from the CMMS');
   assert.equal(sessionRow({ id: 'x', channel: null }).type, '—', 'a chat keeps the dash');
   assert.equal(sessionRow({ id: 'x', type: 'multi_turn', channel: 'report' }).type, 'Multi-turn', 'a scenario type wins');
 });

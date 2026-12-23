@@ -578,6 +578,7 @@ def test_where_a_session_came_from():
     assert eval_store.session_channel("rerun-1a2b") == "rerun"
     assert eval_store.session_channel("docs-9f8e") == "upload" and eval_store.session_channel("ing-1") == "upload"
     assert eval_store.session_channel("skilllab-x") == "skill_lab"
+    assert eval_store.session_channel("cmms-0f1e2d3c4b5a69788796a5b4c3d2e1f0") == "cmms"
     assert eval_store.session_channel(CHAT_A) is None and eval_store.session_channel(None) is None
 
 

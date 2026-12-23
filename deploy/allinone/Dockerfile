@@ -129,6 +129,24 @@ RUN /opt/docrag/bin/pip install --no-cache-dir -r doc-rag/requirements.txt
 COPY ${BE}/doc-rag-main/ doc-rag/
 COPY ${BE}/svc-trace-lab/ svc-trace-lab/
 
+# ── the Hoistra CMMS, downloaded from its own repository ─────────────────────────────
+# The CMMS is github.com/Plenum-Tech/Hoistra_CMMS and is not copied into this repository:
+# every build downloads it, so the first build after a push to that repository carries the
+# push. CMMS_REF chooses what is downloaded - a branch (main by default), a tag or a commit
+# id - so a deploy can be pinned to a known version and rolled back by building the old one.
+# The repository is public, so the download needs no token.
+# It gets a virtualenv of its own, installed from its own lock file, for the reason doc-rag
+# has one (above). supervisord runs it on 8720 ([program:cmms]); nginx serves it at /cmms/.
+ARG CMMS_REF=main
+ADD https://github.com/Plenum-Tech/Hoistra_CMMS/archive/${CMMS_REF}.tar.gz /tmp/cmms.tar.gz
+COPY --from=ghcr.io/astral-sh/uv:0.9.24 /uv /usr/local/bin/uv
+RUN set -e; mkdir -p /app/cmms /app/cmms-data/files; \
+    tar -xzf /tmp/cmms.tar.gz -C /app/cmms --strip-components=1; rm /tmp/cmms.tar.gz; \
+    test -f /app/cmms/backend/app/main.py -a -f /app/cmms/frontend/index.html; \
+    cd /app/cmms/backend && UV_PROJECT_ENVIRONMENT=/opt/cmms UV_PYTHON_DOWNLOADS=never \
+      uv sync --frozen --no-dev --no-install-project; \
+    /opt/cmms/bin/python -c "import fastapi, psycopg, uvicorn"
+
 COPY --from=frontend /app/dist /usr/share/nginx/html
 COPY deploy/allinone/nginx.conf       /etc/nginx/conf.d/hoistra.conf
 # The same id the bundle was compiled with, stamped into the config so every response carries
