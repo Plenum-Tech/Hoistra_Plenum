@@ -15,6 +15,7 @@
 // chosen company; Assets and Maintenance do not (svc-work-order-management has no
 // per-company scoping yet) and keep showing this deployment's own data regardless.
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
+import { FX } from './constants.js';
 import { money } from './homeLive.js';
 import { plainFailure } from './plainErrors.js';
 import { setActingOrg } from '../api/client.js';
@@ -78,7 +79,7 @@ export const superAdminMethods = {
         value: !c.live ? "—"
           : s.saValueOf && Object.prototype.hasOwnProperty.call(s.saValueOf, c.id)
             ? (s.saValueOf[c.id] == null ? "—"
-              : money(s.saValueOf[c.id]) + ((s.saValuePartial || {})[c.id] ? "*" : ""))
+              : money(s.saValueOf[c.id]).replace("£", (FX[(s.saValueCur || {})[c.id]] || FX.GBP).s) + ((s.saValuePartial || {})[c.id] ? "*" : ""))
             : (s.saValueLoading ? "…" : "—"),
         // A total missing a priced module (it could not be read) is marked * and says which.
         valueTitle: "Platform value detected, " + (s.saValueYear || new Date().getFullYear())

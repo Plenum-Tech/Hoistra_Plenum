@@ -69,9 +69,9 @@ async def record_risk_line(
     if not what:
         return _refuse("title_required", "Say what the risk is.")
     if amount is None or amount <= 0:
-        return _refuse("amount_required", "Give the amount at risk, in pounds, as a number above zero.")
+        return _refuse("amount_required", "Give the amount at risk as a number above zero.")
     if amount > MAX_AMOUNT:
-        return _refuse("amount_too_large", "That amount is over £100m. Check the figure.")
+        return _refuse("amount_too_large", "That amount is over 100 million. Check the figure.")
     if not why:
         return _refuse("basis_required", "Say where the figure comes from. An amount with no basis is not recorded.")
     if removed and not note:

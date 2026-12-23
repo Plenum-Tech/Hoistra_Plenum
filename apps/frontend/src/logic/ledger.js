@@ -51,8 +51,8 @@ export function shapeLedger(raw, ll97, now) {
       id: "LL97-" + x.id, cat: "risk", st: "detected", stage: "detected",
       what: "NYC LL97 emissions over the cap", where: (x.detail || {}).building_name || "Building not recorded",
       owner: null, evidence: { type: "meter", ref: "LL97 " + ((x.detail || {}).compliance_period || "") },
-      amount: usd / FX.USD.r, confidence: x.basis === "actual" ? 3 : 2,
-      basis: "penalty at $268 a tonne over the cap, in pounds at the " + FX_AS_OF + " rate",
+      amount: usd / FX.USD.r * (FX[r.currency] || FX.GBP).r, confidence: x.basis === "actual" ? 3 : 2,
+      basis: "penalty at $268 a tonne over the cap" + (r.currency === "USD" ? "" : ", converted at the " + FX_AS_OF + " rate"),
       at: x.computed_at || null
     });
   });
@@ -183,7 +183,7 @@ export const ledgerMethods = {
   async ledgerRiskSave() {
     const f = this.state.lgRisk;
     if (!f || this.state.lgRiskBusy) return false;
-    const amount = Number(String(f.amount || "").replace(/[£,\s]/g, ""));
+    const amount = Number(String(f.amount || "").replace(/[£$A,\s]/g, ""));
     const missing = !String(f.title || "").trim() ? "Say what the risk is."
       : !f.building ? "Choose the building."
       : !(amount > 0) ? "Give the amount at risk, in pounds, as a number above zero."
@@ -310,6 +310,7 @@ export const ledgerMethods = {
           .sort((a, b) => a.name.localeCompare(b.name)),
         set: (key) => (e) => this.ledgerRiskSet(key, key === "removed" ? !!e.target.checked : e.target.value),
         save: () => this.ledgerRiskSave(), cancel: () => this.ledgerRiskCancel(),
+        sym: FX[this.heldCurrency()].s.trim(),
         msg: s.lgRiskMsg ? s.lgRiskMsg.text : "", msgBad: !!(s.lgRiskMsg && s.lgRiskMsg.bad)
       } : null,
       lgShownNote: shown.length + " of " + lines.length + " lines" + (fs !== "all" ? " · " + fs : "") + (L.capped ? " · the largest 400 are listed" : ""),

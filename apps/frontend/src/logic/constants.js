@@ -539,9 +539,10 @@ const t = (k) => TONE[k] || TONE.ok;
 //
 // The rates are fixed, not live (Hussain, 14 Dec 2026): the European Central Bank's reference
 // rates published on FX_AS_OF. The ECB does not publish the dirham, so AED is the dollar rate at
-// the dirham's peg of 3.6725 to the dollar (1.2957 × 3.6725). To update: change the three
-// rates and the date together, from one day's publication.
-const FX = { GBP: { s: "£", r: 1 }, USD: { s: "$", r: 1.2957 }, AED: { s: "AED ", r: 4.7585 }, SGD: { s: "S$", r: 1.6794 } };
+// the dirham's peg of 3.6725 to the dollar (1.2957 × 3.6725). To update: change the
+// rates and the date together, from one day's publication, here and in the server's copy
+// (svc-operations-intelligence engines/money.py; its test fails when the two differ).
+const FX = { GBP: { s: "£", r: 1 }, USD: { s: "$", r: 1.2957 }, AED: { s: "AED ", r: 4.7585 }, SGD: { s: "S$", r: 1.6794 }, AUD: { s: "A$", r: 1.9832 } };
 const FX_AS_OF = "11 Dec 2026";
 const FX_SOURCE = "ECB reference rates, " + FX_AS_OF + " · AED at its 3.6725 peg to the dollar";
 

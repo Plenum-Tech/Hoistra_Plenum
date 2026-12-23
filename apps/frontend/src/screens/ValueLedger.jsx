@@ -49,7 +49,7 @@ function RiskForm({ r }) {
             {r.buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </label>
-        <label style={LABEL}>{"Amount at risk (£)"}
+        <label style={LABEL}>{"Amount at risk (" + (r.sym || "£") + ")"}
           <input className="input" inputMode="decimal" value={f.amount} onChange={r.set("amount")} placeholder="e.g. 85000" style={IN} />
         </label>
         <label style={LABEL}>{"Evidence reference (optional)"}

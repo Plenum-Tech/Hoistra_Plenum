@@ -98,6 +98,14 @@ def _total(modules: list[dict[str, Any]], field: str) -> float | None:
     return round(sum(m.get(field) or 0 for m in counted), 2) if counted else None
 
 
+def pnl_saved(heads: list[dict[str, Any]]) -> float | None:
+    """Budget less actual over the heads that have a budget; negative is over budget. Unplanned
+    failure is part of Maintenance, so it is never added a second time."""
+    held = [h for h in heads if h.get("budget") is not None and h.get("actual") is not None
+            and (h.get("key") != "unplanned" or not any(x.get("key") == "maintenance" for x in heads))]
+    return round(sum(h["budget"] - h["actual"] for h in held), 2) if held else None
+
+
 def value_summary(payload: dict[str, Any], pages: Pages) -> dict[str, Any]:
     """Keep the held modules and heads; recompute the ledger totals from what is kept."""
     if pages is None or not isinstance(payload, dict) or not isinstance(payload.get("ledger"), dict):
@@ -113,9 +121,12 @@ def value_summary(payload: dict[str, Any], pages: Pages) -> dict[str, Any]:
     )
     out = dict(payload, ledger=ledger)
     if isinstance(payload.get("pnl"), dict):
-        out["pnl"] = dict(payload["pnl"], heads=[
-            h for h in payload["pnl"].get("heads") or []
-            if PNL_HEAD_PAGE.get(str(h.get("key"))) in pages])
+        heads = [h for h in payload["pnl"].get("heads") or []
+                 if PNL_HEAD_PAGE.get(str(h.get("key"))) in pages]
+        out["pnl"] = dict(payload["pnl"], heads=heads)
+        # The saving is over the heads this caller holds: the whole figure would tell them the rest.
+        if payload["pnl"].get("saved") is not None:
+            out["pnl"]["saved"] = pnl_saved(heads)
     return out
 
 

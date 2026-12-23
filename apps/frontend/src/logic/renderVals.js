@@ -710,11 +710,11 @@ export const renderValsMethods = {
       // The gate, the account menu and the change-password modal: logic/auth.js.
       ...this.authVals(s),
 
-      currencies: ["GBP", "USD", "AED", "SGD"].map((c) => ({
-        label: { GBP: "£", USD: "$", AED: "AED", SGD: "S$" }[c],
-        fg: c === s.currency ? "var(--accent-ink)" : "var(--color-neutral-500)",
-        bg: c === s.currency ? "var(--color-accent)" : "transparent",
-        pick: () => this.scopeSave({ currency: c })
+      currencies: ["GBP", "USD", "AED", "SGD", "AUD"].map((c) => ({
+        label: { GBP: "£", USD: "$", AED: "AED", SGD: "S$", AUD: "A$" }[c],
+        fg: c === this.shownCurrency() ? "var(--accent-ink)" : "var(--color-neutral-500)",
+        bg: c === this.shownCurrency() ? "var(--color-accent)" : "transparent",
+        pick: () => this.scopeSave({ currency: c, scCurPicked: true })
       })),
 
       customOpen: s.freq === "Custom",
@@ -750,6 +750,7 @@ export const renderValsMethods = {
       // price arrives as "—" with its reason, never as an invented number.
       // Before the value read answers: the modules, with "—" — never the sample ledger.
       pnlSaved: hmPnl ? hm.pnl.saved : "—",
+      pnlSavedWord: hmPnl && hm.pnl.over ? "over budget to date" : "saved to date",
       pvTotal: hmValue ? hm.value.total : "—",
       pvTitle: "Platform value · " + (hmValue ? hm.value.year : String(new Date().getFullYear())),
       pvNote: hmValue ? "Live · " + hm.value.note : homeUnread,
@@ -790,12 +791,13 @@ export const renderValsMethods = {
         // Before the value read answers there is no ledger to open — never the sample one.
         : [],
       pnlTop: hmPnl
-        // No budget yet, so no head carries an over/under tone — a colour would be a
+        // A tone only where the head has a budget to be over: anything else would be a
         // judgement against a number that does not exist.
-        ? hm.pnl.rows.map((r) => ({ head: r.head, budget: r.budget, actual: r.actual, color: "var(--color-neutral-400)" }))
+        ? hm.pnl.rows.map((r) => ({ head: r.head, budget: r.budget, actual: r.actual, color: r.over ? "var(--st-risk)" : "var(--color-neutral-400)" }))
         : D.pnl.map((r) => ({ head: r.head, budget: "—", actual: "—", color: "var(--color-neutral-500)" })),
       pnlNote: hmPnl
-        ? "Live actuals · no budget ledger is connected yet"
+        ? (hm.pnl.budgetConnected ? "Live · budget ledger, " + hm.pnl.budgetBuildings + (hm.pnl.budgetBuildings === 1 ? " building" : " buildings") + (hm.pnl.budgetSpan ? " · " + hm.pnl.budgetSpan : "")
+          : "Live actuals · no budget ledger is connected yet")
         : homeUnread,
       pnlNoteShow: "block",
       cronCount: String(CRONS.filter((c) => c.action && !s.cronsGone.includes(c.text)).length),

@@ -27,6 +27,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.logging import get_logger
+from . import money
 from . import value_ledger as ledger_svc
 from .value_ledger import _grab, _grab_rows, _num, _wo_type_column
 
@@ -87,6 +88,7 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
         led = await ledger_svc.read_value_summary(session, organization_id=organization_id,
                                                   building_ids=building_ids, year=start.year)
         lg = led.get("ledger") or {}
+        out["currency"] = led.get("currency") or "GBP"
         out["ledger"] = {"year": start.year, "total_detected": lg.get("total_detected"), "total_saved": lg.get("total_saved"),
                          "modules": [{"module": m.get("name"), "detected": m.get("detected"), "saved": m.get("saved"),
                                       "note": m.get("note"),
@@ -196,15 +198,16 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
 def warnings(out: dict[str, Any]) -> list[str]:
     """Figures to check before anyone quotes them."""
     w: list[str] = []
+    sym = money.symbol(out.get("currency"))
     led = out.get("ledger") or {}
     for m in led.get("modules") or []:
         if m.get("detected") and not m.get("saved"):
-            w.append(f"{m['module']}: £{m['detected']:,.0f} detected and nothing saved yet - no decision is recorded "
+            w.append(f"{m['module']}: {sym}{m['detected']:,.0f} detected and nothing saved yet - no decision is recorded "
                      "against these findings, so none of it is recovered.")
         top = (m.get("top") or [{}])[0]
         if m.get("detected") and top.get("detected") and top["detected"] > 0.6 * m["detected"] and len(m.get("top") or []) > 1:
-            w.append(f"{m['module']}: one finding ({top.get('what')}, £{top['detected']:,.0f}) is "
-                     f"{100 * top['detected'] / m['detected']:.0f}% of the module's £{m['detected']:,.0f} - check its "
+            w.append(f"{m['module']}: one finding ({top.get('what')}, {sym}{top['detected']:,.0f}) is "
+                     f"{100 * top['detected'] / m['detected']:.0f}% of the module's {sym}{m['detected']:,.0f} - check its "
                      "baseline and tariff before quoting the total.")
     jobs = out.get("open_jobs") if isinstance(out.get("open_jobs"), list) else []
     priced = [j for j in jobs if j.get("energy_waste_gbp_per_year")]

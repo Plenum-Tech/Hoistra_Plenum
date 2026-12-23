@@ -266,10 +266,28 @@ export const coreMethods = {
 
   D() { return HOISTWAY; },
 
+  // The currency the money in scope is held in: the one its buildings share, as the value read says
+  // (GET /api/value/summary `currency`), and pounds where they differ or before it has answered.
+  // The "£" the pages print is this currency's figure, not sterling.
+  heldCurrency() {
+    // The Super Admin console lists every company, each with its own sign (superAdmin.js).
+    if (this.state.saOn) return "GBP";
+    const raw = this.state.homeRaw || {};
+    const c = (raw.value && raw.value.currency) || (raw.ledger && raw.ledger.currency);
+    return FX[c] ? c : "GBP";
+  },
+  // The currency shown: the one picked on the scope bar, else the one the money is held in.
+  shownCurrency() {
+    const c = this.state.currency;
+    return FX[c] && (c !== "GBP" || this.state.scCurPicked) ? c : this.heldCurrency();
+  },
+
   cvt(x) {
-    const C = FX[this.state.currency];
-    if (!C || C.r === 1) return x;
-    const one = (str) => str.replace(/£([\d,]+(?:\.\d+)?)(k|m|bn)?/g, (m, num, suf) => {
+    const shown = this.shownCurrency(), held = this.heldCurrency();
+    if (shown === "GBP" && held === "GBP") return x;
+    const C = { s: FX[shown].s, r: FX[shown].r / FX[held].r };
+    // Shown as held: only the sign changes, never the rounding.
+    const one = shown === held ? (str) => str.replace(/£(?=\d)/g, C.s) : (str) => str.replace(/£([\d,]+(?:\.\d+)?)(k|m|bn)?/g, (m, num, suf) => {
       let v = parseFloat(num.replace(/,/g, "")) * C.r;
       if (!suf) return C.s + Math.round(v).toLocaleString("en-GB");
       const units = ["k", "m", "bn"];

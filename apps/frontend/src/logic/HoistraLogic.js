@@ -200,7 +200,7 @@ export class HoistraLogic extends Controller {
     // The held document this session is answering (logic/chatCases.js).
     ...CC_CASE_DEFAULTS,
     ccPivot: "buildings", ccTab: 0, ccFocus: { kind: "building", name: "Bishopsgate Tower" }, nyView: "building",
-    ccQueue: null, ccQueueOpenId: null, currency: SCOPE0.currency, scPortfolio: SCOPE0.scPortfolio, scBuilding: SCOPE0.scBuilding, pfList: null, pfOpen: false, scCountry: SCOPE0.scCountry, scPeriod: SCOPE0.scPeriod, scOpen: null, scQ: "", todayDone: {}, upIdx: null, upBatch: 0, lgTab: "ledger", lgStage: "all", lgCat: "all", trail: [], freq: "30 min", channels: ["In-platform"], queueFilter: "All",
+    ccQueue: null, ccQueueOpenId: null, currency: SCOPE0.currency, scCurPicked: !!SCOPE0.scCurPicked, scPortfolio: SCOPE0.scPortfolio, scBuilding: SCOPE0.scBuilding, pfList: null, pfOpen: false, scCountry: SCOPE0.scCountry, scPeriod: SCOPE0.scPeriod, scOpen: null, scQ: "", todayDone: {}, upIdx: null, upBatch: 0, lgTab: "ledger", lgStage: "all", lgCat: "all", trail: [], freq: "30 min", channels: ["In-platform"], queueFilter: "All",
     // Decision queue (queueLive.js): this browser's snoozes ("<company>|<item>" -> until ms),
     // whether snoozed cards are shown, and whether the Runs / Notify settings are open.
     queueSnoozes: {}, queueShowSnoozed: false, queueSettingsOpen: false,

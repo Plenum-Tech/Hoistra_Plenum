@@ -162,14 +162,15 @@ export const superAdminLiveMethods = {
         return this.setState({ saValueLoading: false,
           saValueError: (err && err.message) || "the platform value could not be read" });
       }
-      const of = {}, partial = {};
+      const of = {}, partial = {}, cur = {};
       res.companies.forEach((r) => {
         const id = String(r.organization_id);
         of[id] = r.total_detected == null ? null : Number(r.total_detected);
+        cur[id] = r.currency || "GBP";
         if (r.partial) partial[id] = (r.unreadable || []).map(String);
       });
       this._saValueAt = Date.now();
-      this.setState({ saValueOf: of, saValuePartial: partial, saValueYear: res.year || null,
+      this.setState({ saValueOf: of, saValueCur: cur, saValuePartial: partial, saValueYear: res.year || null,
         saValueLoading: false, saValueError: "" });
     })();
     return this._saValueP;

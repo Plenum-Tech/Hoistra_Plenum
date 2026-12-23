@@ -39,7 +39,7 @@ export const SCOPE_DEFAULTS = { scPortfolio: 'all', scCountry: 'all', scBuilding
 const CN = { US: 'United States', CN: 'China', DE: 'Germany', JP: 'Japan', IN: 'India', UK: 'United Kingdom', FR: 'France', IT: 'Italy', CA: 'Canada', BR: 'Brazil', RU: 'Russia', ES: 'Spain', KR: 'South Korea', AU: 'Australia', MX: 'Mexico', TR: 'Türkiye', ID: 'Indonesia', NL: 'Netherlands', SA: 'Saudi Arabia', PL: 'Poland', CH: 'Switzerland', TW: 'Taiwan', BE: 'Belgium', AR: 'Argentina', SE: 'Sweden', IE: 'Ireland', IL: 'Israel', SG: 'Singapore', AE: 'UAE', TH: 'Thailand', AT: 'Austria', NO: 'Norway', PH: 'Philippines', VN: 'Vietnam', BD: 'Bangladesh', DK: 'Denmark', MY: 'Malaysia', CO: 'Colombia', HK: 'Hong Kong', ZA: 'South Africa' };
 const C40 = ['US', 'CN', 'DE', 'JP', 'IN', 'UK', 'FR', 'IT', 'CA', 'BR', 'RU', 'ES', 'KR', 'AU', 'MX', 'TR', 'ID', 'NL', 'SA', 'PL', 'CH', 'TW', 'BE', 'AR', 'SE', 'IE', 'IL', 'SG', 'AE', 'TH', 'AT', 'NO', 'PH', 'VN', 'BD', 'DK', 'MY', 'CO', 'HK', 'ZA'];
 const PERIODS = [['today', 'Today'], ['7d', 'Last 7 days'], ['mtd', 'Month to date'], ['qtd', 'Quarter to date'], ['ytd', 'Year to date'], ['12m', 'Last 12 months']];
-const CURN = { GBP: 'Pounds sterling', USD: 'US dollars', AED: 'UAE dirhams', SGD: 'Singapore dollars' };
+const CURN = { GBP: 'Pounds sterling', USD: 'US dollars', AED: 'UAE dirhams', SGD: 'Singapore dollars', AUD: 'Australian dollars' };
 const COMMON = ['GBP', 'USD'];
 // The markets Energy has a pack for (energy.js): a country outside them leaves its chips on all.
 const ENERGY_PACKS = ['UK', 'US', 'SG', 'AE'];
@@ -61,6 +61,9 @@ export function loadScope() {
     if (raw && typeof raw.b === 'string' && raw.b && raw.b.length <= 64) out.scBuilding = raw.b;
     if (raw && PERIODS.some((p) => p[0] === raw.t)) out.scPeriod = raw.t;
     if (raw && FX[raw.currency]) out.currency = raw.currency;
+    // Pounds are kept as a choice only when somebody picked them; otherwise the money shows in the
+    // currency it is held in (core.js shownCurrency).
+    if (raw && raw.curPicked === true) out.scCurPicked = true;
   } catch (e) { /* defaults */ }
   return out;
 }
@@ -84,7 +87,7 @@ export const scopeMethods = {
       if (!('scCountry' in p)) p.scCountry = 'all';
       if (!('scBuilding' in p)) p.scBuilding = 'all';
       const port = this.pfFind ? this.pfFind(p.scPortfolio) : null;
-      if (port && port.reporting_currency && FX[port.reporting_currency] && !('currency' in p)) p.currency = port.reporting_currency;
+      if (port && port.reporting_currency && FX[port.reporting_currency] && !('currency' in p)) { p.currency = port.reporting_currency; p.scCurPicked = true; }
       const sel = this.state.account && this.state.account.selected_building_id;
       if (sel && typeof this.authSelectBuilding === 'function' && (!port || (port.building_ids || []).indexOf(sel) < 0) && p.scPortfolio !== 'all') this.authSelectBuilding(null);
     }
@@ -106,7 +109,7 @@ export const scopeMethods = {
     this.setState(Object.assign(p, { scOpen: null, scQ: '' }), () => {
       try {
         const st = store();
-        if (st) st.setItem(KEY, JSON.stringify({ p: this.state.scPortfolio, c: this.state.scCountry, b: this.state.scBuilding, t: this.state.scPeriod, currency: this.state.currency }));
+        if (st) st.setItem(KEY, JSON.stringify({ p: this.state.scPortfolio, c: this.state.scCountry, b: this.state.scBuilding, t: this.state.scPeriod, currency: this.state.currency, curPicked: this.state.scCurPicked && this.state.currency === 'GBP' ? true : undefined }));
       } catch (e) { /* the bar still works for this visit */ }
       // Everything read for the period is re-read under a new one: the money cards, and the
       // maintenance, assets and energy registers.
@@ -381,10 +384,10 @@ export const scopeMethods = {
           note: inCty.length ? '' : (s.bldLoading && !(typeof this.bldIsLive === 'function' && this.bldIsLive()))
             ? 'Reading buildings…' : (port || cty !== 'all') ? 'No buildings in this scope - widen the portfolio or the country.' : '' }),
       field('t', 'Period', s.scPeriod || 'ytd', 'ytd', [{ items: PERIODS }], (v) => this.scopeSave({ scPeriod: v }), { w: '200px', right: true }),
-      field('$', 'Currency', s.currency || 'GBP', 'GBP', [
+      field('$', 'Currency', this.shownCurrency(), this.heldCurrency(), [
         { title: 'Common', items: COMMON.map((c) => [c, CURN[c], FX[c].s.trim(), c]) },
         { title: 'All currencies', items: Object.keys(FX).filter((c) => COMMON.indexOf(c) < 0).map((c) => [c, CURN[c] || c, FX[c].s.trim(), c]) }
-      ], (v) => this.scopeSave({ currency: v }), { w: '270px', ph: 'Search currencies', short: (it) => it[0], right: true, note: 'Fixed rates: ' + FX_SOURCE + '.' })
+      ], (v) => this.scopeSave({ currency: v, scCurPicked: true }), { w: '270px', ph: 'Search currencies', short: (it) => it[0], right: true, note: 'Fixed rates: ' + FX_SOURCE + '.' })
     ];
     return {
       periodShort: { today: 'Today', '7d': '7 days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', '12m': '12 mo' }[s.scPeriod] || 'YTD',

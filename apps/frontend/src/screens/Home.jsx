@@ -115,11 +115,11 @@ export default function Home({ vals }) {
                   {vals.pnlSaved}
                 </span>
                 <span style={{ fontSize: "10px", color: "var(--color-neutral-500)" }}>
-                  {"saved to date"}
+                  {vals.pnlSavedWord || "saved to date"}
                 </span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "10px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 44px 40px", gap: "7px", alignItems: "baseline" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 52px 52px", gap: "7px", alignItems: "baseline" }}>
                   <span style={{ fontSize: "9px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
                     {"Head"}
                   </span>
@@ -132,7 +132,7 @@ export default function Home({ vals }) {
                 </div>
                 {(vals.pnlTop || []).map((r, $index) => (
                   <React.Fragment key={$index}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 44px 40px", gap: "7px", alignItems: "baseline" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 52px 52px", gap: "7px", alignItems: "baseline" }}>
                       <span style={{ fontSize: "9.5px", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {r.head}
                       </span>

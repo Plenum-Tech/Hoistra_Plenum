@@ -35,7 +35,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import access
-from .value_ledger import _grab_rows, _iso, _num, period_window
+from .value_ledger import _grab_rows, _iso, _num, period_window, scope_currency
 
 MAX_LINES = 400
 
@@ -354,7 +354,7 @@ async def read_value_lines(
     out = shape_lines(raw)
     spend_unread = isinstance(raw_spend, dict)
     out.update({
-        "ok": True, "currency": "GBP", "as_of": now.isoformat(),
+        "ok": True, "currency": await scope_currency(session, organization_id, building_ids), "as_of": now.isoformat(),
         "window": {"from": start.isoformat(), "to": end.isoformat(), "period": period or "ytd"},
         "scoped_to_buildings": building_ids is not None,
         # No finance system writes a confirmation back yet, so nothing can be verified.

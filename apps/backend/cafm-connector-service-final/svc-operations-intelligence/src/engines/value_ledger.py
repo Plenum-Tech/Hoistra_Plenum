@@ -37,7 +37,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.logging import get_logger
+from ..shared.page_filter import pnl_saved
 from ..shared.vendor_identity import live_vendor_sql
+from . import money
 from .auth import access
 
 log = get_logger(__name__)
@@ -105,6 +107,33 @@ async def _wo_type_column(session: AsyncSession) -> str | None:
         return None
     have = {str(c) for c in cols}
     return next((c for c in _WO_TYPE_COLS if c in have), None)
+
+
+async def scope_currency(session: AsyncSession, organization_id: UUID | None,
+                         building_ids: tuple[UUID, ...] | None = None) -> str:
+    """The currency every building in scope trades in, or pounds where they differ."""
+    bpred, bparams = access.building_predicate(building_ids, "b.building_id", prefix="cur")
+    org = " AND b.organization_id = CAST(:org AS uuid)" if organization_id is not None else ""
+    rows = await _grab_rows(session, f"""
+        SELECT DISTINCT upper(COALESCE(NULLIF(to_jsonb(b) ->> 'country_code', ''), NULLIF(s.country_code, ''),
+                                       NULLIF(l.country_code, ''))) AS cc
+          FROM plenum_cafm.buildings b
+          LEFT JOIN plenum_cafm.sites s ON s.id::text = b.site_id::text OR s.site_id::text = b.site_id::text
+          LEFT JOIN plenum_cafm.locations l ON l.id::text = b.location_id::text
+         WHERE TRUE{org}{bpred}
+    """, {**bparams, **({"org": str(organization_id)} if organization_id is not None else {})})
+    return money.currency_of_countries(r.get("cc") for r in rows) if isinstance(rows, list) else "GBP"
+
+
+#: Which of the card's heads a budget account belongs to, by its own name and group. An account
+#: that is none of them (rent, insurance, payroll, cleaning) is on no head.
+_BUDGET_HEAD_SQL = r"""CASE
+    WHEN lower(account_name) ~ '(inspection|compliance|statutory test)' THEN 'compliance'
+    WHEN lower(account_name) ~ '(reactive|unplanned|breakdown|emergency)' THEN 'unplanned'
+    WHEN lower(account_name) ~ '(repair|maintenance)'
+      OR lower(COALESCE(account_group, '')) = 'repairs and maintenance' THEN 'maintenance'
+    WHEN lower(account_name) ~ '(electric|\mgas\M|energy|utilit|fuel)'
+     AND lower(account_name) !~ '(water|sewer)' THEN 'energy' END"""
 
 
 async def read_value_summary(
@@ -401,7 +430,23 @@ async def read_value_summary(
         got["type_column"] = None if "error" in got else type_col
         raw["pnl_unplanned"] = got
 
-    out = shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None)
+    # The budget ledger (budget_actuals, loaded from the accounts). Only months that carry an
+    # actual: a budget with nothing yet spent against it would read as a saving.
+    raw["budget"] = await _grab_rows(session, f"""
+        SELECT head, currency, sum(budget_amount) AS budget, sum(actual_amount) AS actual,
+               array_agg(DISTINCT building_id::text) AS buildings,
+               min(period_month) AS first_month, max(period_month) AS last_month
+          FROM (SELECT b.*, {_BUDGET_HEAD_SQL} AS head
+                  FROM plenum_cafm.budget_actuals b
+                 WHERE lower(category) = 'operating expense'
+                   AND budget_amount IS NOT NULL AND actual_amount IS NOT NULL
+                   AND period_month >= :y0d AND period_month < :y1d{org}{bpred}) x
+         WHERE head IS NOT NULL
+         GROUP BY head, currency
+    """, {**base, **bparams})
+
+    currency = await scope_currency(session, organization_id, building_ids)
+    out = shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None, currency=currency)
     if label:
         # Said in the period's own words: "this year" on a seven-day figure would be wrong.
         out["period"] = {"key": period, "label": label, "from": start.isoformat(), "to": end.isoformat()}
@@ -439,7 +484,7 @@ def _err(src: Any) -> str | None:
 
 
 def shape_value_summary(
-    raw: dict[str, Any], *, year: int, now: datetime, restricted: bool,
+    raw: dict[str, Any], *, year: int, now: datetime, restricted: bool, currency: str = "GBP",
 ) -> dict[str, Any]:
     modules = [
         _energy_module(raw.get("anomalies") or {"error": "not read"},
@@ -447,7 +492,7 @@ def shape_value_summary(
         _vendors_module(raw.get("invoice_lines") or {"error": "not read"},
                         raw.get("variance") or {"error": "not read"},
                         raw.get("invoice_items") or [],
-                        raw.get("vendor_overlap") or {}),
+                        raw.get("vendor_overlap") or {}, money.symbol(currency)),
         _maintenance_module(raw.get("work_orders") or {"error": "not read"}),
         _compliance_module(raw.get("approvals") or {"error": "not read"},
                            raw.get("certificates") or {"error": "not read"}),
@@ -459,7 +504,7 @@ def shape_value_summary(
         "ok": True,
         "year": year,
         "as_of": now.isoformat(),
-        "currency": "GBP",
+        "currency": currency,
         "scoped_to_buildings": restricted,
         "ledger": {
             "modules": modules,
@@ -470,7 +515,7 @@ def shape_value_summary(
                      "is recorded against it; a module with nothing priced says so."
                      + (" Narrowed to your allocated buildings." if restricted else "")),
         },
-        "pnl": _pnl(raw),
+        "pnl": _pnl(raw, currency),
     }
 
 
@@ -509,7 +554,7 @@ def _energy_module(agg: dict[str, Any], items: Any) -> dict[str, Any]:
 
 
 def _vendors_module(lines: dict[str, Any], variance: dict[str, Any], items: Any,
-                    overlap: dict[str, Any] | None = None) -> dict[str, Any]:
+                    overlap: dict[str, Any] | None = None, sym: str = "£") -> dict[str, Any]:
     lerr, verr = _err(lines), _err(variance)
     if lerr and verr:
         return _not_counted(
@@ -538,7 +583,7 @@ def _vendors_module(lines: dict[str, Any], variance: dict[str, Any], items: Any,
         shared = 0.0 if lerr or _err(overlap) else (_num((overlap or {}).get("overlap")) or 0.0)
         if shared:
             detected -= shared
-            notes.append(f"£{shared:,.0f} described by both an invoice flag and a variance "
+            notes.append(f"{sym}{shared:,.0f} described by both an invoice flag and a variance "
                          "alert for the same vendor and month is counted once.")
     rows = items if isinstance(items, list) else []
     return {
@@ -626,7 +671,33 @@ def _not_counted(key: str, note: str, unreadable: bool = False) -> dict[str, Any
     return out
 
 
-def _pnl(raw: dict[str, Any]) -> dict[str, Any]:
+def _budget_heads(rows: Any, currency: str) -> tuple[dict[str, dict[str, float]], str, int, list[str]]:
+    """(head -> budget and actual in ``currency``, the span in words, buildings covered, currencies
+    with no rate here, which are left out rather than added up as if they were the same money)."""
+    heads: dict[str, dict[str, float]] = {}
+    buildings: set[str] = set()
+    months: list[date] = []
+    skipped: set[str] = set()
+    for r in rows if isinstance(rows, list) else []:
+        budget = money.convert(r.get("budget"), r.get("currency"), currency)
+        actual = money.convert(r.get("actual"), r.get("currency"), currency)
+        if budget is None or actual is None:
+            skipped.add(str(r.get("currency") or "").strip())
+            continue
+        for key in ("maintenance", "unplanned") if r["head"] == "unplanned" else (r["head"],):
+            h = heads.setdefault(key, {"budget": 0.0, "actual": 0.0})
+            h["budget"] += budget
+            h["actual"] += actual
+        buildings.update(b for b in r.get("buildings") or [] if b)
+        months += [m for m in (r.get("first_month"), r.get("last_month")) if m]
+    span = ""
+    if months:
+        a, z = min(months), max(months)
+        span = f"{a:%b %Y}" if a == z else f"{a:%b} to {z:%b %Y}" if a.year == z.year else f"{a:%b %Y} to {z:%b %Y}"
+    return heads, span, len(buildings), sorted(skipped)
+
+
+def _pnl(raw: dict[str, Any], currency: str = "GBP") -> dict[str, Any]:
     maint = raw.get("pnl_maintenance") or {"error": "not read"}
     energy = raw.get("pnl_energy") or {"error": "not read"}
     unpl = raw.get("pnl_unplanned") or {"error": "not read"}
@@ -669,10 +740,28 @@ def _pnl(raw: dict[str, Any]) -> dict[str, Any]:
             f"invoice lines on work orders whose {unpl['type_column']} reads reactive "
             f"({int(unpl.get('lines') or 0)} lines)")
 
+    heads = [maintenance, energy_head, compliance, unplanned]
+    # Where the budget ledger has a head, its budget AND its actual are the ledger's own: a budget
+    # set against invoices or meter readings that cover other buildings or months compares nothing.
+    ledger, span, covered, skipped = _budget_heads(raw.get("budget"), currency)
+    if ledger:
+        where = f"the budget ledger, {covered} building{'' if covered == 1 else 's'}, {span}"
+        for h in heads:
+            got = ledger.get(h["key"])
+            if got:
+                h.update(budget=round(got["budget"], 2), actual=round(got["actual"], 2), basis=where
+                         + ("; part of Maintenance" if h["key"] == "unplanned" else ""))
+        return {
+            "budget_connected": True, "saved": pnl_saved(heads), "heads": heads,
+            "budget_buildings": covered, "budget_span": span,
+            "note": (f"Budget and actual are read from {where}. A head with no budget keeps the actual "
+                     "read from the store." + (f" Left out, no rate held: {', '.join(skipped)}." if skipped else "")),
+        }
+
     return {
         "budget_connected": False,
         "saved": None,
-        "heads": [maintenance, energy_head, compliance, unplanned],
+        "heads": heads,
         "note": ("No budget ledger is connected — budgets are null and no saving against "
                  "budget is claimed. Actuals are read from the store."),
     }
@@ -700,6 +789,7 @@ async def value_by_company(session: AsyncSession, *, year: int | None = None) ->
                                                building_ids=None, year=yr)
             ledger = (summary or {}).get("ledger") or {}
             entry["total_detected"] = _num(ledger.get("total_detected"))
+            entry["currency"] = (summary or {}).get("currency") or "GBP"
             entry["counted_modules"] = int(ledger.get("counted_modules") or 0)
             # A priced module that could not be read makes the total partial — said, not hidden
             # behind a figure that reads complete (re-review, 29 Sep 2026).

@@ -4,7 +4,7 @@
 // the symbol is the reporting currency's.
 export function splitFigure(v) {
   const s = String(v === null || v === undefined ? '—' : v).trim();
-  const m = /^([£$€]|[A-Z]{3}\s?)?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(k|m|bn|%)?$/.exec(s);
+  const m = /^([£$€]|[AS]\$|[A-Z]{3}\s?)?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(k|m|bn|%)?$/.exec(s);
   if (m && (m[1] || m[3])) return { sym: (m[1] || '').trim(), n: m[2], u: m[3] || '' };
   return { sym: '', n: s, u: '' };
 }

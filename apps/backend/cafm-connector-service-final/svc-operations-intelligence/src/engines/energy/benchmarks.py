@@ -183,10 +183,15 @@ def derive_eui(*, total_kwh: float, months: float, gfa_m2: float | None) -> dict
     }
 
 
+def use_key(use: str | None) -> str | None:
+    """What a building is used for, as one word both sides of a comparison agree on."""
+    return tm46_type_for(use) or (str(use or "").strip().lower() or None)
+
+
 def benchmark_for(*, cc: str | None, use: str | None, recorded: float | None,
                   peers: list[float], fuel: str = "combined") -> dict[str, Any]:
-    """The market's rule applied to one building. ``peers`` are the other EUIs in the same
-    market and scope, for the rolling rule. Returns value, basis and — when there is no
+    """The market's rule applied to one building. ``peers`` are the other EUIs of the
+    same use in the same market and scope, for the rolling rule. Returns value, basis and — when there is no
     figure — the reason, so a missing benchmark is explained rather than blank."""
     rule = _rule_for(cc)
     if rule == "tm46":
@@ -410,7 +415,11 @@ async def validate(
         by_cc.setdefault(f["cc"] or "??", []).append(f)
     for cc, group in by_cc.items():
         for f in group:
-            peers = [g["eui_kwh_per_m2"] for g in group if g is not f and g.get("eui_kwh_per_m2") is not None]
+            # Same use only, as the Buildings list does (apply_rolling_benchmarks): a hospital read
+            # against offices is not over its benchmark, it is a hospital.
+            use = use_key(f["use"])
+            peers = [g["eui_kwh_per_m2"] for g in group if g is not f and use and use_key(g["use"]) == use
+                     and g.get("eui_kwh_per_m2") is not None]
             # A recorded EUI names no fuel and covers all of them; a derived one is the fuel measured.
             f["benchmark"] = benchmark_for(cc=f["cc"], use=f["use"], recorded=f["recorded_benchmark"], peers=peers,
                                            fuel=f.get("fuel") or "combined")

@@ -266,6 +266,7 @@ export function shapeLiveHome(input, now) {
   // priced row, "saved" only where a decision is recorded on it); here the figures are
   // only formatted. A module the server could not count keeps "—" and carries its reason.
   const vs = raw.value || null;
+  const heldR = (FX[(vs && vs.currency) || "GBP"] || FX.GBP).r;
   const valueCard = vs && vs.ledger
     ? {
         answered: true,
@@ -302,21 +303,25 @@ export function shapeLiveHome(input, now) {
         answered: true,
         // Saved-against-budget needs a budget; until a ledger is connected the server
         // sends null and the card shows the dash rather than a number nobody derived.
-        saved: vs.pnl.saved === null || vs.pnl.saved === undefined ? "—" : money(vs.pnl.saved),
+        saved: vs.pnl.saved === null || vs.pnl.saved === undefined ? "—" : money(Math.abs(vs.pnl.saved)),
+        over: num(vs.pnl.saved) !== null && vs.pnl.saved < 0,
         budgetConnected: !!vs.pnl.budget_connected,
+        budgetBuildings: num(vs.pnl.budget_buildings),
+        budgetSpan: vs.pnl.budget_span || "",
         note: vs.pnl.note || "",
         rows: (vs.pnl.heads || []).map((h) => ({
           head: h.name,
           budget: h.budget === null || h.budget === undefined ? "—" : money(h.budget),
           actual: h.actual === null || h.actual === undefined ? "—" : money(h.actual),
+          over: num(h.budget) !== null && num(h.actual) !== null && h.actual > h.budget,
           basis: h.basis || ""
         }))
       }
     : { answered: false };
 
   // ── Exposure: penalties the regulation packs in scope would levy if nothing changes ──
-  // The latest LL97 position per building; its penalty is in dollars and is put into pounds
-  // at the reporting rate so the card converts like every other figure. Within the cap is a
+  // The latest LL97 position per building; its penalty is in dollars and is put into the scope's
+  // own currency at the reporting rate so the card converts like every other figure. Within the cap is a
   // derived £0; no position at all is "—", never a zero nobody computed.
   const r97 = raw.ll97 || null;
   const exposure = r97
@@ -328,7 +333,7 @@ export function shapeLiveHome(input, now) {
         }
         const usd = rows.reduce((a, r) => a + (num((r.detail || {}).penalty_usd) || 0), 0);
         const over = rows.filter((r) => r.status === "over").length;
-        return { answered: true, total: money(usd / FX.USD.r), over: over, buildings: rows.length,
+        return { answered: true, total: money(usd / FX.USD.r * heldR), over: over, buildings: rows.length,
                  note: "NYC LL97 · " + (over ? over + " of " + rows.length + " buildings over the emissions cap"
                    : (rows.length === 1 ? "1 building" : rows.length + " buildings") + " within the emissions cap") };
       })()
