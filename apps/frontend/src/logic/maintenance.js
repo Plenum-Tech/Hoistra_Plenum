@@ -9,6 +9,26 @@
 import { t } from './constants.js';
 import { STATE_TONE, STATE_ORDER, STATE_DESC, SOURCE_ICON, fmtDay } from './maintenanceLive.js';
 import { fmtTime } from './complianceLive.js';
+import { QUEUE_MAX, priorityOf } from './queueLive.js';
+
+// The order the decisions are listed in (Bala, 24 Dec 2026: "first 30 top priority in top
+// list"): highest priority first, then the longest overdue, undated last. A "To raise" row
+// comes after every work order: it is another module's notice, with no job behind it yet, and
+// ranked by severity it took half the list. Pure; a tie keeps the order the server sent.
+export function byPriority(rows) {
+  const due = (d) => { const ms = Date.parse(d.due || ""); return isNaN(ms) ? Infinity : ms; };
+  return (rows || []).map((d, i) => ({ d: d, i: i, last: d.state === "To raise" ? 1 : 0, p: priorityOf(d.priority), at: due(d) }))
+    .sort((a, b) => (a.last - b.last) || (a.p < b.p ? -1 : a.p > b.p ? 1 : 0) || (a.at === b.at ? 0 : a.at - b.at) || (a.i - b.i))
+    .map((x) => x.d);
+}
+
+// "due 25 Sep 2026 · 90 days late". "" when the record holds no due date.
+export function dueNote(due, now) {
+  const ms = Date.parse(due || "");
+  if (isNaN(ms)) return "";
+  const days = Math.floor(((typeof now === "number" ? now : Date.now()) - ms) / 86400000);
+  return "due " + due + (days > 0 ? " · " + days + (days === 1 ? " day late" : " days late") : "");
+}
 
 export const maintenanceMethods = {
 
@@ -38,7 +58,7 @@ export const maintenanceMethods = {
     // ── the decisions grid ──
     // Grouping is the server's: mxSetGroup re-reads with group_by, so `groups` below is what
     // the backend cut and totalled, not a regroup of rows it grouped another way.
-    const gk = s.mxGroup || "State";
+    const gk = s.mxGroup || "Priority";
     const row = (d) => ({
       id: d.id || "not raised",
       idColor: d.id ? "var(--color-text)" : "var(--color-neutral-500)",
@@ -51,6 +71,9 @@ export const maintenanceMethods = {
       src: d.src, srcIcon: SOURCE_ICON[d.src] || "ph-wrench",
       trigger: d.trigger, detail: d.detail,
       due: d.due || "—",
+      // P1 to P4, the word every queue uses; the drawer still shows the record's own.
+      pr: priorityOf(d.priority),
+      late: dueNote(d.due), lateShow: d.due ? "inline" : "none",
       statShow: d.statutory ? "inline" : "none",
       statNote: d.statutoryNote,
       // Nothing on this page writes, so a row offers no action that would do nothing. The
@@ -84,20 +107,27 @@ export const maintenanceMethods = {
           ? g.priced + " of " + g.n + " priced" : "",
         color: t(gtone).color, open: open, caret: open ? "ph-caret-down" : "ph-caret-right",
         toggle: () => this.setState((p) => {
+          // One group open at a time, so no more than QUEUE_MAX decisions are ever listed.
           const cur = p.mxOpenG || [(m.groups[0] || {}).name];
-          return { mxOpenG: cur.indexOf(g.name) > -1 ? cur.filter((x) => x !== g.name) : cur.concat([g.name]) };
+          return { mxOpenG: cur.indexOf(g.name) > -1 ? [] : [g.name] };
         }),
         // No bulk action: there is no route that decides a decision, so a button here would
         // be a button that does nothing to the record it names.
         bulkShow: "none", bulk: "",
-        items: (g.items || []).filter(keepRow).map(row)
+        held: (g.items || []).filter(keepRow).length,
+        items: byPriority((g.items || []).filter(keepRow)).slice(0, QUEUE_MAX).map(row)
       };
     }).map((g) => (!statOnly ? g : Object.assign({}, g, {
       // The group's count and total are the server's, for the whole group: in this view they would not match the rows.
-      n: String(g.items.length), total: "—", totalColor: "var(--color-neutral-500)", totalNote: "statutory only"
+      n: String(g.held), total: "—", totalColor: "var(--color-neutral-500)", totalNote: "statutory only"
+    }))).map((g) => (g.held <= QUEUE_MAX ? g : Object.assign({}, g, {
+      desc: (g.desc ? g.desc + " · " : "") + "the top " + QUEUE_MAX + " by priority are listed"
     })));
-    // Ungrouped (the group_by read failed but the flat list answered) still renders the rows.
-    const flat = m.decisions.filter(keepRow).map(row);
+    // One list by priority: the page's own view, and what a failed group_by read falls back to.
+    // Every count on the page stays over all of them; only the rows stop at QUEUE_MAX.
+    const listed = m.decisions.filter(keepRow);
+    const flat = byPriority(listed).slice(0, QUEUE_MAX).map(row);
+    const flatN = statOnly || m.matched === null || m.matched === undefined ? listed.length : m.matched;
 
     const gOpt = (label) => ({
       label: label, on: gk === label,
@@ -176,11 +206,12 @@ export const maintenanceMethods = {
     return {
       isMaint: isMx, isInsp: isInsp,
       mxGroups: groups.length ? groups : (flat.length ? [{
-        name: "All decisions", n: String(flat.length), desc: "", total: "—", totalColor: "var(--color-neutral-500)",
+        name: flatN > flat.length ? "Top " + flat.length + " by priority" : "By priority",
+        n: String(flat.length), desc: "highest priority first, then the longest overdue", total: "—", totalColor: "var(--color-neutral-500)",
         totalNote: "", color: t("warn").color, open: true, caret: "ph-caret-down",
         toggle: () => {}, bulkShow: "none", bulk: "", items: flat
       }] : []),
-      mxGroupOpts: ["State", "Source", "Building", "Vendor"].map(gOpt),
+      mxGroupOpts: ["Priority", "State", "Source", "Building", "Vendor"].map(gOpt),
       mxFilterOpts: mxFilterOpts,
       mxCards: mxCards,
       mxStatShow: statOnly ? "inline-flex" : "none",
@@ -196,7 +227,9 @@ export const maintenanceMethods = {
           ? "You are allocated to no buildings, so no decision is in scope for you. An admin allocates buildings on Users & access."
           : "No decision is owed on the buildings you can see — nothing is blocked, awaiting approval, past its due date, or waiting to be raised.",
       mxDecSummary: !live ? "Not loaded"
-        : N(m.count) + " of " + N(m.total) + (m.total === 1 ? " decision" : " decisions"),
+        : gk === "Priority" && flatN > flat.length
+          ? "Showing the top " + flat.length + " of " + flatN + (statOnly ? " statutory" : "") + " decisions"
+          : N(m.count) + " of " + N(m.total) + (m.total === 1 ? " decision" : " decisions"),
       mxScope: m.scope || "",
       mxScopeShow: m.scope ? "inline" : "none",
 

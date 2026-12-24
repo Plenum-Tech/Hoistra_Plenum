@@ -236,7 +236,7 @@ export class HoistraLogic extends Controller {
     // server parameter (group_by) rather than a client-side regroup, so changing it re-reads.
     // mxAnswer is the Ask bar's last answer, with the endpoint each figure came from.
     mxRaw: null, mxLiveLoading: false, mxLiveError: "", mxLiveLoadedAt: null,
-    mxGroup: "State", mxOpenG: null,
+    mxGroup: "Priority", mxOpenG: null,
     mxAnswer: null, mxAsked: "", mxAskBusy: false, mxAskError: "",
     // The chat page's connection line: idle | checking | connected | unreachable, and the
     // size of the orchestrator's tool catalogue when it answered.

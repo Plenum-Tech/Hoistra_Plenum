@@ -102,6 +102,9 @@ export default function Maintenance({ vals }) {
                         <div className="hv19" onClick={d.open} style={{ display: "flex", alignItems: "flex-start", gap: "12px 18px", flexWrap: "wrap", padding: "12px 14px 12px 24px", borderTop: "1px solid var(--color-divider)", borderLeft: `3px solid ${d.rail}`, cursor: "pointer" }}>
                           <div style={{ flex: "1 1 260px", minWidth: "0" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <span title="Priority" style={{ fontFamily: "ui-monospace,monospace", fontSize: "10.5px", padding: "1px 7px", borderRadius: "5px", border: "1px solid var(--color-divider)", color: "var(--color-text)" }}>
+                                {d.pr}
+                              </span>
                               <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "11px", color: d.idColor }}>
                                 {d.id}
                               </span>
@@ -113,6 +116,9 @@ export default function Maintenance({ vals }) {
                               </span>
                               <span style={{ fontSize: "10.5px", padding: "2px 8px", borderRadius: "5px", whiteSpace: "nowrap", color: d.color, background: d.bg }}>
                                 {d.state}
+                              </span>
+                              <span style={{ display: d.lateShow, fontSize: "11px", color: "var(--color-neutral-400)" }}>
+                                {d.late}
                               </span>
                               <span title={d.statNote} style={{ display: d.statShow, fontSize: "10.5px", padding: "2px 8px", borderRadius: "5px", whiteSpace: "nowrap", color: "var(--st-risk)", background: "var(--st-risk-bg)" }}>
                                 {"statutory"}

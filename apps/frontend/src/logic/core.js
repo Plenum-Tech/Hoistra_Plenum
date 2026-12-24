@@ -246,7 +246,7 @@ export const coreMethods = {
       asPct: 10, asWeeks: 3, asRuleSaving: false, asRuleError: "",
       asLiveOpenB: [], asLiveCost: {},
       mxRaw: null, mxLiveLoading: false, mxLiveError: "", mxLiveLoadedAt: null,
-      mxGroup: "State", mxOpenG: null, mxAnswer: null, mxAsked: "", mxAskBusy: false, mxAskError: "",
+      mxGroup: "Priority", mxOpenG: null, mxAnswer: null, mxAsked: "", mxAskBusy: false, mxAskError: "",
       spaces: null, spLoading: false, spError: "",
       // A migration belongs to the company it was uploaded into; the next company starts
       // on the upload panel with its own recent runs.

@@ -154,6 +154,7 @@ export function scopeMaintenance(model, ccOn) {
     groups: groups,
     total: less(model.total, gone.length),
     count: less(model.count, gone.length),
+    matched: less(model.matched, gone.length),
     byState: byState,
     bySource: bySource,
     available: { state: avail.state || [], source: (avail.source || []).filter((k) => k !== "Compliance") }
@@ -339,6 +340,8 @@ export function shapeLiveMaintenance(input, account, actingName) {
     groupBy: (decisions && decisions.group_by) || null,
     total: decisions ? num(decisions.total) : null,
     count: decisions ? num(decisions.count) : null,
+    // How many the filter matched, which is more than came back past the route's ceiling.
+    matched: decisions ? num(decisions.matched) : null,
     byState: (decisions && decisions.by_state) || {},
     bySource: (decisions && decisions.by_source) || {},
     available: (decisions && decisions.available) || { state: [], source: [] },
@@ -419,11 +422,12 @@ export const maintenanceLiveMethods = {
     clearTimeout(this._mxLiveRetry);
     clearTimeout(this._mxLiveRefresh);
     this.setState({ mxLiveLoading: true });
-    const groupBy = lower(this.state.mxGroup || "State");
+    const groupBy = lower(this.state.mxGroup || "Priority");
     // The filter chips are server parameters too: a state or a source, never both, because
     // that is what the route accepts and what the row of chips actually offers.
     const f = this.state.filter && this.state.filter !== 'All' ? this.state.filter : null;
-    const dq = { group_by: groupBy };
+    // By priority is one list, ordered on the page (maintenance.js): nothing to group.
+    const dq = groupBy === 'priority' ? {} : { group_by: groupBy };
     if (f && STATE_ORDER[f] !== undefined) dq.state = f;
     else if (f) dq.source = f;
     // The scope bar's period (logic/scope.js): decisions raised and reports inspected inside it.
@@ -554,7 +558,7 @@ export const maintenanceLiveMethods = {
   // "Group by" is a server parameter: the backend cuts the groups and totals them, so
   // changing it re-reads rather than regrouping rows the server grouped differently.
   mxSetGroup(label) {
-    if (lower(label) === lower(this.state.mxGroup || 'State')) return;
+    if (lower(label) === lower(this.state.mxGroup || 'Priority')) return;
     this.setState({ mxGroup: label, mxOpenG: null });
     this._mxLiveLoading = false;
     this.mxLiveLoad();
