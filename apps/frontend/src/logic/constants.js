@@ -544,6 +544,8 @@ const t = (k) => TONE[k] || TONE.ok;
 // (svc-operations-intelligence engines/money.py; its test fails when the two differ).
 const FX = { GBP: { s: "£", r: 1 }, USD: { s: "$", r: 1.2957 }, AED: { s: "AED ", r: 4.7585 }, SGD: { s: "S$", r: 1.6794 }, AUD: { s: "A$", r: 1.9832 } };
 const FX_AS_OF = "11 Dec 2026";
+// The currency a building's money is held in, by its country (detectors.py CURRENCY_BY_COUNTRY).
+const CUR_OF = { UK: "GBP", GB: "GBP", AE: "AED", US: "USD", SG: "SGD", AU: "AUD" };
 const FX_SOURCE = "ECB reference rates, " + FX_AS_OF + " · AED at its 3.6725 peg to the dollar";
 
 const MODULES = {
@@ -642,4 +644,4 @@ const VALUE_LEDGER = [
 // either route — the Home bar and the chat composer both send it.
 const INGEST_ASK = "Validate and ingest this document.";
 
-export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SUB_OF, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, FX, FX_AS_OF, FX_SOURCE, MODULES, VALUE_LEDGER };
+export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SUB_OF, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, CUR_OF, FX, FX_AS_OF, FX_SOURCE, MODULES, VALUE_LEDGER };

@@ -80,15 +80,19 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
     type_col = await _wo_type_column(session)
     reactive = (f"lower(coalesce(w.{type_col}, '')) ~ '{_REACTIVE_RE}'" if type_col else "FALSE")
     jobtype = f"w.{type_col}" if type_col else "NULL"
+    # Every amount below is stated in the ledger's currency, converted at its own building's rate.
+    held = await ledger_svc.scope_money(session, organization_id=organization_id, building_ids=building_ids)
+    base.update(held.params)
+    w_fx, e_fx = held.rate_sql("w.building_id"), held.rate_sql("e.building_id")
     out: dict[str, Any] = {"ok": True, "period": label, "from": start.isoformat(), "to": (end - timedelta(days=1)).isoformat(),
-                           "currency": "GBP", "building_scoped": building_ids is not None}
+                           "currency": held.currency, "converted_from": held.codes(building_ids),
+                           "building_scoped": building_ids is not None}
 
     # The ledger (calendar year) - detected vs saved per module, as the Home card states it.
     try:
         led = await ledger_svc.read_value_summary(session, organization_id=organization_id,
                                                   building_ids=building_ids, year=start.year)
         lg = led.get("ledger") or {}
-        out["currency"] = led.get("currency") or "GBP"
         out["ledger"] = {"year": start.year, "total_detected": lg.get("total_detected"), "total_saved": lg.get("total_saved"),
                          "modules": [{"module": m.get("name"), "detected": m.get("detected"), "saved": m.get("saved"),
                                       "note": m.get("note"),
@@ -102,15 +106,15 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
     # Open jobs with money at stake: the asset's largest open priced energy finding (counted once).
     rows = await _grab_rows(session, f"""
         WITH waste AS (
-            SELECT e.asset_id::text AS aid, max(e.financial_gbp) AS gbp_yr, count(*) AS findings,
+            SELECT e.asset_id::text AS aid, max(e.financial_gbp * {e_fx}) AS gbp_yr, count(*) AS findings,
                    (array_agg(e.anomaly_type ORDER BY e.financial_gbp DESC NULLS LAST))[1] AS top_type,
                    bool_or(e.financial_gbp IS NULL) AS unpriced_too
               FROM plenum_cafm.energy_anomalies e
              WHERE lower(coalesce(e.status, 'open')) = 'open' AND e.asset_id IS NOT NULL{org_e}{e_scope}
              GROUP BY 1)
         SELECT w.wo_code, coalesce(w.title, w.issue_description, w.task_description, '') AS title, w.status,
-               {jobtype} AS job_type, w.priority, coalesce(w.estimated_cost, 0) AS est_cost,
-               a.asset_code, a.asset_name, a.replacement_value, a.criticality,
+               {jobtype} AS job_type, w.priority, coalesce(w.estimated_cost, 0) * {w_fx} AS est_cost,
+               a.asset_code, a.asset_name, a.replacement_value * {w_fx} AS replacement_value, a.criticality,
                v.vendor_name AS vendor, k.gbp_yr, k.findings, k.top_type, k.unpriced_too
           FROM plenum_cafm.work_orders w
           LEFT JOIN plenum_cafm.assets a ON a.id::text = w.asset_id::text
@@ -119,7 +123,7 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
          WHERE lower(coalesce(w.status, '')) NOT IN {_DONE}{org_w}{w_scope}
            AND (k.aid IS NOT NULL OR lower(coalesce({jobtype}, '')) = 'predictive'
                 OR lower(coalesce(w.title, '') || ' ' || coalesce(w.issue_description, '')) ~ '{_SAVING_JOB_RE}')
-         ORDER BY k.gbp_yr DESC NULLS LAST, a.replacement_value DESC NULLS LAST
+         ORDER BY k.gbp_yr DESC NULLS LAST, a.replacement_value * {w_fx} DESC NULLS LAST
          LIMIT {LIMIT}""", {**base, **w_p, **e_p})
     out["open_jobs"] = rows if isinstance(rows, dict) else [{
         "wo_code": r["wo_code"], "what": r["title"][:160], "status": r["status"], "type": r["job_type"],
@@ -130,8 +134,8 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
 
     # Repeat failures in the period, against what the asset would cost to replace.
     rows = await _grab_rows(session, f"""
-        SELECT a.asset_code, a.asset_name, a.replacement_value, count(*) AS jobs,
-               sum(coalesce(w.actual_cost, w.estimated_cost, 0)) AS cost,
+        SELECT a.asset_code, a.asset_name, max(a.replacement_value * {w_fx}) AS replacement_value, count(*) AS jobs,
+               sum(coalesce(w.actual_cost, w.estimated_cost, 0) * {w_fx}) AS cost,
                string_agg(DISTINCT v.vendor_name, ', ') AS vendors,
                (SELECT string_agg(o.wo_code, ', ') FROM plenum_cafm.work_orders o
                  WHERE o.asset_id::text = a.id::text AND lower(coalesce(o.status, '')) NOT IN {_DONE}) AS open_wos
@@ -143,7 +147,7 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
            AND coalesce(w.reported_at, w.raised_at, w.created_at) < CAST(:b AS date)
          GROUP BY a.id, a.asset_code, a.asset_name, a.replacement_value
         HAVING count(*) >= 3
-         ORDER BY sum(coalesce(w.actual_cost, w.estimated_cost, 0)) DESC LIMIT {LIMIT}""", {**base, **w_p})
+         ORDER BY sum(coalesce(w.actual_cost, w.estimated_cost, 0) * {w_fx}) DESC LIMIT {LIMIT}""", {**base, **w_p})
     months = max((end - start).days / 30.4, 1.0)
     out["repeat_failures"] = rows if isinstance(rows, dict) else [{
         "asset": r["asset_code"] or r["asset_name"], "name": r["asset_name"], "reactive_jobs": int(r["jobs"]),
@@ -155,14 +159,14 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
 
     # Overcharges: invoice lines flagged against contract rates on the period's jobs.
     rows = await _grab_rows(session, f"""
-        SELECT l.wo_code, l.description, l.match_status, l.delta_gbp, v.vendor_name AS vendor
+        SELECT l.wo_code, l.description, l.match_status, l.delta_gbp * {w_fx} AS delta_gbp, v.vendor_name AS vendor
           FROM plenum_cafm.invoice_lines l
           JOIN plenum_cafm.work_orders w ON w.id::text = l.work_order_id::text
           LEFT JOIN plenum_cafm.vendors v ON v.id::text = w.vendor_id::text
          WHERE coalesce(l.delta_gbp, 0) > 0 AND lower(coalesce(l.match_status, '')) NOT IN ('matched', 'accepted', 'approved'){org_w}{w_scope}
            AND coalesce(w.reported_at, w.raised_at, w.created_at) >= CAST(:a AS date)
            AND coalesce(w.reported_at, w.raised_at, w.created_at) < CAST(:b AS date)
-         ORDER BY l.delta_gbp DESC""", {**base, **w_p})
+         ORDER BY l.delta_gbp * {w_fx} DESC""", {**base, **w_p})
     if isinstance(rows, dict):
         out["overcharges"] = rows
     else:
@@ -177,8 +181,8 @@ async def read_savings(session: AsyncSession, *, organization_id: UUID | None,
     # Spend in the period: reactive vs the rest.
     sp = await _grab(session, f"""
         SELECT count(*) AS jobs, count(*) FILTER (WHERE {reactive}) AS reactive_jobs,
-               sum(coalesce(w.actual_cost, w.estimated_cost, 0)) AS cost,
-               sum(coalesce(w.actual_cost, w.estimated_cost, 0)) FILTER (WHERE {reactive}) AS reactive_cost
+               sum(coalesce(w.actual_cost, w.estimated_cost, 0) * {w_fx}) AS cost,
+               sum(coalesce(w.actual_cost, w.estimated_cost, 0) * {w_fx}) FILTER (WHERE {reactive}) AS reactive_cost
           FROM plenum_cafm.work_orders w
          WHERE coalesce(w.reported_at, w.raised_at, w.created_at) >= CAST(:a AS date)
            AND coalesce(w.reported_at, w.raised_at, w.created_at) < CAST(:b AS date){org_w}{w_scope}""", {**base, **w_p})

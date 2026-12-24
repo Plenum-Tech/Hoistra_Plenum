@@ -19,7 +19,7 @@
 //
 // shapeLedger() is pure; the methods are mixed into HoistraLogic.prototype.
 import { money } from './homeLive.js';
-import { FX, FX_AS_OF } from './constants.js';
+import { CUR_OF, FX, FX_AS_OF } from './constants.js';
 import { reportPdf } from './reportPdf.js';
 import { opsApi } from '../api/opsIntelligence.js';
 
@@ -180,13 +180,19 @@ export const ledgerMethods = {
     if (!this.state.lgRisk) return;
     this.setState({ lgRisk: Object.assign({}, this.state.lgRisk, { [key]: value }), lgRiskMsg: null });
   },
+  // A risk is stored in its building's own currency, like everything else about that building.
+  ledgerRiskCurrency() {
+    const cc = this.state.lgRisk && this.state.lgRisk.building && typeof this.scopeCountryOf === "function"
+      ? this.scopeCountryOf(this.state.lgRisk.building) : null;
+    return CUR_OF[cc] || this.heldCurrency();
+  },
   async ledgerRiskSave() {
     const f = this.state.lgRisk;
     if (!f || this.state.lgRiskBusy) return false;
     const amount = Number(String(f.amount || "").replace(/[£$A,\s]/g, ""));
     const missing = !String(f.title || "").trim() ? "Say what the risk is."
       : !f.building ? "Choose the building."
-      : !(amount > 0) ? "Give the amount at risk, in pounds, as a number above zero."
+      : !(amount > 0) ? "Give the amount at risk as a number above zero."
       : !String(f.basis || "").trim() ? "Say where the figure comes from. An amount with no basis is not recorded."
       : f.removed && !String(f.note || "").trim() ? "Say what removed the risk."
       : "";
@@ -310,7 +316,7 @@ export const ledgerMethods = {
           .sort((a, b) => a.name.localeCompare(b.name)),
         set: (key) => (e) => this.ledgerRiskSet(key, key === "removed" ? !!e.target.checked : e.target.value),
         save: () => this.ledgerRiskSave(), cancel: () => this.ledgerRiskCancel(),
-        sym: FX[this.heldCurrency()].s.trim(),
+        sym: FX[this.ledgerRiskCurrency()].s.trim(),
         msg: s.lgRiskMsg ? s.lgRiskMsg.text : "", msgBad: !!(s.lgRiskMsg && s.lgRiskMsg.bad)
       } : null,
       lgShownNote: shown.length + " of " + lines.length + " lines" + (fs !== "all" ? " · " + fs : "") + (L.capped ? " · the largest 400 are listed" : ""),

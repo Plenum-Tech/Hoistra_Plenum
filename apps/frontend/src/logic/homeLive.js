@@ -25,7 +25,7 @@ import { opsApi } from '../api/opsIntelligence.js';
 import { complianceApi } from '../api/compliance.js';
 import { energyApi } from '../api/energy.js';
 import { isStaleScope } from '../api/client.js';
-import { FX } from './constants.js';
+import { FX, FX_AS_OF } from './constants.js';
 
 // An LL97 position counts once it stands on this many months — the Energy page's tile rule
 // (us_ratings.MIN_MONTHS_TO_SHOW), so Home and Energy never disagree about one building.
@@ -41,6 +41,9 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const pctOf = (n, d) => (d > 0 ? Math.round((100 * n) / d) : null);
 const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
 const gbp = (v) => "£" + Math.round(v).toLocaleString("en-GB");
+// One record's amount, held in its own currency, in the currency the scope's totals are stated in
+// (the £ is relabelled or converted with the rest of the page, core.js cvt).
+const inScope = (v, own, scope) => (FX[own] && v !== null ? v / FX[own].r * (FX[scope] || FX.GBP).r : v);
 // The money cards' shorthand: £840 · £4.1k · £31k · £3.05m. Null is "—", never £0 — a
 // figure nobody derived and a derived zero must not read alike.
 export function money(v) {
@@ -217,7 +220,7 @@ export function shapeLiveHome(input, now) {
       const ms = Date.parse(a.detected_at);
       if (isNaN(ms)) return;
       const open = String(a.status || "open").toLowerCase() === "open";
-      const pct = num(a.metric_pct), cost = num(a.financial_gbp);
+      const pct = num(a.metric_pct), cost = inScope(num(a.financial_gbp), a.currency, (raw.value || {}).currency);
       crons.push({
         id: a.id, kind: "anomaly", at: ms, t: clock(ms), day: dayLabel(ms, at),
         text: humanise(a.anomaly_type) +
@@ -281,7 +284,8 @@ export function shapeLiveHome(input, now) {
         savedShare: num(vs.ledger.total_detected) > 0
           ? Math.max(0, Math.min(1, (num(vs.ledger.total_saved) || 0) / vs.ledger.total_detected)) : null,
         note: (vs.ledger.counted_modules || 0) + " of " + (vs.ledger.modules || []).length
-          + " modules priced from the store",
+          + " modules priced from the store"
+          + ((vs.converted_from || []).length ? " · " + vs.converted_from.join(", ") + " converted at the " + FX_AS_OF + " rates" : ""),
         rows: (vs.ledger.modules || []).map((m) => ({
           key: m.key, head: m.name, counted: !!m.counted,
           detected: m.counted ? money(m.detected) : "—",
@@ -415,7 +419,7 @@ export const homeLiveMethods = {
   cronDetail(c) {
     const it = c.item || {};
     if (c.kind === "anomaly") {
-      const pct = num(it.metric_pct), cost = num(it.financial_gbp), kwh = num(it.annualised_excess_kwh);
+      const pct = num(it.metric_pct), cost = inScope(num(it.financial_gbp), it.currency, this.heldCurrency()), kwh = num(it.annualised_excess_kwh);
       return {
         module: "Energy", icon: "ph-lightning", tone: c.tone, title: c.text,
         meta: "Detected " + fmtDateTime(it.detected_at) + " · " + humanise(it.status || "open") + " · energy engine",

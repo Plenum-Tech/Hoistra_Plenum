@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from src.engines import money, value_savings
+from src.engines import money, value_ledger, value_lines, value_savings
 from src.engines.energy import benchmarks as BM
 from src.engines.energy.detectors import CURRENCY_BY_COUNTRY
 from src.engines.value_ledger import shape_value_summary
@@ -124,3 +124,104 @@ async def test_a_hospital_is_benchmarked_on_hospitals_only(monkeypatch):
     out = await BM.validate(None, building_ids=[], persist=False)
     got = {b["name"]: b["benchmark_kwh_per_m2"] for b in out["buildings"]}
     assert got["h1"] == 368.0 and got["o1"] == 173.5
+
+
+# 24 Dec 2026: with every country in view, dollars and pounds were added up as if both were pounds.
+MIXED = [("uk1", "UK"), ("us1", "US"), ("au1", "au"), ("x1", None)]
+
+
+def test_a_mixed_scope_is_in_pounds_and_knows_which_buildings_are_not():
+    held = money.held_money(MIXED)
+    assert held.currency == "GBP"
+    assert held.foreign == {"us1": "USD", "au1": "AUD"}, "a building with no country is not converted"
+    rates = dict(zip(held.params["fx_b"], held.params["fx_r"]))
+    assert rates["us1"] == pytest.approx(1 / 1.2957) and rates["au1"] == pytest.approx(1 / 1.9832)
+    assert held.codes() == ["AUD", "USD"]
+
+
+def test_a_scope_in_one_currency_converts_nothing_of_its_own():
+    held = money.held_money([("a", "AU"), ("b", "AU")])
+    assert (held.currency, held.rate_sql("x.building_id"), held.params) == ("AUD", "1", {})
+    us = money.held_money(MIXED, ["us1"])
+    assert us.currency == "USD" and us.codes(["us1"]) == []
+    assert us.foreign["uk1"] == "GBP", "a shared vendor's line in a UK building is still not dollars"
+
+
+def test_a_converted_line_says_what_its_record_holds():
+    held = money.held_money(MIXED)
+    out = value_lines.shape_lines({
+        "energy": [{"id": "1", "what": "x", "amount": 100.0, "held": 129.57, "building_id": "us1", "status": "open"},
+                   {"id": "2", "what": "x", "amount": 50.0, "held": 50.0, "building_id": "uk1", "status": "open"}],
+        "invoice": [{"id": "3", "amount": 10.0, "held": 19.83, "building_id": "au1", "vendor_id": "v", "mth": "2026-03-01"}],
+    }, held)
+    basis = {x["id"]: x["basis"] for x in out["lines"]}
+    assert basis["EN-1"].endswith("converted from $129.57")
+    assert basis["INV-3"].endswith("converted from A$19.83")
+    assert "converted" not in basis["EN-2"]
+
+
+class _Session:
+    """Answers the building read and records every statement with what it was given."""
+
+    def __init__(self, countries):
+        self.countries, self.seen = countries, []
+
+    def begin_nested(self):
+        class N:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+        return N()
+
+    async def execute(self, stmt, params=None):
+        sql = " ".join(str(stmt).split())
+        self.seen.append((sql, params or {}))
+        rows = [{"bid": b, "cc": c} for b, c in self.countries] if " AS bid, max(COALESCE" in sql else []
+
+        class R:
+            def mappings(self):
+                return self
+
+            def scalars(self):
+                return self
+
+            def all(self):
+                return rows
+
+            def first(self):
+                return None
+        return R()
+
+
+#: Every column that holds an amount, as the reads spell it inside a sum, a maximum or a figure.
+_AMOUNT = re.compile(r"(?:sum|max)\((?:l\.|e\.|c\.)?(?:financial_gbp|delta_gbp|total_delta|line_total|replace_cost_gbp)\)")
+
+
+@pytest.mark.parametrize("read", [
+    lambda s: value_ledger.read_value_summary(s, organization_id=None),
+    lambda s: value_lines.read_value_lines(s, organization_id=None),
+    lambda s: value_savings.read_savings(s, organization_id=None),
+])
+async def test_every_priced_read_converts_before_it_adds(read):
+    s = _Session(MIXED)
+    out = await read(s)
+    assert out["currency"] == "GBP" and out["converted_from"] == ["AUD", "USD"]
+    priced = [(q, p) for q, p in s.seen if re.search(
+        r"financial_gbp|delta_gbp|total_delta|line_total|replace_cost_gbp|amount_gbp|tariff_gbp|actual_cost", q)
+        and "information_schema" not in q]
+    assert priced
+    for q, p in priced:
+        assert "unnest(CAST(:fx_b AS text[])" in q, q[:200]
+        assert p["fx_b"] == ["au1", "us1"], q[:200]
+        # The one bare maximum left is over a column the read has already converted.
+        bare = [m for m in _AMOUNT.findall(q) if not ("financial_gbp * fx AS financial_gbp" in q and m == "max(financial_gbp)")]
+        assert not bare, (bare, q[:200])
+
+
+async def test_a_company_in_one_country_is_read_exactly_as_it_is_recorded():
+    s = _Session([("a", "AU"), ("b", "AU")])
+    out = await value_ledger.read_value_summary(s, organization_id=None)
+    assert out["currency"] == "AUD" and out["converted_from"] == []
+    assert not any("unnest" in q or "fx_b" in p for q, p in s.seen)

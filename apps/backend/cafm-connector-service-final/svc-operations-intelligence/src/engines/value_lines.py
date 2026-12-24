@@ -34,8 +34,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import money
 from .auth import access
-from .value_ledger import _grab_rows, _iso, _num, period_window, scope_currency
+from .value_ledger import (
+    _grab_rows, _iso, _num, invoice_line_building, period_window, scope_money, variance_building,
+)
 
 MAX_LINES = 400
 
@@ -56,8 +59,10 @@ def _words(code: Any) -> str:
     return str(code or "").replace("_", " ").strip().capitalize()
 
 
-def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
-    """The raw rows as ledger lines. Pure, so the tests need no database."""
+def shape_lines(raw: dict[str, Any], held: money.Held | None = None) -> dict[str, Any]:
+    """The raw rows as ledger lines. Pure, so the tests need no database. A line converted from
+    another currency says what its own record holds, or it could not be checked against it."""
+    was = (held or money.Held()).was
     lines: list[dict[str, Any]] = []
     unread: list[str] = []
 
@@ -85,8 +90,8 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             "stage": stage,
             "amount": round(amount, 2), "confidence": 3,
             # A resolved line says what the person who resolved it said was done.
-            "basis": ("resolved · " + note[:160]) if stage == "realised" and note
-            else "measured excess, a year at the meter's tariff",
+            "basis": ("resolved · " + note[:160] + was(r.get("building_id"), r.get("held"))) if stage == "realised" and note
+            else "measured excess, a year at the meter's tariff" + was(r.get("building_id"), r.get("held")),
             "at": _iso(r.get("at")),
         })
 
@@ -119,7 +124,7 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             "stage": _INVOICE_STAGE.get(decision, "detected"),
             "amount": round(float(_num(r.get("amount")) or 0), 2), "confidence": 3,
             "basis": {"challenge": "dispute raised", "reject": "line rejected"}.get(
-                decision or "", "billed over the contracted rate"),
+                decision or "", "billed over the contracted rate") + was(r.get("building_id"), r.get("held")),
             "at": _iso(r.get("at")),
         })
     for r in var:
@@ -157,7 +162,7 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             "evidence": {"type": "workorder", "ref": "recommendation"},
             "stage": "detected" if status == "open" else "actioned",
             "amount": round(amount, 2), "confidence": 1,
-            "basis": "estimate · replacement cost less repair cost",
+            "basis": "estimate · replacement cost less repair cost" + was(r.get("building_id"), r.get("held")),
             "at": _iso(r.get("at")),
         })
 
@@ -169,7 +174,7 @@ def shape_lines(raw: dict[str, Any]) -> dict[str, Any]:
             continue
         status = str(r.get("status") or "detected").lower()
         note = str(r.get("note") or "").strip()
-        basis = str(r.get("basis") or "").strip() or "stated figure"
+        basis = (str(r.get("basis") or "").strip() or "stated figure") + was(r.get("building_id"), r.get("held"))
         lines.append({
             "id": "RSK-" + str(r.get("id")), "cat": "risk",
             "what": str(r.get("what") or "Risk"),
@@ -213,6 +218,12 @@ async def read_value_lines(
     name = ("COALESCE(to_jsonb(b) ->> 'building_name', to_jsonb(b) ->> 'name', "
             "to_jsonb(b) ->> 'building_code')")
 
+    # Converted into the scope's currency in the read itself: the largest line, the order and the
+    # total are all of one money.
+    held = await scope_money(session, organization_id, building_ids)
+    base.update(held.params)
+    line_bld, var_bld = invoice_line_building("l"), variance_building("c")
+
     raw: dict[str, Any] = {}
     # The summary's own selection (value_ledger.py): per meter the largest priced finding,
     # then per building and fuel the role whose findings sum highest.
@@ -221,7 +232,7 @@ async def read_value_lines(
             SELECT DISTINCT ON (COALESCE(a.meter_id::text, a.id::text))
                    a.id::text AS id, COALESCE(a.meter_id::text, a.id::text) AS grp,
                    a.meter_id::text AS meter, a.anomaly_type AS what, a.building_id,
-                   a.financial_gbp AS amount, a.status, a.detected_at AS at, a.pm_reason AS note,
+                   a.financial_gbp * {held.rate_sql("a.building_id")} AS amount, a.financial_gbp AS held, a.status, a.detected_at AS at, a.pm_reason AS note,
                    COALESCE(to_jsonb(a) ->> 'acted_by', to_jsonb(a) ->> 'acknowledged_by') AS owner
               FROM plenum_cafm.energy_anomalies a
              WHERE a.status NOT IN ('superseded','dismissed') AND a.financial_gbp IS NOT NULL
@@ -246,7 +257,7 @@ async def read_value_lines(
               FROM per_role ORDER BY bkey, fuel, d DESC
         )
         SELECT p.id, p.meter, p.meter_ref, p.what, p.building_id::text AS building_id, {name} AS building,
-               p.amount, p.status, p.at, p.owner, p.note
+               p.amount, p.held, p.status, p.at, p.owner, p.note
           FROM placed p
           JOIN winner w ON w.bkey = p.bkey AND w.fuel = p.fuel AND w.role = p.role
           LEFT JOIN plenum_cafm.buildings b ON b.building_id = p.building_id
@@ -257,7 +268,8 @@ async def read_value_lines(
     raw["invoice"] = await _grab_rows(session, f"""
         SELECT l.id::text AS id, COALESCE(l.description, l.invoice_ref, l.wo_code) AS what,
                COALESCE(l.invoice_ref, l.wo_code) AS ref,
-               l.delta_gbp AS amount, l.created_at AS at,
+               l.delta_gbp * {held.rate_sql(line_bld)} AS amount, l.delta_gbp AS held,
+               {line_bld if held.foreign else "NULL"} AS building_id, l.created_at AS at,
                -- The decision on the line, from where the platform records it. Nothing writes
                -- invoice_lines.pm_decision: the line decision (lines/decide) is kept on the
                -- verification's lines_json, and the approvals item the flag raised is approved
@@ -291,14 +303,14 @@ async def read_value_lines(
                                           j.e ->> 'approvals_queue_id')
          WHERE l.match_status = 'flagged' AND l.delta_gbp IS NOT NULL
            AND l.created_at >= :y0 AND l.created_at < :y1{org_l}{vpred_l}
-         ORDER BY l.delta_gbp DESC
+         ORDER BY amount DESC
          LIMIT {MAX_LINES}
     """, {**base, **vparams})
 
     raw["variance"] = await _grab_rows(session, f"""
         SELECT min(c.id::text) AS id, c.vendor_id::text AS vendor_id,
                date_trunc('month', c.score_month)::date::text AS mth,
-               sum(c.total_delta) AS amount,
+               sum(c.total_delta * {held.rate_sql(var_bld)}) AS amount,
                max(COALESCE(to_jsonb(v) ->> 'vendor_name', to_jsonb(v) ->> 'name')) AS vendor
           FROM plenum_cafm.cost_variance_alerts c
           LEFT JOIN plenum_cafm.vendors v ON v.id::text = c.vendor_id::text
@@ -310,19 +322,22 @@ async def read_value_lines(
 
     raw["capex"] = await _grab_rows(session, f"""
         SELECT r.id::text AS id, r.summary AS what, r.status, r.created_at AS at,
-               greatest(r.replace_cost_gbp - COALESCE(r.repair_cost_gbp, 0), 0) AS preserved,
+               greatest(r.replace_cost_gbp - COALESCE(r.repair_cost_gbp, 0), 0)
+                   * {held.rate_sql("r.building_id")} AS preserved,
+               greatest(r.replace_cost_gbp - COALESCE(r.repair_cost_gbp, 0), 0) AS held,
                r.building_id::text AS building_id, {name} AS building
           FROM plenum_cafm.energy_recommendations r
           LEFT JOIN plenum_cafm.buildings b ON b.building_id::text = r.building_id::text
          WHERE r.replace_cost_gbp IS NOT NULL
            AND r.created_at >= :y0 AND r.created_at < :y1{org_r}{bpred_r}
-         ORDER BY r.replace_cost_gbp DESC
+         ORDER BY r.replace_cost_gbp * {held.rate_sql("r.building_id")} DESC
          LIMIT {MAX_LINES}
     """, {**base, **bparams})
 
     bpred_k, kparams = access.building_predicate(building_ids, "k.building_id", prefix="kscope")
     raw["risk"] = await _grab_rows(session, f"""
-        SELECT k.id::text AS id, k.title AS what, k.status, k.amount_gbp AS amount, k.basis,
+        SELECT k.id::text AS id, k.title AS what, k.status, k.basis,
+               k.amount_gbp * {held.rate_sql("k.building_id")} AS amount, k.amount_gbp AS held,
                k.evidence_ref AS ref, k.outcome_note AS note,
                COALESCE(k.decided_by, k.recorded_by) AS owner,
                COALESCE(k.decided_at, k.recorded_at) AS at,
@@ -330,7 +345,7 @@ async def read_value_lines(
           FROM plenum_cafm.value_risk_lines k
           LEFT JOIN plenum_cafm.buildings b ON b.building_id = k.building_id
          WHERE k.recorded_at >= :y0 AND k.recorded_at < :y1{org.replace("organization_id", "k.organization_id")}{bpred_k}
-         ORDER BY k.amount_gbp DESC
+         ORDER BY amount DESC
          LIMIT {MAX_LINES}
     """, {**base, **kparams})
 
@@ -341,7 +356,7 @@ async def read_value_lines(
     # 15 Dec 2026 pre-push check). Narrowed by the invoice's own building, not the vendor's: a
     # vendor serving a building outside the bar would otherwise bring that building's spend in.
     raw_spend = await _grab_rows(session, f"""
-        SELECT {name} AS building, sum(l.line_total) AS actual
+        SELECT {name} AS building, sum(l.line_total * {held.rate_sql("i.building_id")}) AS actual
           FROM plenum_cafm.invoice_lines l
           JOIN plenum_cafm.invoices i ON i.invoice_ref = l.invoice_ref
                                      AND i.organization_id = l.organization_id
@@ -351,10 +366,10 @@ async def read_value_lines(
          GROUP BY 1 ORDER BY 2 DESC LIMIT 12
     """, {**base, **iparams})
 
-    out = shape_lines(raw)
+    out = shape_lines(raw, held)
     spend_unread = isinstance(raw_spend, dict)
     out.update({
-        "ok": True, "currency": await scope_currency(session, organization_id, building_ids), "as_of": now.isoformat(),
+        "ok": True, "currency": held.currency, "converted_from": held.codes(building_ids), "as_of": now.isoformat(),
         "window": {"from": start.isoformat(), "to": end.isoformat(), "period": period or "ytd"},
         "scoped_to_buildings": building_ids is not None,
         # No finance system writes a confirmation back yet, so nothing can be verified.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { FX } from '../src/logic/constants.js';
 import { coreMethods } from '../src/logic/core.js';
 import { shapeLiveHome } from '../src/logic/homeLive.js';
-import { shapeLedger } from '../src/logic/ledger.js';
+import { ledgerMethods, shapeLedger } from '../src/logic/ledger.js';
 import { splitFigure } from '../src/logic/homeFigure.js';
 
 const on = (state) => Object.assign({}, coreMethods, { state: Object.assign({ currency: 'GBP' }, state) });
@@ -47,4 +47,23 @@ test('a dollar penalty beside dollar figures is not turned into pounds', () => {
 test('a card figure in A$ is split like the others', () => {
   assert.deepEqual(splitFigure('A$1.27m'), { sym: 'A$', n: '1.27', u: 'm' });
   assert.equal(FX.AUD.s, 'A$');
+});
+
+// 24 Dec 2026: with every country in view, dollars were added to pounds as if they were pounds.
+test('one finding beside a total is in the total\'s currency, and the card says it was converted', () => {
+  const anomalies = { anomalies: [{ id: 'a', detected_at: '2026-12-01T00:00:00Z', anomaly_type: 'weekend_spike', financial_gbp: 12957, currency: 'USD', status: 'open' }] };
+  const home = (value) => shapeLiveHome({ raw: { value, anomalies } });
+  const ledger = { total_detected: 10000, total_saved: 0, counted_modules: 1, modules: [] };
+  const mixed = home({ currency: 'GBP', converted_from: ['USD'], ledger });
+  assert.match(mixed.crons[0].text, /£10,000\/yr/);
+  assert.match(mixed.value.note, /USD converted at the 11 Dec 2026 rates/);
+  const us = home({ currency: 'USD', converted_from: [], ledger });
+  assert.match(us.crons[0].text, /£12,957\/yr/, 'held in dollars: the page gives it its sign');
+  assert.doesNotMatch(us.value.note, /converted/);
+});
+
+test('a risk is entered in its own building\'s currency', () => {
+  const form = (cc) => Object.assign(on({ homeRaw: { value: { currency: 'GBP' } }, lgRisk: { building: 'b1' } }),
+    { ledgerRiskCurrency: ledgerMethods.ledgerRiskCurrency, scopeCountryOf: () => cc }).ledgerRiskCurrency();
+  assert.deepEqual(['US', 'AU', 'UK', null].map(form), ['USD', 'AUD', 'GBP', 'GBP']);
 });

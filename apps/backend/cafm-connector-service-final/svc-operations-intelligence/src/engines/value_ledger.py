@@ -109,20 +109,43 @@ async def _wo_type_column(session: AsyncSession) -> str | None:
     return next((c for c in _WO_TYPE_COLS if c in have), None)
 
 
-async def scope_currency(session: AsyncSession, organization_id: UUID | None,
-                         building_ids: tuple[UUID, ...] | None = None) -> str:
-    """The currency every building in scope trades in, or pounds where they differ."""
-    bpred, bparams = access.building_predicate(building_ids, "b.building_id", prefix="cur")
-    org = " AND b.organization_id = CAST(:org AS uuid)" if organization_id is not None else ""
+async def scope_money(session: AsyncSession, organization_id: UUID | None,
+                      building_ids: tuple[UUID, ...] | None = None) -> money.Held:
+    """The currency this scope is stated in, and which of the company's buildings hold another."""
+    org = " WHERE b.organization_id = CAST(:org AS uuid)" if organization_id is not None else ""
     rows = await _grab_rows(session, f"""
-        SELECT DISTINCT upper(COALESCE(NULLIF(to_jsonb(b) ->> 'country_code', ''), NULLIF(s.country_code, ''),
-                                       NULLIF(l.country_code, ''))) AS cc
+        SELECT b.building_id::text AS bid,
+               max(COALESCE(NULLIF(to_jsonb(b) ->> 'country_code', ''), NULLIF(s.country_code, ''),
+                            NULLIF(l.country_code, ''))) AS cc
           FROM plenum_cafm.buildings b
           LEFT JOIN plenum_cafm.sites s ON s.id::text = b.site_id::text OR s.site_id::text = b.site_id::text
-          LEFT JOIN plenum_cafm.locations l ON l.id::text = b.location_id::text
-         WHERE TRUE{org}{bpred}
-    """, {**bparams, **({"org": str(organization_id)} if organization_id is not None else {})})
-    return money.currency_of_countries(r.get("cc") for r in rows) if isinstance(rows, list) else "GBP"
+          LEFT JOIN plenum_cafm.locations l ON l.id::text = b.location_id::text{org}
+         GROUP BY 1
+    """, {"org": str(organization_id)} if organization_id is not None else {})
+    if not isinstance(rows, list):
+        return money.Held()
+    return money.held_money(((r.get("bid"), r.get("cc")) for r in rows), building_ids)
+
+
+def invoice_line_building(alias: str) -> str:
+    """The building an invoice line is for: its invoice's, else its work order's (SQL)."""
+    return (f"COALESCE((SELECT max(fi.building_id::text) FROM plenum_cafm.invoices fi"
+            f" WHERE fi.invoice_ref = {alias}.invoice_ref AND fi.organization_id = {alias}.organization_id),"
+            f" (SELECT max(fw.building_id::text) FROM plenum_cafm.work_orders fw"
+            f" WHERE fw.id::text = {alias}.work_order_id::text))")
+
+
+def variance_building(alias: str) -> str:
+    """The building a cost-variance alert is for: that of the work orders it lists (SQL)."""
+    return (f"(SELECT max(fw.building_id::text) FROM plenum_cafm.work_orders fw WHERE fw.id::text IN"
+            f" (SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof({alias}.work_order_ids) = 'array'"
+            f" THEN {alias}.work_order_ids ELSE '[]'::jsonb END)))")
+
+
+def _with_fx(table: str, held: money.Held, building: str | None = None) -> str:
+    """The table under its own name, each row carrying ``fx``, the factor into the scope's currency."""
+    return (f"(SELECT {table}.*, {held.rate_sql(building or table + '.building_id')} AS fx"
+            f" FROM plenum_cafm.{table}) AS {table}")
 
 
 #: Which of the card's heads a budget account belongs to, by its own name and group. An account
@@ -164,6 +187,15 @@ async def read_value_summary(
     vpred, vparams = access.vendor_predicate(building_ids)
     mpred, mparams = access.building_predicate(building_ids, "m.building_id", prefix="mscope")
 
+    # A company with buildings in several countries is stated in pounds, and each amount is
+    # converted at its own building's rate before anything is added up or ranked.
+    held = await scope_money(session, organization_id, building_ids)
+    base.update(held.params)
+    anomalies_t = _with_fx("energy_anomalies", held)
+    recs_t = _with_fx("energy_recommendations", held)
+    lines_t = _with_fx("invoice_lines", held, invoice_line_building("invoice_lines"))
+    variance_t = _with_fx("cost_variance_alerts", held, variance_building("cost_variance_alerts"))
+
     raw: dict[str, Any] = {}
 
     # Detected is per METER, not per firing. The detection rules overlap: one meter's
@@ -185,8 +217,8 @@ async def read_value_summary(
     # still counts whenever it outweighs what the supply meter saw.
     raw["anomalies"] = await _grab(session, f"""
         WITH firings AS (
-            SELECT id, meter_id, financial_gbp, status
-              FROM plenum_cafm.energy_anomalies
+            SELECT id, meter_id, financial_gbp * fx AS financial_gbp, status
+              FROM {anomalies_t}
              WHERE status NOT IN ('superseded','dismissed')
                AND detected_at >= :y0 AND detected_at < :y1{org}{bpred}
         ),
@@ -242,7 +274,7 @@ async def read_value_summary(
             SELECT DISTINCT ON (COALESCE(a.meter_id::text, a.id::text))
                    COALESCE(a.meter_id::text, a.id::text) AS grp,
                    a.anomaly_type AS what, a.building_id,
-                   a.financial_gbp AS amount, a.status, a.detected_at AS at
+                   a.financial_gbp * {held.rate_sql("a.building_id")} AS amount, a.status, a.detected_at AS at
               FROM plenum_cafm.energy_anomalies a
              WHERE a.status NOT IN ('superseded','dismissed') AND a.financial_gbp IS NOT NULL
                AND a.detected_at >= :y0 AND a.detected_at < :y1{org_a}{apred}
@@ -278,34 +310,34 @@ async def read_value_summary(
 
     raw["invoice_lines"] = await _grab(session, f"""
         SELECT count(*) AS flagged,
-               COALESCE(sum(delta_gbp), 0) AS detected,
+               COALESCE(sum(delta_gbp * fx), 0) AS detected,
                count(*) FILTER (WHERE pm_decision = 'reject') AS rejected,
-               COALESCE(sum(delta_gbp) FILTER (WHERE pm_decision = 'reject'), 0) AS saved_rejected,
+               COALESCE(sum(delta_gbp * fx) FILTER (WHERE pm_decision = 'reject'), 0) AS saved_rejected,
                count(*) FILTER (WHERE pm_decision = 'challenge') AS challenged,
-               COALESCE(sum(delta_gbp) FILTER (WHERE pm_decision = 'challenge'), 0) AS challenged_delta
-          FROM plenum_cafm.invoice_lines
+               COALESCE(sum(delta_gbp * fx) FILTER (WHERE pm_decision = 'challenge'), 0) AS challenged_delta
+          FROM {lines_t}
          WHERE match_status = 'flagged' AND delta_gbp IS NOT NULL
            AND created_at >= :y0 AND created_at < :y1{org}{vpred}
     """, {**base, **vparams})
 
     raw["invoice_items"] = await _grab_rows(session, f"""
         SELECT COALESCE(description, invoice_ref, wo_code) AS what,
-               delta_gbp AS amount, pm_decision, created_at AS at,
+               delta_gbp * fx AS amount, pm_decision, created_at AS at,
                -- A retired vendor's flag is closed and its Invoices tab gone: an undecided
                -- line of it can no longer be decided (review, 12 Oct 2026).
                EXISTS (SELECT 1 FROM plenum_cafm.vendors dv
                         WHERE dv.id::text = invoice_lines.vendor_id::text
                           AND NOT ({live_vendor_sql('dv')})) AS vendor_retired
-          FROM plenum_cafm.invoice_lines
+          FROM {lines_t}
          WHERE match_status = 'flagged' AND delta_gbp IS NOT NULL
            AND created_at >= :y0 AND created_at < :y1{org}{vpred}
-         ORDER BY delta_gbp DESC
+         ORDER BY delta_gbp * fx DESC
          LIMIT 5
     """, {**base, **vparams})
 
     raw["variance"] = await _grab(session, f"""
-        SELECT count(*) AS alerts, COALESCE(sum(total_delta), 0) AS detected
-          FROM plenum_cafm.cost_variance_alerts
+        SELECT count(*) AS alerts, COALESCE(sum(total_delta * fx), 0) AS detected
+          FROM {variance_t}
          WHERE score_month >= :y0d AND score_month < :y1d{org}{vpred}
     """, {**base, **vparams})
 
@@ -317,16 +349,16 @@ async def read_value_summary(
     raw["vendor_overlap"] = await _grab(session, f"""
         WITH inv AS (
             SELECT vendor_id::text AS v, date_trunc('month', created_at)::date AS mth,
-                   sum(delta_gbp) AS d
-              FROM plenum_cafm.invoice_lines
+                   sum(delta_gbp * fx) AS d
+              FROM {lines_t}
              WHERE match_status = 'flagged' AND delta_gbp IS NOT NULL
                AND created_at >= :y0 AND created_at < :y1{org}{vpred}
              GROUP BY 1, 2
         ),
         var AS (
             SELECT vendor_id::text AS v, date_trunc('month', score_month)::date AS mth,
-                   sum(total_delta) AS d
-              FROM plenum_cafm.cost_variance_alerts
+                   sum(total_delta * fx) AS d
+              FROM {variance_t}
              WHERE score_month >= :y0d AND score_month < :y1d{org}{vpred}
              GROUP BY 1, 2
         )
@@ -336,23 +368,23 @@ async def read_value_summary(
 
     raw["recommendations"] = await _grab(session, f"""
         SELECT count(*) AS recs,
-               COALESCE(sum(replace_cost_gbp), 0) AS at_risk,
+               COALESCE(sum(replace_cost_gbp * fx), 0) AS at_risk,
                count(*) FILTER (WHERE status NOT IN ('open','dismissed')) AS actioned,
-               COALESCE(sum(greatest(replace_cost_gbp - COALESCE(repair_cost_gbp, 0), 0))
+               COALESCE(sum(greatest(replace_cost_gbp - COALESCE(repair_cost_gbp, 0), 0) * fx)
                         FILTER (WHERE status NOT IN ('open','dismissed')), 0) AS preserved
-          FROM plenum_cafm.energy_recommendations
+          FROM {recs_t}
          WHERE replace_cost_gbp IS NOT NULL
            AND created_at >= :y0 AND created_at < :y1{org}{bpred}
     """, {**base, **bparams})
 
     raw["rec_items"] = await _grab_rows(session, f"""
-        SELECT summary AS what, replace_cost_gbp AS at_risk,
-               greatest(replace_cost_gbp - COALESCE(repair_cost_gbp, 0), 0) AS preserved,
+        SELECT summary AS what, replace_cost_gbp * fx AS at_risk,
+               greatest(replace_cost_gbp - COALESCE(repair_cost_gbp, 0), 0) * fx AS preserved,
                status, created_at AS at
-          FROM plenum_cafm.energy_recommendations
+          FROM {recs_t}
          WHERE replace_cost_gbp IS NOT NULL
            AND created_at >= :y0 AND created_at < :y1{org}{bpred}
-         ORDER BY replace_cost_gbp DESC
+         ORDER BY replace_cost_gbp * fx DESC
          LIMIT 5
     """, {**base, **bparams})
 
@@ -393,16 +425,18 @@ async def read_value_summary(
     """, {**base, **bparams})
 
     raw["pnl_maintenance"] = await _grab(session, f"""
-        SELECT COALESCE(sum(line_total), 0) AS actual, count(*) AS lines
-          FROM plenum_cafm.invoice_lines
+        SELECT COALESCE(sum(line_total * fx), 0) AS actual, count(*) AS lines
+          FROM {lines_t}
          WHERE line_total IS NOT NULL
            AND created_at >= :y0 AND created_at < :y1{org}{vpred}
     """, {**base, **vparams})
 
     org_m = org.replace("organization_id", "m.organization_id")
     raw["pnl_energy"] = await _grab(session, f"""
-        SELECT COALESCE(sum(r.consumption_kwh * m.tariff_gbp_per_kwh), 0) AS actual,
-               count(DISTINCT m.id) AS meters
+        SELECT COALESCE(sum(x.cost * {held.rate_sql("x.building_id")}), 0) AS actual, count(*) AS meters
+          FROM (
+        -- Priced per meter first, so the rate is looked up once a meter and not once a reading.
+        SELECT m.id, m.building_id, sum(r.consumption_kwh * m.tariff_gbp_per_kwh) AS cost
           FROM plenum_cafm.meter_readings r
           JOIN plenum_cafm.energy_meters m ON m.id = r.meter_id
          WHERE r.reading_at >= :y0 AND r.reading_at < :y1
@@ -410,6 +444,7 @@ async def read_value_summary(
            -- reading; adding it bills the same energy twice (Harbour Point: £466k shown,
            -- £329k actually drawn through its two supplies in 2026).
            AND m.is_sub_meter IS NOT TRUE{org_m}{mpred}
+         GROUP BY m.id, m.building_id) x
     """, {**base, **mparams})
 
     # Reactive spend needs a type column on work_orders, and not every source system
@@ -421,7 +456,8 @@ async def read_value_summary(
         org_l = org.replace("organization_id", "l.organization_id")
         vpred_l, vparams_l = access.vendor_predicate(building_ids, "l.vendor_id", prefix="lscope")
         got = await _grab(session, f"""
-            SELECT COALESCE(sum(l.line_total), 0) AS actual, count(*) AS lines
+            SELECT COALESCE(sum(l.line_total * {held.rate_sql(invoice_line_building("l"))}), 0) AS actual,
+                   count(*) AS lines
               FROM plenum_cafm.invoice_lines l
               JOIN plenum_cafm.work_orders w ON CAST(w.id AS text) = CAST(l.work_order_id AS text)
              WHERE l.line_total IS NOT NULL AND w.{type_col} ~* :reactive
@@ -445,8 +481,9 @@ async def read_value_summary(
          GROUP BY head, currency
     """, {**base, **bparams})
 
-    currency = await scope_currency(session, organization_id, building_ids)
-    out = shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None, currency=currency)
+    out = shape_value_summary(raw, year=yr, now=now, restricted=building_ids is not None, currency=held.currency)
+    # The other currencies in it, so the page can say the total was converted.
+    out["converted_from"] = held.codes(building_ids)
     if label:
         # Said in the period's own words: "this year" on a seven-day figure would be wrong.
         out["period"] = {"key": period, "label": label, "from": start.isoformat(), "to": end.isoformat()}
