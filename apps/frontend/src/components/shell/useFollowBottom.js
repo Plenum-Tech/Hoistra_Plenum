@@ -39,6 +39,9 @@ export function followAfterScroll(stuck, was, now, busy) {
   const near = nearBottom(now.top, now.ch, now.sh);
   const up = now.top < was.top;
   if (now.sh !== was.sh && !(up && now.sh > was.sh)) return near ? stuck : false;
+  // Before "is this the end": a slow trackpad moves a pixel or two at a time, which is still
+  // within the end's two pixels. Under a pixel is the browser rounding, not the reader.
+  if (was.top - now.top >= 1) return false;
   if (nearBottom(now.top, now.ch, now.sh, 2)) return true;
   return !up && !!busy && near;
 }

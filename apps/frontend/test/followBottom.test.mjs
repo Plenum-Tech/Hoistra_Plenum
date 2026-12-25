@@ -43,6 +43,15 @@ const moved = (stuck, from, to, opts) => {
   return rules.followAfterScroll(stuck, { top: from, sh: o.wasSh === undefined ? o.sh : o.wasSh }, { top: to, ch: 600, sh: o.sh }, o.busy);
 };
 
+// A trackpad moved slowly sends one or two pixels at a time. Each landed within the two pixels
+// that count as the very end, so the follow resumed and the chat could not be scrolled up at all.
+test('a slow trackpad scroll holds from its first pixel', () => {
+  assert.equal(moved(true, 77, 76), false);
+  assert.equal(moved(true, 77, 75), false);
+  assert.equal(moved(true, 77, 76, { busy: true }), false, 'while an answer is arriving too');
+  assert.equal(moved(true, 77, 76.6), true, 'less than a pixel is the browser rounding, not a reader');
+});
+
 test('a scroll up holds, however close to the end it stops', () => {
   assert.equal(moved(true, 77, 47), false);
   assert.equal(moved(true, 77, 0), false, 'a region that only overflows by 77px');
