@@ -3,7 +3,8 @@
 //
 // The list is the Decision queue's own (queueLive.js: pending approvals, open energy anomalies,
 // maintenance decisions and the platform's notices, P1 first, then oldest), so Critical, the
-// Home strip and the Today page are three views of one set and can never disagree.
+// Home strip and the Today page are three views of one set and can never disagree. The page
+// lists all of them, twenty and then twenty more (Bala, 24 Dec 2026); the strip steps ten at a time.
 //
 // An action is sent to the orchestrator as a question (askNew) — "Create a work order for …"
 // with the finding behind it — so it is answered and carried out where every other request is,
@@ -12,6 +13,8 @@
 //
 // Done is this visit's tick (state.todayDone, by item key), shared by the strip and the page.
 // It marks the reader's own progress; the item leaves the list when its record is resolved.
+
+import { pageOf } from './queueLive.js';
 
 const fit = (str, n) => {
   const s = String(str || "");
@@ -57,7 +60,7 @@ export function actionOf(d) {
 
 export const todayMethods = {
   // One action row from a queue item, with its handlers.
-  todayAct(d, i) {
+  todayAct(d, i, archiveOf) {
     const a = actionOf(d);
     const done = !!(this.state.todayDone || {})[d.key];
     const see = () => this.queueOpenItem(d);
@@ -71,23 +74,25 @@ export const todayMethods = {
       // A platform notice has no question to ask: its action is the place that acts on it.
       run: d.kind === "platform" ? see : () => this.askNew(a.ask),
       see: see,
-      toggle: () => this.setState((p) => ({ todayDone: Object.assign({}, p.todayDone, { [d.key]: !done }) }))
+      toggle: () => this.setState((p) => ({ todayDone: Object.assign({}, p.todayDone, { [d.key]: !done }) })),
+      ...(archiveOf ? archiveOf(d) : {})
     };
   },
 
-  // The Home strip and the Today page, from the queue's open decisions (already in the
-  // queue's order). Ten at a time: the strip steps through a batch, the page lists the first.
-  todayVals(s, pool, tone) {
-    const all = (pool || []).map((d, i) => Object.assign(this.todayAct(d, i), { color: tone(d).color, bg: tone(d).bg }));
+  // The Home strip and the Today page, from the queue's open decisions (already in the queue's
+  // order). Only the rows on screen are built: this runs on every keystroke, over the whole queue.
+  todayVals(s, pool, tone, archiveOf) {
+    const all = pool || [], ticks = s.todayDone || {};
+    const act = (d, i) => Object.assign(this.todayAct(d, i, archiveOf), { color: tone(d).color, bg: tone(d).bg });
     const batches = Math.max(1, Math.ceil(all.length / 10));
     const B = Math.min(s.upBatch || 0, batches - 1), b0 = B * 10;
-    const batch = all.slice(b0, b0 + 10), bEnd = b0 + batch.length - 1;
+    const batch = all.slice(b0, b0 + 10).map((d, j) => act(d, b0 + j)), bEnd = b0 + batch.length - 1;
     let ui = s.upIdx;
     if (ui === null || ui === undefined || ui < b0 || ui > bEnd) { const p = batch.findIndex((a) => !a.done); ui = b0 + (p > -1 ? p : 0); }
-    const ua = all[ui] || null;
+    const ua = batch[ui - b0] || null;
     const rest = all.length - (bEnd + 1);
-    const first = all.slice(0, 10), doneN = first.filter((a) => a.done).length;
-    const go = () => { if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); this.setState({ view: "today", detail: null, queueOpen: false }); };
+    const page = pageOf(all, s.todayShown), doneN = all.filter((d) => ticks[d.key]).length;
+    const go = () => { if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); this.setState({ view: "today", detail: null, queueOpen: false, todayShown: 0 }); };
     return {
       isToday: !!s.signedIn && s.view === "today",
       todayGo: go,
@@ -103,13 +108,15 @@ export const todayMethods = {
       upMoreShow: rest > 0, upMoreText: rest + " more to do", upMoreLabel: "Next " + Math.min(10, rest) + " →",
       upMore: () => this.setState({ upBatch: B + 1, upIdx: null }),
       upBackShow: B > 0, upBack: () => this.setState({ upBatch: B - 1, upIdx: null }),
-      todayActs: first,
-      todayN: String(first.length), todayDoneN: String(doneN),
-      todayPct: (first.length ? Math.round((doneN / first.length) * 100) : 0) + "%",
-      todayHeadline: first.length + (first.length === 1 ? " thing" : " things") + " to do today",
+      todayActs: page.rows.map(act),
+      todayN: String(all.length), todayDoneN: String(doneN),
+      todayPct: (all.length ? Math.round((doneN / all.length) * 100) : 0) + "%",
+      todayHeadline: all.length + (all.length === 1 ? " thing" : " things") + " to do",
       todayDateLabel: new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
-      todayMoreShow: all.length > first.length,
-      todayMoreLabel: Math.max(0, all.length - first.length) + " more decisions owed to you →"
+      todayShownNote: all.length ? "Showing " + page.count : "",
+      todayMoreShow: page.more,
+      todayMoreLabel: page.label,
+      todayMore: () => this.setState({ todayShown: page.next })
     };
   }
 };

@@ -1,9 +1,185 @@
 // Navigator — rail / panel, role-scoped reports, sessions, new report
 // Ported from the Hoistra prototype template. `vals` is the view model from useHoistra().
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-// The navigator no longer lists spaces (15 Dec 2026), so a session is filed into one with the
-// category picker on its own row, not by dragging it onto the list.
+// The navigator no longer lists spaces (15 Dec 2026), so a session is filed into one from its
+// own row, not by dragging it onto the list. Since 24 Dec 2026 that is the row's ⋯ menu: the
+// category select and the trash button that sat on every row drew the eye from the question.
+
+// One session: the question on a single line. The time on the right gives way to a ⋯ button
+// when the row is pointed at or reached by keyboard (styles/sessions.css, .nv-sess).
+function NavSession({ q }) {
+  const [open, setOpen] = useState(false);
+  const more = useRef(null);
+  // close(true) hands the focus back to the ⋯ button: Escape, not a click elsewhere.
+  const close = (refocus) => { setOpen(false); if (refocus === true && more.current) more.current.focus(); };
+  return (
+    <div className={"nv-sess" + (q.active ? " is-active" : "") + (open ? " is-open" : "")} onClick={q.click}>
+      <button type="button" className="nv-sess-open" title={String(q.label || "")}>
+        <i className={`ph ${q.icon}`} aria-hidden="true"></i>
+        <span className="nv-sess-label">{q.label}</span>
+      </button>
+      <span className="nv-sess-side">
+        <span className="nv-sess-when" title={q.whenFull}>{q.when}</span>
+        <button ref={more} type="button" className="nv-sess-more" aria-haspopup="menu" aria-expanded={open} aria-label={"Options for " + q.label} title="File or delete"
+          onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+          <i className="ph ph-dots-three" aria-hidden="true"></i>
+        </button>
+      </span>
+      {open ? <SessionMenu q={q} anchor={more.current} close={close} /> : null}
+    </div>
+  );
+}
+
+// A menu that floats over the rail: a session's ⋯ menu and the category picker both use it.
+// The rail scrolls and is 248px wide, so the menu is placed against the window (position:
+// fixed) from its button's own box, and opens upward when there is no room below it.
+// `remeasure` is anything that changes when the menu's height does (a searched list).
+const MENU_W = 216;
+function NavMenu({ anchor, close, label, remeasure, children }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+
+  useLayoutEffect(() => {
+    if (!anchor || !ref.current) return;
+    const b = anchor.getBoundingClientRect();
+    const h = ref.current.offsetHeight;
+    const below = b.bottom + 4;
+    setPos({
+      left: Math.max(8, Math.min(b.right - MENU_W, window.innerWidth - MENU_W - 8)),
+      top: below + h > window.innerHeight - 8 ? Math.max(8, b.top - h - 4) : below
+    });
+  }, [anchor, remeasure]);
+
+  // Opened: the first thing in it takes the focus, so the arrow keys work at once.
+  const placed = !!pos;
+  useEffect(() => {
+    if (!placed || !ref.current) return;
+    const first = ref.current.querySelector('input, [role^="menuitem"]');
+    if (first) first.focus({ preventScroll: true });
+  }, [placed]);
+
+  useEffect(() => {
+    const out = (e) => { if (ref.current && !ref.current.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); };
+    // The rail scrolling moves the row away from its menu; the page scrolling does not.
+    const scrolled = (e) => { if (anchor && e.target !== document && e.target.contains && e.target.contains(anchor)) close(); };
+    const resized = () => close();
+    document.addEventListener("mousedown", out);
+    window.addEventListener("scroll", scrolled, true);
+    window.addEventListener("resize", resized);
+    return () => {
+      document.removeEventListener("mousedown", out);
+      window.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("resize", resized);
+    };
+  });
+
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
+    if (e.key === "Tab") { close(); return; }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const items = Array.from(ref.current.querySelectorAll('input, [role^="menuitem"]'));
+    if (!items.length) return;
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement);
+    items[e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length].focus();
+  };
+
+  return (
+    <div ref={ref} className="ss-menu nv-menu" role="menu" aria-label={label} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}
+      style={{ left: (pos ? pos.left : 0) + "px", top: (pos ? pos.top : 0) + "px", visibility: pos ? "visible" : "hidden" }}>
+      {children}
+    </div>
+  );
+}
+
+// Past eight entries a list of categories gets a search box, as the scope bar's pickers do.
+function useFind(all, nameOf) {
+  const [find, setFind] = useState("");
+  const needle = find.trim().toLowerCase();
+  return {
+    list: needle ? all.filter((c) => String(nameOf(c) || "").toLowerCase().includes(needle)) : all,
+    box: all.length > 8
+      ? <input className="nv-menu-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a category" aria-label="Find a category" />
+      : null
+  };
+}
+
+// Which sessions the rail lists: all of them, or one category. It is a button in the Sessions
+// heading that names what is showing, and a menu of every category with its count. (The
+// categories were first a wrap of chips, then chips in a box that scrolled: neither could be
+// read once there were many, 24 Dec 2026.)
+function NavCatPicker({ chips }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef(null);
+  const all = chips || [];
+  const cur = all.find((c) => c.on) || all[0];
+  if (!cur) return null;
+  const close = (refocus) => { setOpen(false); if (refocus === true && btn.current) btn.current.focus(); };
+  return (
+    <>
+      <button ref={btn} type="button" className={"nv-pick" + (cur.key ? " is-on" : "")} aria-haspopup="menu" aria-expanded={open}
+        title="Choose which sessions to list" aria-label={"Showing " + (cur.key ? cur.label : "all sessions") + ". Choose a category."} onClick={() => setOpen(!open)}>
+        <span className="nv-pick-label">{cur.label}</span>
+        <span className="nv-pick-n">{cur.n}</span>
+        <i className="ph ph-caret-down" aria-hidden="true"></i>
+      </button>
+      {open ? <CategoryMenu chips={all} anchor={btn.current} close={close} /> : null}
+    </>
+  );
+}
+
+function CategoryMenu({ chips, anchor, close }) {
+  const { list, box } = useFind(chips, (c) => c.label);
+  return (
+    <NavMenu anchor={anchor} close={close} label="Sessions to list" remeasure={list.length}>
+      <div className="ss-menu-head">{"Show"}</div>
+      {box}
+      <div className="nv-menu-list">
+        {list.map((c) => (
+          <button key={c.key || "all"} type="button" role="menuitemradio" aria-checked={c.on} className={"ss-menu-item" + (c.empty ? " is-empty" : "")} onClick={() => { close(); c.pick(); }}>
+            <i className="ph ph-check" aria-hidden="true" style={{ color: "var(--color-accent)", visibility: c.on ? "visible" : "hidden" }}></i>
+            <span className="nv-menu-name">{c.key ? c.label : "All sessions"}</span>
+            <span className="nv-menu-n">{c.n}</span>
+          </button>
+        ))}
+        {!list.length ? <div className="nv-menu-none">{"No category matches."}</div> : null}
+      </div>
+    </NavMenu>
+  );
+}
+
+// A session's ⋯ menu: file it under a category, take it out of one, or delete it.
+function SessionMenu({ q, anchor, close }) {
+  const { list, box } = useFind(q.cats || [], (c) => c.name);
+  const run = (fn) => () => { close(); fn(); };
+  return (
+    <NavMenu anchor={anchor} close={close} label={"Options for " + q.label} remeasure={list.length}>
+      <div className="ss-menu-head">{"File under"}</div>
+      {box}
+      <div className="nv-menu-list">
+        {list.map((c) => (
+          <button key={c.key} type="button" role="menuitemradio" aria-checked={c.on} className="ss-menu-item" onClick={run(() => q.file(c.key))}>
+            <i className={`ph ${c.icon}`} aria-hidden="true"></i>
+            <span className="nv-menu-name">{c.name}</span>
+            {c.on ? <i className="ph ph-check" aria-hidden="true" style={{ color: "var(--color-accent)" }}></i> : null}
+          </button>
+        ))}
+        {!list.length ? <div className="nv-menu-none">{"No category matches."}</div> : null}
+      </div>
+      {q.filedName ? (
+        <button type="button" role="menuitem" className="ss-menu-item" onClick={run(() => q.file(null))}>
+          <i className="ph ph-folder-minus" aria-hidden="true"></i>
+          <span className="nv-menu-name">{"Remove from " + q.filedName}</span>
+        </button>
+      ) : null}
+      <div className="ss-menu-rule"></div>
+      <button type="button" role="menuitem" className="ss-menu-item is-risk" title="Delete this session from this browser" onClick={run(() => q.remove())}>
+        <i className="ph ph-trash" aria-hidden="true"></i>{"Delete"}
+      </button>
+    </NavMenu>
+  );
+}
 
 export default function Navigator({ vals }) {
   return (
@@ -107,15 +283,20 @@ export default function Navigator({ vals }) {
               {/* The Spaces list is gone from the navigator (15 Dec 2026, Hussain: "remove spaces"). The
                   spaces themselves stay: they are the Sessions categories below, and the folder button
                   there still adds one. */}
-              {/* Sessions as the Hoistra v2 prototype draws them: category chips, a tag on each
-                  session, and a folder button that adds a category (a category is a space). */}
+              {/* Sessions (reshaped 24 Dec 2026): each session is one line whose ⋯ menu files or
+                  deletes it. The button in the heading names the category being listed and
+                  opens the list of them; the folder button adds a category (a category is a
+                  space). */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 14px 7px" }}>
                 <span style={{ fontSize: "10.5px", letterSpacing: "0.11em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
                   {"Sessions"}
                 </span>
-                <button type="button" className="hv6" onClick={vals.newSpace} title="Add a category" aria-label="Add a category" style={{ font: "inherit", background: "none", border: "none", padding: "0", cursor: "pointer", color: "var(--color-neutral-500)", display: "flex" }}>
-                  <i className="ph ph-folder-plus" aria-hidden="true" style={{ fontSize: "13px" }}></i>
-                </button>
+                <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <NavCatPicker chips={vals.navSessChips} />
+                  <button type="button" className="hv6" onClick={vals.newSpace} title="Add a category" aria-label="Add a category" style={{ font: "inherit", background: "none", border: "none", padding: "0", cursor: "pointer", color: "var(--color-neutral-500)", display: "flex" }}>
+                    <i className="ph ph-folder-plus" aria-hidden="true" style={{ fontSize: "13px" }}></i>
+                  </button>
+                </span>
               </div>
               {vals.navSpaceNew ? (
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", margin: "0 10px 8px" }}>
@@ -126,18 +307,9 @@ export default function Navigator({ vals }) {
                   <i className="ph ph-x hv6" onClick={vals.navSpaceCancel} title="Cancel" style={{ fontSize: "12px", color: "var(--color-neutral-500)", cursor: "pointer" }}></i>
                 </div>
               ) : null}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", padding: "0 12px 8px" }}>
-                {(vals.navSessChips || []).map((ch) => (
-                  <button key={ch.key || "all"} type="button" onClick={ch.pick} aria-pressed={ch.on}
-                    style={{ font: "inherit", fontSize: "11px", padding: "3px 9px", borderRadius: "20px", cursor: "pointer", whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",
-                      border: "1px solid " + (ch.on ? "var(--color-accent)" : "var(--color-divider)"), background: ch.on ? "var(--color-accent)" : "transparent", color: ch.on ? "var(--accent-ink)" : "var(--color-neutral-400)" }}>
-                    {ch.label}<span style={{ marginLeft: "5px", opacity: "0.7", fontVariantNumeric: "tabular-nums" }}>{ch.n}</span>
-                  </button>
-                ))}
-              </div>
               {vals.navSessFilterEmpty ? (
                 <div style={{ padding: "2px 18px 4px", fontSize: "10.5px", lineHeight: "1.4", color: "var(--color-neutral-500)" }}>
-                  {"Nothing filed under " + vals.navSessFilterName + " yet. Use the tag on any session to file it here."}
+                  {"Nothing filed under " + vals.navSessFilterName + " yet. Use ⋯ on any session to file it here."}
                 </div>
               ) : null}
               {vals.navSessionsEmpty ? (
@@ -145,29 +317,7 @@ export default function Navigator({ vals }) {
                   {"No sessions yet — every question you ask lands here."}
                 </div>
               ) : null}
-              {(vals.navSessions || []).map((q, $index) => (
-                <React.Fragment key={$index}>
-                  <div className="hv2" onClick={q.click} title={q.label} style={{ display: "grid", gridTemplateColumns: "14px 1fr auto", gap: "8px", alignItems: "start", margin: "0 8px", padding: "6px 10px", borderRadius: "7px", cursor: "pointer", background: q.active ? "var(--color-accent-900)" : "transparent" }}>
-                    <i className={`ph ${q.icon}`} style={{ fontSize: "12px", color: q.active ? "var(--color-accent)" : "var(--color-neutral-500)", marginTop: "3px" }}></i>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1px", minWidth: "0" }}>
-                      <span title={String(q.label || "")} style={{ fontSize: "12.5px", color: q.active ? "var(--color-accent)" : "var(--color-neutral-300)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {q.label}
-                      </span>
-                      <span style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "10.5px", color: "var(--color-neutral-500)", minWidth: "0" }}>
-                        <span style={{ whiteSpace: "nowrap" }}>{q.when}</span>
-                        <select value={q.catKey} onChange={q.setCat} onClick={(e) => e.stopPropagation()} title={"Filed under " + q.cat + " — pick a category to file it"} aria-label={"Category of " + q.label}
-                          style={{ font: "inherit", fontSize: "10.5px", maxWidth: "118px", padding: "1px 4px", borderRadius: "5px", border: "1px solid var(--color-divider)", background: "var(--color-surface)", color: q.catKey ? "var(--color-neutral-300)" : "var(--color-neutral-500)", cursor: "pointer" }}>
-                          {!q.catKey && q.cat !== "Unsorted" ? <option value="">{q.cat}</option> : null}
-                          {(q.catOpts || []).map((o) => <option key={o.v || "none"} value={o.v}>{o.l}</option>)}
-                        </select>
-                      </span>
-                    </div>
-                    <button type="button" onClick={q.remove} title="Delete this session from this browser" style={{ font: "inherit", background: "transparent", border: "none", padding: "2px", margin: "0", cursor: "pointer", color: "var(--color-neutral-500)", opacity: "0.7", display: "flex", alignSelf: "start" }}>
-                      <i className="ph ph-trash" style={{ fontSize: "12px" }}></i>
-                    </button>
-                  </div>
-                </React.Fragment>
-              ))}
+              {(vals.navSessions || []).map((q) => <NavSession key={q.id} q={q} />)}
               <div onClick={vals.allSessions} style={{ margin: "8px 8px 0", padding: "6px 10px", fontSize: "11.5px", color: "var(--color-accent)", cursor: "pointer" }}>
                 {vals.navSessionsMore}
               </div>

@@ -71,7 +71,8 @@ _own((B,), _E,
      "POST /buildings", "PATCH /buildings/{building_id}", "DELETE /buildings/{building_id}",
      "POST /buildings/backfill-from-sites", "GET /buildings/next-code",
      "POST /buildings/link-locations", "POST /sites/uuid-migration", "GET /graph/shape",
-     "GET /graph/tables", "GET /buildings/{building_id}/graph",
+     "GET /graph/tables", "GET /graph/registers", "GET /buildings/{building_id}/graph",
+     "GET /buildings/{building_id}/floors",
      "GET /buildings/{building_id}/property", "GET /buildings/{site_id}",
      "DELETE /documents/{document_id}")
 # A building's energy profile is the building's fact and the energy register's input.
@@ -178,7 +179,9 @@ _own((PUBLIC,), _C,
 
 # ── mixed lists: open to every caller, narrowed inside the handler ────────────────────
 _own((SHARED,), "/api/approvals",
-     "GET /", "GET /sent-emails", "POST /send-email", "POST /{item_id}/decide")
+     "GET /", "GET /sent-emails", "POST /send-email", "POST /{item_id}/decide",
+     # The caller's own archive: keys and priorities they put away themselves, no record.
+     "GET /archive", "POST /archive", "POST /archive/restore")
 # A vendor's address, for a draft to them: for the pages that write to vendors.
 _own((V, C, O), "/api/approvals", "GET /vendor-contact")
 _own((SHARED,), "/api/value", "GET /summary", "GET /savings", "GET /ledger")

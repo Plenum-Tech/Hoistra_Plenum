@@ -1,7 +1,17 @@
-// BuildingDetail — one building's graph counts, what it is costing and its property records.
-// It was the section that opened under a row of the Buildings list; since 10 Dec 2026 it is the
-// Overview tab of the building's own page (screens/BuildingPage.jsx). `g` is vals.bgFor(b).
+// BuildingDetail — one building's graph counts and records: floors, assets, documents and
+// contracts. It is the section that opens under a row of the Buildings list. ("What it is
+// costing", the cost-drivers table that sat below them, was taken out on 25 Dec 2026.) From 11 to
+// 25 Dec 2026 it was the Overview tab of a page per building; that page is gone and the
+// section is back under the row. `g` is vals.bgFor(b).
 import React from 'react';
+
+// A row of a branch: the record's name, then its facts. The facts are never squeezed, only
+// capped at all of the row but 56px; the name takes what is left and is cut there. So
+// "2027-01-17 · Overdue" and "WO-US-002-043 · Awaiting parts" stay whole, a long name is cut,
+// and the name never vanishes. The whole of both is the row's tooltip.
+const CUT = { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+const NAME = Object.assign({ flex: "1 1 0" }, CUT);
+const FACTS = Object.assign({ flex: "0 0 auto", maxWidth: "calc(100% - 56px)", fontFamily: "ui-monospace,monospace", color: "var(--color-neutral-500)" }, CUT);
 
 export default function BuildingDetail({ vals, b }) {
   const g = vals.bgFor(b);
@@ -9,17 +19,19 @@ export default function BuildingDetail({ vals, b }) {
     <div style={{ padding: "18px 0 22px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "6px 18px", marginBottom: "14px" }}>
         <span style={{ fontSize: "13px", fontWeight: "600" }}>
-          {g.totalText}
+          {b.name}{" — "}{g.totalText}
         </span>
         <span style={{ fontSize: "10.5px", color: g.error ? "var(--st-warn)" : "var(--color-neutral-500)", fontFamily: "ui-monospace,monospace" }}>
           {g.error ? ("Could not read the graph — " + g.error + ". The counts below are from the table.") : g.scopeNote}
         </span>
       </div>
 
-      {/* the branches, as the graph is written */}
+      {/* the branches, as the graph is written. Every column and every row may shrink
+          (minWidth 0) and a row's two halves each cut off with an ellipsis, so a long value
+          can never run into the next column (25 Dec 2026: certificate rows did). */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: "14px" }}>
         {(g.branches || []).map((br) => (
-          <div key={br.key} style={{ borderLeft: "2px solid var(--color-divider)", paddingLeft: "13px" }}>
+          <div key={br.key} style={{ minWidth: "0", borderLeft: "2px solid var(--color-divider)", paddingLeft: "13px" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "10px" }}>
               <span style={{ fontSize: "11px", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
                 {br.label}
@@ -32,16 +44,16 @@ export default function BuildingDetail({ vals, b }) {
               {br.note}
             </div>
             {(br.rows || []).map((r) => (
-              <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11px", marginTop: "3px" }}>
-                <span title={String(r.label || "")} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-neutral-300)" }}>{r.label}</span>
-                <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: "var(--color-neutral-500)", whiteSpace: "nowrap", flexShrink: "0" }}>{r.detail}</span>
+              <div key={r.id} title={r.title} style={{ display: "flex", alignItems: "baseline", gap: "10px", minWidth: "0", fontSize: "11px", marginTop: "3px" }}>
+                <span style={Object.assign({}, NAME, { color: "var(--color-neutral-300)" })}>{r.label}</span>
+                <span style={Object.assign({}, FACTS, { fontSize: "10px" })}>{r.detail}</span>
               </div>
             ))}
             <div style={{ display: br.moreShow, fontSize: "10px", color: "var(--color-neutral-500)", marginTop: "3px", fontFamily: "ui-monospace,monospace" }}>
               {br.more}
             </div>
             {(br.children || []).map((c) => (
-              <div key={c.key} style={{ marginTop: "9px", paddingLeft: "11px", borderLeft: "1px solid var(--color-divider)" }}>
+              <div key={c.key} style={{ minWidth: "0", marginTop: "9px", paddingLeft: "11px", borderLeft: "1px solid var(--color-divider)" }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "10px" }}>
                   <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)" }}>
                     {c.label}
@@ -54,9 +66,9 @@ export default function BuildingDetail({ vals, b }) {
                   {c.note}
                 </div>
                 {(c.rows || []).map((r) => (
-                  <div key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "10.5px", marginTop: "2px" }}>
-                    <span title={String(r.label || "")} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-neutral-400)" }}>{r.label}</span>
-                    <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "9.5px", color: "var(--color-neutral-500)", whiteSpace: "nowrap", flexShrink: "0" }}>{r.detail}</span>
+                  <div key={r.id} title={r.title} style={{ display: "flex", alignItems: "baseline", gap: "8px", minWidth: "0", fontSize: "10.5px", marginTop: "2px" }}>
+                    <span style={Object.assign({}, NAME, { color: "var(--color-neutral-400)" })}>{r.label}</span>
+                    <span style={Object.assign({}, FACTS, { fontSize: "9.5px" })}>{r.detail}</span>
                   </div>
                 ))}
                 <div style={{ display: c.moreShow, fontSize: "9.5px", color: "var(--color-neutral-500)", marginTop: "2px", fontFamily: "ui-monospace,monospace" }}>
@@ -66,51 +78,6 @@ export default function BuildingDetail({ vals, b }) {
             ))}
           </div>
         ))}
-      </div>
-
-      {/* what the building is costing — ranked on the gap over contract */}
-      <div style={{ display: g.cost.show, marginTop: "18px", borderTop: "1px solid var(--color-divider)", paddingTop: "14px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "11px", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
-            {"What it is costing"}
-          </span>
-          <span style={{ fontSize: "10.5px", color: "var(--color-neutral-500)" }}>
-            {"Ranked on the gap over contract, not on billed — the biggest spender is usually the biggest asset."}
-          </span>
-        </div>
-        {g.cost.loading ? (
-          <div style={{ fontSize: "11px", color: "var(--color-neutral-500)", marginTop: "8px" }}>{"Reading invoice lines…"}</div>
-        ) : null}
-        {g.cost.error ? (
-          <div style={{ fontSize: "11px", color: "var(--st-warn)", marginTop: "8px", lineHeight: "1.45" }}>{g.cost.error}</div>
-        ) : null}
-        {(g.cost.rows || []).length || g.cost.unattributed ? (
-          <div style={{ marginTop: "8px", borderRadius: "8px", background: "var(--color-surface)", overflow: "hidden" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) 44px 48px 92px 104px 60px", gap: "10px", padding: "7px 12px", borderBottom: "1px solid var(--color-divider)", fontFamily: "ui-monospace,monospace", fontSize: "9.5px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
-              <span>{"asset"}</span><span style={{ textAlign: "right" }}>{"WOs"}</span><span style={{ textAlign: "right" }}>{"lines"}</span><span style={{ textAlign: "right" }}>{"billed"}</span><span style={{ textAlign: "right" }}>{"over contract"}</span><span style={{ textAlign: "right" }}>{"flagged"}</span>
-            </div>
-            {(g.cost.rows || []).concat(g.cost.unattributed ? [g.cost.unattributed] : []).map((r) => (
-              <div key={r.key} style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) 44px 48px 92px 104px 60px", gap: "10px", padding: "7px 12px", borderBottom: "1px solid var(--color-divider)", fontSize: "11px", fontVariantNumeric: "tabular-nums", alignItems: "baseline" }}>
-                <span style={{ minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  <span style={{ fontFamily: "ui-monospace,monospace", color: r.key === "unattributed" ? "var(--color-neutral-500)" : "var(--color-text)" }}>{r.asset}</span>
-                  {r.name ? <span style={{ color: "var(--color-neutral-500)", marginLeft: "6px", fontSize: "10.5px" }}>{r.name}</span> : null}
-                </span>
-                <span style={{ textAlign: "right", color: "var(--color-neutral-400)" }}>{r.wos}</span>
-                <span style={{ textAlign: "right", color: "var(--color-neutral-400)" }}>{r.lines}</span>
-                <span style={{ textAlign: "right" }}>{r.billed}</span>
-                <span style={{ textAlign: "right", color: r.overTone }}>{r.over}</span>
-                <span style={{ textAlign: "right", color: "var(--color-neutral-400)" }}>{r.flagged}</span>
-              </div>
-            ))}
-            <div style={{ display: g.cost.totalsShow, justifyContent: "space-between", gap: "12px", flexWrap: "wrap", padding: "8px 12px", fontSize: "10.5px", color: "var(--color-neutral-500)", fontVariantNumeric: "tabular-nums" }}>
-              <span>{g.cost.totalWos}{" work orders · "}{g.cost.totalLines}{" invoice lines"}</span>
-              <span>{"billed "}{g.cost.totalBilled}{" · over contract "}<span style={{ color: "var(--st-risk)" }}>{g.cost.totalOver}</span></span>
-            </div>
-          </div>
-        ) : null}
-        <div style={{ display: g.cost.noteShow, fontSize: "10.5px", color: "var(--color-neutral-500)", marginTop: "6px", lineHeight: "1.45", textWrap: "pretty" }}>
-          {g.cost.note}
-        </div>
       </div>
 
       {/* what the counts above explain about the row */}

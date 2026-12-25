@@ -1,7 +1,12 @@
 // BuildingPropertyTabs — the pieces of a building's property records on its page (10 Dec 2026):
 // the snapshot read as plain statements (PropertySummary) and one tab's tables (PropertyTab).
 // `p` is vals.bpFor(b) (logic/buildingProperty.js): every cell is already formatted and every
-// empty table carries its own sentence. The page (screens/BuildingPage.jsx) owns the tab strip.
+// empty table carries its own sentence.
+//
+// Not mounted since 25 Dec 2026: the page per building that held the tab strip is gone (a
+// building's records open under its row again, and Leasing, Finance, Projects, Staff and
+// Affordable do not belong on a building). Kept, with logic/buildingProperty.js and the
+// property endpoint, for the Leasing and Finance preset tracks that are to replace the tabs.
 import React from 'react';
 
 const MONO = "ui-monospace,monospace";

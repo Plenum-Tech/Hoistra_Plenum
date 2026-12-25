@@ -1,8 +1,10 @@
 // Today — the action sheet (Hoistra v2 section 6, 14 Dec 2026): each row is something to do,
 // with the finding that triggered it underneath ("Do X · Because · Y"). The rows are the
-// Decision queue's first ten (logic/today.js); the action asks the orchestrator, "See the
-// finding" opens the page it is about, and the tick is this visit's own progress.
+// Decision queue's, all of them, twenty at a time (logic/today.js; Bala, 24 Dec 2026); the action
+// asks the orchestrator, "See the finding" opens the page it is about, Archive takes the row off
+// this person's list for good, and the tick is this visit's own progress.
 import React from 'react';
+import ArchivedList from '../components/shell/ArchivedList.jsx';
 
 const BTN = { font: "inherit", margin: "0", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "6px 13px", borderRadius: "7px" };
 
@@ -57,14 +59,27 @@ export default function Today({ vals }) {
                   <button type="button" className="hv13" onClick={a.see} style={{ ...BTN, border: "1px solid var(--color-divider)", background: "transparent", color: "var(--color-neutral-400)" }}>
                     {"See the finding"}
                   </button>
+                  {a.archivable ? (
+                    <button type="button" className="hv13" onClick={a.archive} title="Off your list for good; it stays pending for everyone else, and comes back if it becomes more urgent"
+                      style={{ ...BTN, border: "1px solid var(--color-divider)", background: "transparent", color: "var(--color-neutral-400)" }}>
+                      <i className="ph ph-archive" aria-hidden="true" style={{ fontSize: "13px" }}></i>{a.archiveLabel}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
           ))}
         </div>
-        {vals.todayMoreShow ? (
-          <button type="button" onClick={vals.openOwed} style={{ font: "inherit", marginTop: "16px", padding: "0", border: "none", background: "none", fontSize: "12.5px", color: "var(--color-accent)", cursor: "pointer" }}>{vals.todayMoreLabel}</button>
+        {(vals.todayActs || []).length ? (
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap", marginTop: "18px" }}>
+            {vals.todayMoreShow ? (
+              <button type="button" className="hv13" onClick={vals.todayMore} style={{ ...BTN, border: "1px solid var(--color-accent)", background: "transparent", color: "var(--color-accent)" }}>{vals.todayMoreLabel}</button>
+            ) : null}
+            <span role="status" style={{ fontSize: "12px", color: "var(--color-neutral-500)" }}>{vals.todayShownNote}</span>
+          </div>
         ) : null}
+        {vals.queueCutNote ? <div role="status" style={{ marginTop: "10px", fontSize: "12px", color: "var(--color-neutral-500)" }}>{vals.queueCutNote}</div> : null}
+        <ArchivedList vals={vals} style={{ marginTop: "26px" }} />
       </div>
     </div>
   );

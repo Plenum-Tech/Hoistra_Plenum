@@ -20,6 +20,7 @@
 import { humanise, severityTone, fmtDateTime } from './homeLive.js';
 import { opsApi } from '../api/opsIntelligence.js';
 import { energyApi } from '../api/energy.js';
+import { workOrderApi } from '../api/workOrder.js';
 import { isStaleScope } from '../api/client.js';
 import { addressLine } from './queueDraft.js';
 import { platformNotices } from './platformNotices.js';
@@ -205,10 +206,22 @@ export function scopeQueue(model, reports) {
   return Object.assign({}, model, { items: items, byModule: byModule, count: model.live ? items.filter((i) => !i.info).length : null });
 }
 
-//: Nobody is shown more than this many things waiting on them, anywhere (Bala, 21 Dec 2026:
+//: Home's "Decisions owed to you" and the badges count at most this many (Bala, 21 Dec 2026:
 //: "I do not want to see more than 30 items at any point in time anywhere"). Home read 1,297
-//: decisions owed, and a number that size reads as a platform nobody is on top of.
+//: decisions owed, and a number that size reads as a platform nobody is on top of. The lists a
+//: person opens to work through hold everything since 24 Dec 2026, QUEUE_PAGE at a time.
 export const QUEUE_MAX = 30;
+//: How many rows a full list opens with, and how many "Load more" adds (Bala, 24 Dec 2026:
+//: "after 20, another 20").
+export const QUEUE_PAGE = 20;
+// The rows of a full list that are on screen, and what its button and its count say. Pure.
+export function pageOf(list, shown) {
+  const all = list || [];
+  const n = Math.max(QUEUE_PAGE, shown || 0);
+  const left = Math.max(0, all.length - n);
+  return { rows: all.slice(0, n), more: left > 0, label: "Load " + Math.min(QUEUE_PAGE, left) + " more", next: n + QUEUE_PAGE,
+    count: left ? n + " of " + all.length : String(all.length) };
+}
 //: A count for a badge: the number, or "30+" past the cap. "" stays "".
 export function capCount(n) {
   if (n === null || n === undefined || n === "") return "";
@@ -252,7 +265,94 @@ export function shortlistQueue(model, snoozed, now) {
   return Object.assign({}, model, {
     items: items, byModule: byModule,
     count: items.filter((i) => !i.info && !parked.has(i)).length,
-    more: decisions.length > decisions.filter((d) => keep.has(d)).length
+    more: decisions.length > decisions.filter((d) => keep.has(d)).length,
+    // The whole queue, for the lists that hold everything (View all, the action sheet).
+    all: all
+  });
+}
+
+// ── the archive (24 Dec 2026) ───────────────────────────────────────────
+//: What a person put away for good. It is theirs, kept by the server for them in this company;
+//: the item is not changed and stays pending for everyone else.
+
+// A short stable digest of a string (cyrb53). Only ever compared with itself.
+function digest(str) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+// What an archive is about: the thing, not the row. The engines raise the same thing again on a
+// schedule, so an archive that named the row came undone overnight. An approval is the same
+// thing by the server's own rule for a repeat (same module, kind and subject, then the same
+// certificate or, where none is named, the same words); an anomaly is its meter and its kind,
+// as one card already is; a decision is its work order.
+export function archiveKey(d) {
+  const it = (d && d.item) || {};
+  if (d.kind === "anomaly") {
+    return ["anomaly", it.meter_id || it.asset_id || it.building_id || it.id, it.anomaly_type || ""].join("|").slice(0, 400);
+  }
+  if (d.kind !== "approval") return String(d.key).slice(0, 400);
+  const cert = (it.payload || {}).certificate_id;
+  return ["approval", it.source_feature || "", it.item_type || "", it.related_entity_type || "", it.related_entity_id || "",
+    cert ? "cert:" + cert : digest(String(it.summary || ""))].join("|").slice(0, 400);
+}
+
+// The queue without what this person archived, which rides along as `archived`. `rows` is
+// key -> the priority it had then. An item that has since become more urgent is not archived any
+// more (a certificate put away at P3 that has lapsed is a P1 nobody has seen), and says so. Pure.
+export function splitArchived(model, rows) {
+  if (!model || !model.live) return model;
+  const kept = rows || {}, items = [], archived = [];
+  (model.items || []).forEach((i) => {
+    const was = i.info || i.kind === "platform" ? null : kept[archiveKey(i)];
+    if (!was) items.push(i);
+    else if (PRIORITY_RANK[i.priority] < PRIORITY_RANK[was]) {
+      items.push(Object.assign({}, i, { meta: (i.meta ? i.meta + " · " : "") + "you archived this at " + was + "; it is now " + i.priority }));
+    } else archived.push(i);
+  });
+  return Object.assign({}, model, { items: items, archived: archived });
+}
+
+// ── reading everything ──────────────────────────────────────────────────
+//: The routes give at most this many rows at a time, newest first, and the queue ranks the
+//: oldest first: without the later pages the most overdue items were the ones left out.
+export const READ_PAGE = 500;
+const READ_PAGES = 12;
+
+// The rows after a first page, read until a page comes back short. `cut` says there may be more
+// that were not read: a page failed, a server that does not page gave the same rows again, or
+// the last page allowed was full. A read disowned by a company switch is thrown on. Pure but
+// for `read({ limit, offset })`.
+export async function pagesAfter(first, read) {
+  const rows = [];
+  if ((first || []).length < READ_PAGE) return { rows: rows, cut: false };
+  const seen = new Set(first.map((r) => String(r.id)));
+  for (let page = 1; page < READ_PAGES; page++) {
+    let got;
+    try { got = (await read({ limit: READ_PAGE, offset: page * READ_PAGE })) || []; }
+    catch (e) { if (isStaleScope(e)) throw e; return { rows: rows, cut: true }; }
+    const fresh = got.filter((r) => !seen.has(String(r.id)));
+    fresh.forEach((r) => { seen.add(String(r.id)); rows.push(r); });
+    if (got.length < READ_PAGE) return { rows: rows, cut: false };
+    if (!fresh.length) return { rows: rows, cut: true };
+  }
+  return { rows: rows, cut: true };
+}
+
+// A first page and the rows read after it, each row once.
+function joined(first, rest) {
+  const seen = new Set();
+  return (first || []).concat(rest || []).filter((r) => {
+    const k = String(r.id);
+    if (r.id !== undefined && r.id !== null && seen.has(k)) return false;
+    seen.add(k);
+    return true;
   });
 }
 
@@ -415,6 +515,120 @@ export const queueLiveMethods = {
     this.setState({ queueSnoozes: next }, () => saveQueueSnoozes(next));
   },
 
+  // What this person archived in the company in view: key -> the priority it had. Null while no
+  // server has said it keeps an archive, so nothing offers one.
+  queueArchiveHere() {
+    const a = this.state.queueArchive;
+    return a && a.org === this.queueSnoozeOrg() ? a.rows : null;
+  },
+  // Quiet on failure: what was archived stays out of the way until a read says otherwise. A list
+  // read before a press, or while one is being saved, does not hold it and is not taken.
+  async queueArchiveLoad() {
+    if (!this.state.signedIn) return;
+    const org = this.queueSnoozeOrg(), saved = this._qArchSaves || 0;
+    try {
+      const r = await opsApi.queueArchive();
+      if (org !== this.queueSnoozeOrg() || this._qArchSaving || saved !== (this._qArchSaves || 0)) return;
+      const rows = {};
+      ((r && r.items) || []).forEach((x) => { rows[x.key] = x.priority; });
+      this.setState({ queueArchive: r && r.available ? { org: org, rows: rows } : null });
+    } catch (e) { /* the last answer stands */ }
+  },
+  // A press on its way to the server; counted, so a list read around it is known to be older.
+  async queueArchiveSave(send) {
+    this._qArchSaving = (this._qArchSaving || 0) + 1;
+    try { return await send(); }
+    finally { this._qArchSaving -= 1; this._qArchSaves = (this._qArchSaves || 0) + 1; }
+  },
+  // One key put in or taken out, in the company it was pressed in.
+  queueArchivePut(org, key, priority) {
+    this.setState((p) => {
+      if (!p.queueArchive || p.queueArchive.org !== org) return {};
+      const rows = Object.assign({}, p.queueArchive.rows);
+      if (priority) rows[key] = priority; else delete rows[key];
+      return { queueArchive: { org: org, rows: rows } };
+    });
+  },
+  // Off the list at once, and back on it if the server did not take it. A P1 is a life-safety or
+  // statutory item, so it takes a second press.
+  async queueArchiveItem(d) {
+    const rows = this.queueArchiveHere();
+    if (!rows) return;
+    clearTimeout(this._qArmTimer);
+    if (d.priority === "P1" && this.state.queueArmed !== d.key) {
+      this.setState({ queueArmed: d.key });
+      this._qArmTimer = setTimeout(() => this.setState((p) => (p.queueArmed === d.key ? { queueArmed: null } : {})), 6000);
+      if (typeof this._qArmTimer.unref === "function") this._qArmTimer.unref();
+      return;
+    }
+    const org = this.queueSnoozeOrg(), key = archiveKey(d), was = rows[key];
+    this.setState({ queueArmed: null });
+    this.queueArchivePut(org, key, d.priority);
+    try {
+      await this.queueArchiveSave(() => opsApi.queueArchiveAdd({ key: key, priority: d.priority }));
+      this.flash("Archived. It stays pending for everyone else.");
+    } catch (e) {
+      if (isStaleScope(e)) return;
+      this.queueArchivePut(org, key, was);
+      this.flash("That could not be archived, so it is still in your list. Try again in a moment.");
+    }
+  },
+  async queueRestoreItem(d) {
+    const rows = this.queueArchiveHere();
+    if (!rows) return;
+    const org = this.queueSnoozeOrg(), key = archiveKey(d), was = rows[key];
+    this.queueArchivePut(org, key, null);
+    try {
+      await this.queueArchiveSave(() => opsApi.queueArchiveRestore({ key: key }));
+      this.flash("Back in your list.");
+    } catch (e) {
+      if (isStaleScope(e)) return;
+      this.queueArchivePut(org, key, was);
+      this.flash("That could not be brought back, so it is still archived. Try again in a moment.");
+    }
+  },
+
+  // The rest of the queue, behind the first page each source gave: "home" is the approvals and
+  // the anomalies, "mx" the work orders owed. In the background, so nothing on screen waits for
+  // it; what was read last time stands until the new answer. Older than the first page by
+  // definition, so none of it is announced as new.
+  async queueReadRest(part) {
+    const run = (this._qRest = this._qRest || {});
+    const mine = (run[part] = (run[part] || 0) + 1);
+    const s = this.state;
+    let next;
+    try {
+      if (part === "mx") {
+        const all = (s.mxRaw && s.mxRaw.decisionsAll) || {};
+        const states = ["Blocked", "Deviation", "Awaiting approval"];
+        const by = all.by_state || {};
+        const have = (all.decisions || []).filter((d) => states.indexOf(d.state) > -1).length;
+        if (states.reduce((n, k) => n + (by[k] || 0), 0) <= have) next = { decisions: null, cut: !!all.total_is_capped };
+        else {
+          const got = await Promise.allSettled(states.filter((k) => by[k]).map((k) => workOrderApi.maintenanceDecisions({ limit: READ_PAGE, state: k })));
+          const stale = got.find((r) => r.status === "rejected" && isStaleScope(r.reason));
+          if (stale) return;
+          const ok = got.filter((r) => r.status === "fulfilled" && r.value).map((r) => r.value);
+          const rows = ok.reduce((a, r) => a.concat(r.decisions || []), []);
+          next = { decisions: ok.length === got.length ? rows : null,
+            cut: ok.length < got.length || !!all.total_is_capped || ok.some((r) => (r.matched || 0) > (r.decisions || []).length) };
+        }
+      } else {
+        const hr = s.homeRaw || {};
+        const [ap, an] = await Promise.all([
+          pagesAfter((hr.approvals && hr.approvals.items) || [], (q) => opsApi.approvals(q).then((r) => r && r.items)),
+          pagesAfter((hr.anomalies && hr.anomalies.anomalies) || [], (q) => opsApi.anomalies(q).then((r) => r && r.anomalies))
+        ]);
+        next = { approvals: ap.rows, anomalies: an.rows, cut: ap.cut || an.cut };
+      }
+    } catch (e) { return; }
+    if (run[part] !== mine) return;
+    const nothing = !next.cut && !(next.decisions || []).length && !(next.approvals || []).length && !(next.anomalies || []).length;
+    if (nothing && !(this.state.queueRest || {})[part]) return;
+    this.setState((p) => ({ queueRest: Object.assign({}, p.queueRest || {}, { [part]: nothing ? null : next }) }));
+    if (this._qSeen) (this.queueModel().all || []).forEach((i) => { this._qSeen[i.key] = true; });
+  },
+
   // Shaped once per (homeRaw, mxRaw) pair — renderVals runs on every keystroke and the
   // approvals feed alone can be hundreds of rows.
   queueModel() {
@@ -424,18 +638,21 @@ export const queueLiveMethods = {
     // The minute too, so "35 min ago" in a notice moves on rather than freezing in the memo.
     // The instance and role too: the queue holds only the instance's own modules (scopeQueue).
     // The snoozes too: the shortlist fills a snoozed item's place with the next one.
-    const deps = [hr, mr, s.ccLive, s.cronJobs, s.cronLoadedAt, s.cronCanManage, s.usageRaw, s.account, s.viewOrgId, s.instance, s.role, s.queueSnoozes, Math.floor(Date.now() / 60000)];
+    const deps = [hr, mr, s.ccLive, s.cronJobs, s.cronLoadedAt, s.cronCanManage, s.usageRaw, s.account, s.viewOrgId, s.instance, s.role, s.queueSnoozes, s.queueArchive, s.queueRest, Math.floor(Date.now() / 60000)];
     const m = this._queueMemo;
     if (m && m.deps.length === deps.length && m.deps.every((d, i) => d === deps[i])) return m.model;
     const mx = this.mxModel();
     const hm = typeof this.homeModel === "function" ? this.homeModel() : null;
     const role = String((s.account && s.account.role) || "").toLowerCase();
-    const model = shortlistQueue(scopeQueue(shapeLiveQueue({
-      approvals: (hr && hr.approvals) || null,
-      anomalies: (hr && hr.anomalies) || null,
+    // Each source's first page with the rows read behind it (queueReadRest).
+    const more = s.queueRest || {}, moreHome = more.home || {}, moreMx = more.mx || {};
+    const model = shortlistQueue(splitArchived(scopeQueue(shapeLiveQueue({
+      approvals: hr && hr.approvals ? Object.assign({}, hr.approvals, { items: joined(hr.approvals.items, moreHome.approvals) }) : null,
+      anomalies: hr && hr.anomalies ? Object.assign({}, hr.anomalies, { anomalies: joined(hr.anomalies.anomalies, moreHome.anomalies) }) : null,
       // Every decision owed (mxRaw.decisionsAll), not the page's period: Critical is what
       // waits now. The page's own rows stand in only where that read did not answer.
       decisions: !mx.live ? []
+        : moreMx.decisions ? moreMx.decisions.map(shapeDecision)
         : mr && mr.decisionsAll && Array.isArray(mr.decisionsAll.decisions) ? mr.decisionsAll.decisions.map(shapeDecision)
         : mx.decisions,
       decisionsAnswered: mx.live,
@@ -449,7 +666,9 @@ export const queueLiveMethods = {
         usage: (s.usageRaw && s.usageRaw.totals) || null,
         compliance: instanceShowsModule(instanceReports(s), "Compliance")
       })
-    }), instanceReports(s)), this.queueSnoozesHere());
+    }), instanceReports(s)), this.queueArchiveHere()), this.queueSnoozesHere());
+    // Some of a source could not be read, so the whole list may not be the whole queue.
+    model.cut = !!(moreHome.cut || moreMx.cut);
     this._queueMemo = { deps: deps, model: model };
     return model;
   },
@@ -471,7 +690,7 @@ export const queueLiveMethods = {
     const vendors = {};
     (this.vpModel().vendors || []).forEach((v) => { if (v && v.id) vendors[v.id] = v.name; });
     return {
-      approvals: ((s.homeRaw && s.homeRaw.approvals) || {}).items || [],
+      approvals: joined(((s.homeRaw && s.homeRaw.approvals) || {}).items, ((s.queueRest && s.queueRest.home) || {}).approvals),
       certs: (s.ccLive && s.ccLive.certs) || [],
       vendors: vendors,
       sender: s.viewOrgName || (s.account && (s.account.organization_name || s.account.org_name)) || null
@@ -559,6 +778,7 @@ export const queueLiveMethods = {
     const saved = loadQueuePrefs();
     if (Object.keys(saved).length) this.setState(saved);
     this.setState({ queueSnoozes: loadQueueSnoozes() });
+    this.queueArchiveLoad();
     this.queueSchedule();
   },
 
@@ -597,7 +817,7 @@ export const queueLiveMethods = {
     const m = this.queueModel();
     if (!m.live) return;
     this._qSeen = {};
-    m.items.forEach((i) => { this._qSeen[i.key] = true; });
+    (m.all || m.items).forEach((i) => { this._qSeen[i.key] = true; });
   },
 
   // Re-reads only what the drawer draws from: the approvals queue and the open anomalies,
@@ -606,6 +826,7 @@ export const queueLiveMethods = {
   // the drawer never shows. Maintenance decisions keep their page's own 15-minute cycle.
   async queueRefresh(opts) {
     this.queueSeenInit();
+    this.queueArchiveLoad();
     const [ap, an] = await Promise.allSettled([opsApi.approvals(), opsApi.anomalies()]);
     // A read that outlived the company it was issued under: the other half may have landed
     // for the old company, and patching it into the new company's (reset) homeRaw would
@@ -616,14 +837,16 @@ export const queueLiveMethods = {
     if (an.status === "fulfilled" && an.value) patch.anomalies = an.value;
     if (Object.keys(patch).length) {
       this.setState((p) => ({ homeRaw: Object.assign({}, p.homeRaw || {}, patch) }));
+      this.queueReadRest("home");
     }
     const model = this.queueModel();
     if (!model.live) return model;
     if (!this._qSeen) { this.queueSeenInit(); return model; }
     // Only what waits on someone is announced: a figure or a suggestion (`info`) is listed, quietly.
     // Only what the queue shows is announced: urgent items (17 Nov 2026).
-    const fresh = model.items.filter((i) => !this._qSeen[i.key] && isUrgent(i));
-    model.items.forEach((i) => { this._qSeen[i.key] = true; });
+    const every = model.all || model.items;
+    const fresh = every.filter((i) => !this._qSeen[i.key] && isUrgent(i));
+    every.forEach((i) => { this._qSeen[i.key] = true; });
     if (!fresh.length || (opts && opts.silent)) return model;
     const line = fresh.length + (fresh.length === 1 ? " new urgent decision — " : " new urgent decisions — newest: ") + fresh[0].title;
     if (this.state.channels.includes("In-platform")) this.flash("Decision queue: " + line);
@@ -640,7 +863,7 @@ export const queueLiveMethods = {
 
   queueSetFilter(f) {
     if (!QUEUE_FILTERS.includes(f)) return;
-    this.setState({ queueFilter: f }, () => saveQueuePrefs(this.state));
+    this.setState({ queueFilter: f, queueShown: QUEUE_PAGE, queueArchShown: QUEUE_PAGE }, () => saveQueuePrefs(this.state));
   },
 
   queueSetFreq(o) {

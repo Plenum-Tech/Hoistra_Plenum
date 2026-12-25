@@ -1,13 +1,13 @@
 import { docLabel } from './chatCases.js';
 import { choiceCards, choiceIntro } from './choiceCards.js';
 const PERIOD_NAME = { today: "Today", "7d": "Last 7 days", mtd: "Month to date", qtd: "Quarter to date", "12m": "Last 12 months" };
-import { filterQueue, queueFiltersFor, queueBadge, isUrgent, decisionsOf, criticalOf, p1Of, capCount, QUEUE_MAX } from './queueLive.js';
+import { filterQueue, queueFiltersFor, queueBadge, isUrgent, decisionsOf, criticalOf, p1Of, capCount, pageOf, QUEUE_MAX, QUEUE_PAGE } from './queueLive.js';
 import { plainFailure } from './plainErrors.js';
 import { actionOf } from './today.js';
 import { instanceReports, instanceShowsModule } from './instances.js';
 // renderVals — the view model — everything the templates read.
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
-import { USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, NUM, SUB_OF, REGIONS, PACKS, ACTION_SPECS, CC, MK, VENDOR_POOL, CRONS, TONE, t, MODULES, VALUE_LEDGER, INGEST_ASK } from './constants.js';
+import { USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, NUM, REGIONS, PACKS, ACTION_SPECS, CC, MK, VENDOR_POOL, CRONS, TONE, t, MODULES, VALUE_LEDGER, INGEST_ASK } from './constants.js';
 import { fmtTime, runwayTicks, overdueBars } from './complianceLive.js';
 import { COUNTRY_SHORT, fmtDateTime } from './homeLive.js';
 import { domainOf } from './chat.js';
@@ -15,7 +15,7 @@ import { vendorsExtrasBanner } from './workbookExtras.js';
 import { historyNote } from './emailHistory.js';
 import { DAYS, cardStatusBadge, flattenCards, reportQuestionFor, pageSource } from './reports.js';
 import { hiddenFor } from './reportCards.js';
-import { ago, shapeSessionList, sessionIcon, spaceKeyOf, questionCount, ownSessions } from './sessions.js';
+import { ago, agoShort, shapeSessionList, sessionIcon, spaceKeyOf, questionCount, ownSessions } from './sessions.js';
 import { memoriesPageVals } from './memoriesPage.js';
 import { supportVals } from './supportVals.js';
 import { SUPPORT_SPACE_KEY } from './support.js';
@@ -238,9 +238,18 @@ export const renderValsMethods = {
     const ccBlocked = !ccOn && (s.view === "cc" || s.view === "hg" || (s.view === "module" && s.module === "compliance"));
     // The Hoist Graph without Compliance: no certificate table under Document, and a pick left
     // on it reads as the document it hangs from.
-    const SUB = ccOn ? SUB_OF : Object.assign({}, SUB_OF, { document: (SUB_OF.document || []).filter((x) => x.id !== "certificate") });
-    const GRAPH_V = ccOn ? GRAPH : GRAPH.filter((g) => g.id !== "certificate");
-    const GRAPH_EDGES_V = ccOn ? GRAPH_EDGES : GRAPH_EDGES.filter((e) => e[0] !== "certificate" && e[1] !== "certificate");
+    // The record types behind the panels under the Hoist Graph: the graph's own, and every other
+    // register read for it (graphLive.js), each with its real columns and what it hangs off.
+    const gTree = this.glTree(ccOn);
+    const gMine = this.glMine(ccOn);
+    const gRegs = gTree.reduce((all, br) => all.concat(br.leaves.filter((l) => l.register).map((l) => ({ l, br }))), []);
+    const GRAPH_V = (ccOn ? GRAPH : GRAPH.filter((g) => g.id !== "certificate")).concat(gRegs.map(({ l }) => {
+      const cols = (l.register.columns || []).map((c) => [c.name, c.type, c.key]);
+      const has = (k) => cols.some((c) => c[0] === k);
+      return { id: l.id, label: l.label, tbl: l.id, pk: (cols.find((c) => c[2] === "PK") || ["id"])[0], hop: has("building_id") ? 1 : 2, rows: "", cols };
+    }));
+    const GRAPH_EDGES_V = (ccOn ? GRAPH_EDGES : GRAPH_EDGES.filter((e) => e[0] !== "certificate" && e[1] !== "certificate"))
+      .concat(gRegs.map(({ l, br }) => [l.id, l.parent || (/building_/.test(l.on) || !br.table ? "building" : br.id), l.on]));
     const gTableId = !ccOn && s.gTable === "certificate" ? "document" : s.gTable;
     const vpTab = !ccOn && VP_CC_TABS.indexOf(s.vpTab) > -1 ? 0 : s.vpTab;
     // Nothing until a read answers (17 Nov 2026): the seed cards (LOLER, Gas Safe…) read as the
@@ -253,8 +262,22 @@ export const renderValsMethods = {
     // Urgent first (the pill's number) and then Everything else; the chips count the cards on
     // screen. Snoozed items sit apart, outside every count.
     const qAllItems = qlm.live ? qlm.items : [];
+    // qPool is the top thirty (Home's tile and its cells); qWhole is everything open, for the
+    // lists a person works through: View all, the module chips, the action sheet, the strip.
     const qPool = qAllItems.filter((d) => !qSnoozes[d.key]);
-    const qSnoozedPool = qAllItems.filter((d) => qSnoozes[d.key]);
+    const qEvery = qlm.live ? (qlm.all || qlm.items) : [];
+    const qWhole = qEvery.filter((d) => !qSnoozes[d.key]);
+    const qSnoozedPool = qEvery.filter((d) => qSnoozes[d.key]);
+    const qOwedN = decisionsOf(qWhole).length, qP1N = p1Of(qWhole).length;
+    const qCanArchive = !!this.queueArchiveHere();
+    const qArchived = qlm.archived || [];
+    // Archive, on a card and on an action-sheet row. Not a figure or a platform notice: those are
+    // not decisions, and a failed job put away for good would hide the next failure too.
+    const qArchiveOf = (d) => ({
+      archivable: qCanArchive && !d.info && d.kind !== "platform",
+      archiveLabel: s.queueArmed === d.key ? "Archive this P1? Press again" : "Archive",
+      archive: () => this.queueArchiveItem(d)
+    });
     // One card shape for the counted list and the snoozed one.
     const qCard = (d) => {
       const open = () => this.queueOpenItem(d);
@@ -266,15 +289,21 @@ export const renderValsMethods = {
         cta: actionOf(d).cta, ctaIcon: actionOf(d).icon,
         run: d.kind === "platform" ? open : () => { this.setState({ queueOpen: false, queueAll: false }); this.askNew(actionOf(d).ask); },
         snooze: () => this.queueSnooze(d.key),
-        unsnooze: () => this.queueUnsnooze(d.key)
+        unsnooze: () => this.queueUnsnooze(d.key),
+        ...qArchiveOf(d)
       };
     };
     const qFilter = queueFiltersFor(instReports).indexOf(s.queueFilter) > -1 ? s.queueFilter : "All";
     // The drawer opens on Critical (the P1 decisions, oldest first, at most CRITICAL_MAX);
     // Home's "Decisions owed to you" opens it on every open decision (s.queueAll).
     const qInMode = (items) => (s.queueAll ? items : criticalOf(items));
-    const qShown = qInMode(filterQueue(qPool, qFilter));
-    const qOwedHere = decisionsOf(filterQueue(qPool, qFilter)).length;
+    const qShown = qInMode(filterQueue(qWhole, qFilter));
+    const qOwedHere = decisionsOf(filterQueue(qWhole, qFilter)).length;
+    // View all is read a page at a time; Critical is its ten and nothing more.
+    const qPage = pageOf(qShown, s.queueShown);
+    const qMore = !!s.queueAll && qPage.more;
+    const qArchPage = pageOf(qArchived, s.queueArchShown);
+    const qFirstPage = { queueShown: QUEUE_PAGE, queueArchShown: QUEUE_PAGE, queueArmed: null };
     // Sessions and reports are one shared browser store, not per-account (see
     // makeSession()'s own comment) — every account that has ever signed in in this tab,
     // superadmin's view-as-company included, left its own rows in the same arrays. These
@@ -539,15 +568,15 @@ export const renderValsMethods = {
       })() + ". The question goes to the engine that owns the answer, and how the answer was produced is shown with it — step by step.",
       queueOpen: s.queueOpen, paletteOpen: s.paletteOpen, detailOpen: !!detail,
       vendorDrawerOpen: !!(s.vdOpen && s.signedIn), vd: s.vdOpen && s.signedIn ? this.vendorDrawerVals() : null,
-      toggleQueue: () => this.setState((p) => ({ queueOpen: !p.queueOpen, queueAll: false, acctOpen: false, paletteOpen: false, detail: null }), () => {
+      toggleQueue: () => this.setState((p) => ({ ...qFirstPage, queueOpen: !p.queueOpen, queueAll: false, acctOpen: false, paletteOpen: false, detail: null }), () => {
         // "On demand" means the run happens when you come for it: opening the drawer
         // re-reads the queue's sources. Silent — the fresh rows are on screen.
         if (this.state.queueOpen && this.state.freq === "On demand") this.queueRefresh({ silent: true });
-        else if (this.state.queueOpen) { this.queueSeenInit(); this.queueModel().items.forEach((i) => { if (this._qSeen) this._qSeen[i.key] = true; }); }
+        else if (this.state.queueOpen) { this.queueSeenInit(); (this.queueModel().all || this.queueModel().items).forEach((i) => { if (this._qSeen) this._qSeen[i.key] = true; }); }
       }),
-      closeQueue: () => this.setState({ queueOpen: false, queueAll: false }),
+      closeQueue: () => this.setState({ ...qFirstPage, queueOpen: false, queueAll: false }),
       // Home's "Decisions owed to you": the same drawer, every open decision.
-      openOwed: () => this.setState({ queueOpen: true, queueAll: true, acctOpen: false, paletteOpen: false, detail: null }),
+      openOwed: () => this.setState({ ...qFirstPage, queueOpen: true, queueAll: true, acctOpen: false, paletteOpen: false, detail: null }),
       // How many are in Critical (at most CRITICAL_MAX), less what this browser snoozed; null until a read answers.
       queueCount: qBadge.total, query: s.query,
       // The pill: "10 Critical", loud (filled, pulsing) only when a risk item is among them.
@@ -555,12 +584,12 @@ export const renderValsMethods = {
       queueBadgeHot: qBadge.hot,
       queueBadgeTitle: !qlm.live ? "The decision queue has not been read yet"
         : (qBadge.total ? qBadge.total + " P1 " + (qBadge.total === 1 ? "decision" : "decisions") + ", oldest first" : "No P1 decision is waiting")
-          + (qBadge.p1 > qBadge.total ? " · " + (qBadge.p1 - qBadge.total) + " more P1" : "")
-          + " · " + (qlm.more ? "the " + qBadge.owed + " most urgent decisions shown" : qBadge.owed + " decisions owed in all")
+          + (qP1N > qBadge.total ? " · " + (qP1N - qBadge.total) + " more P1" : "")
+          + " · " + qOwedN + " decisions owed in all"
           + (qSnoozedPool.length ? " · " + qSnoozedPool.length + " snoozed" : ""),
       // The drawer's own line: Critical against the whole, so the pill's count is never mistaken for the total.
       queueHeadLine: !qlm.live ? "Not read yet"
-        : qBadge.p1 + " P1 · " + (qlm.more ? "the " + qBadge.owed + " most urgent decisions" : qBadge.owed + " decisions owed in all"),
+        : qP1N + " P1 · " + qOwedN + " decisions owed in all",
       chainOpen: s.chainOpen, chainIcon: s.chainOpen ? "ph-caret-down" : "ph-caret-right",
       toastOn: !!s.toast, toast: s.toast, askedQuery: s.askedQuery,
       themeIcon: s.dark ? "ph-sun" : "ph-moon",
@@ -568,7 +597,7 @@ export const renderValsMethods = {
       toggleTheme: () => this.toggleTheme(),
       // Close the loop (logic/today.js): the Home strip and the Today page, from the queue's
       // open decisions; and the action on each drawer card (qCard above).
-      ...this.todayVals(s, decisionsOf(qPool), (d) => t(d.tone)),
+      ...this.todayVals(s, decisionsOf(qWhole), (d) => t(d.tone), qArchiveOf),
       // The global scope bar (scope.js): Country, Reset; the building and currency controls are
       // auth.js's bld* and `currencies` below.
       ...this.scopeVals(s),
@@ -837,9 +866,9 @@ export const renderValsMethods = {
       // (the first 60), the Critical ones filled. "—" until the queue has been read.
       owedN: qlm.live ? String(qBadge.owed) : "—",
       owedSub: qlm.live
-        // Thirty at most (queueLive QUEUE_MAX). When more wait behind them the line says these
-        // are the most urgent, so the figure is never read as the whole backlog.
-        ? (qlm.more ? "The " + qBadge.owed + " most urgent · " + qBadge.total + " in Critical"
+        // Thirty at most (queueLive QUEUE_MAX). When more wait behind them the line says of how
+        // many, so the figure is never read as the whole backlog.
+        ? (qlm.more ? "The " + qBadge.owed + " most urgent of " + qOwedN + " · " + qBadge.total + " in Critical"
           : qBadge.total + " in Critical · " + Math.max(0, qBadge.owed - qBadge.total) + " more across modules")
         : (s.homeLoading ? "Reading the decision queue…" : "The decision queue has not been read yet"),
       owedCells: qlm.live
@@ -847,196 +876,19 @@ export const renderValsMethods = {
         : [],
 
       isBuildings: s.signedIn && s.view === "buildings",
-      isBuilding: s.signedIn && s.view === "bld",
       useLegend: Object.keys(USE_TINT).map((k) => ({ label: k, color: USE_TINT[k].color, hatch: USE_TINT[k].hatch || "none" })),
 
+      // The Hoist Graph's circles and lines (graphLive.js glDiagram): only while its page is up.
+      ...(s.signedIn && s.view === "buildings" ? this.glDiagram(ccOn) : { gSize: { w: 0, h: 0 }, gNodes: [], gEdges: [] }),
+      gBox: this.glBox(),
       gCols: [],
-
-      gNodes: (() => {
-        const out = [];
-        const CW = 2560;
-        const clampL = (l, w) => Math.max(6, Math.min(CW - w - 6, parseFloat(l))) + "px";
-        const shaped = (arr) => arr.map((n) => {
-          const sq = n.shape === "square";
-          return Object.assign({}, n, {
-            labelLeft: clampL(n.labelLeft, parseFloat(n.labelW)),
-            bx: n.files ? n.cx + n.r * 0.70 - 10 : 0,
-            by: n.files ? n.cy - n.r * 0.70 - 10 : 0,
-            bOp: n.files ? "1" : "0",
-            bLeft: n.files ? (n.cx + n.r * 0.70 - 10) + "px" : "-999px",
-            bTop: n.files ? (n.cy - n.r * 0.70 - 10) + "px" : "-999px",
-            bText: n.files || "",
-            circleR: sq ? 0 : n.r,
-            rx: sq ? n.cx - n.r : 0, ry: sq ? n.cy - n.r : 0,
-            rw: sq ? n.r * 2 : 0,
-            rectOp: sq ? n.op : "0",
-            hx: sq ? n.cx - n.r - 5 : 0, hy: sq ? n.cy - n.r - 5 : 0,
-            hw: sq ? n.r * 2 + 10 : 0, haloOp: sq && n.halo ? "0.8" : "0"
-          });
-        });
-        // The hand-placed positions, filled with real buildings. `gBuilding` holds a
-        // name, so a saved selection can name a building this deployment does not have —
-        // the live selection falls back to the first one drawn rather than to nothing.
-        const HB = this.glHubs();
-        const sel = this.glSelected();
-        const selName = (sel && sel.name) || s.gBuilding;
-        const selKid = s.gChild;
-        const RAD = Math.PI / 180;
-
-        this.glShared().forEach((sh) => {
-          const mine = sh.links.indexOf(selName) > -1;
-          out.push({
-            cx: sh.cx, cy: sh.cy, r: sh.r,
-            fill: mine ? "var(--color-accent-900)" : "var(--color-bg)",
-            stroke: mine ? "var(--color-accent)" : "var(--color-neutral-700)",
-            sw: mine ? "2" : "1.3", dash: "0", op: "1",
-            glyph: "", glyphShow: "none", glyphSize: "10px", glyphFill: "transparent",
-            glyphLeft: "0px", glyphTop: "0px", glyphW: "0px",
-            labelLeft: (sh.cx - sh.r + 6) + "px", labelTop: (sh.cy - 18) + "px", labelW: (sh.r * 2 - 12) + "px",
-            align: "center", wrap: "normal", pe: "auto",
-            font: "var(--font-body)", fs: "11px",
-            fg: mine ? "var(--color-text)" : "var(--color-neutral-300)",
-            subFg: "var(--color-neutral-500)",
-            label: sh.label, sub: sh.sub + " · " + sh.links.length + " hubs",
-            click: () => this.setState({ gTable: sh.id })
-          });
-        });
-
-        HB.forEach((h) => {
-          const b = h.b;
-          const on = h.name === selName;
-          const r = on ? h.r + 6 : h.r;
-          out.push({
-            cx: h.cx, cy: h.cy, r: r,
-            fill: on ? "var(--color-accent)" : "var(--color-accent-900)",
-            stroke: "var(--color-accent)", sw: on ? "2.6" : "1.6", dash: "0", op: "1",
-            glyph: "", glyphShow: "none", glyphSize: "11px", glyphFill: "transparent",
-            glyphLeft: "0px", glyphTop: "0px", glyphW: "0px",
-            labelLeft: (h.cx - r + 10) + "px", labelTop: (h.cy - 24) + "px", labelW: (r * 2 - 20) + "px",
-            align: "center", wrap: "normal", pe: "auto",
-            font: "var(--font-body)", fs: on ? "13px" : "12px",
-            fg: on ? "var(--accent-ink)" : "var(--color-text)",
-            subFg: on ? "var(--accent-ink)" : "var(--color-neutral-500)",
-            label: h.name,
-            // The building's own key and its floor count as recorded, not as computed.
-            sub: (b.code || b.id || "") + (typeof b.floors === "number" ? " · " + b.floors + "f" : ""),
-            // The badge counted vectorised files bound to this node. Nothing reachable
-            // from this panel holds that, so it is absent rather than estimated.
-            files: "",
-            click: () => this.setState({ gBuilding: h.name, gChild: "asset", gTable: "building" })
-          });
-
-          CHILD_OF_BUILDING.forEach((k, i) => {
-            const a = h.ang[i] * RAD;
-            const cx = h.cx + Math.cos(a) * h.sat, cy = h.cy - Math.sin(a) * h.sat;
-            const kOn = on && selKid === k.id;
-            const t = GRAPH.find((g) => g.id === k.id);
-            const rr = kOn ? 27 : on ? 23 : 18;
-            out.push({
-              cx: cx, cy: cy, r: rr,
-              fill: kOn ? "var(--color-accent)" : "var(--color-bg)",
-              stroke: "var(--color-accent)", sw: kOn ? "2.4" : on ? "1.5" : "1.2", dash: "0",
-              op: on ? "1" : "0.66",
-              glyph: k.glyph, glyphShow: "flex", glyphSize: on ? "10px" : "9px",
-              glyphFill: kOn ? "var(--accent-ink)" : "var(--color-accent)",
-              glyphLeft: (cx - rr) + "px", glyphTop: (cy - rr) + "px", glyphW: (rr * 2) + "px",
-              labelLeft: (cx - 66) + "px", labelTop: (cy + rr + 5) + "px", labelW: "132px", align: "center",
-              wrap: "nowrap", pe: on ? "auto" : "none",
-              font: "ui-monospace, monospace", fs: "10.5px",
-              fg: "var(--color-text)", subFg: "var(--color-neutral-500)",
-              label: on ? t.tbl : "",
-              // The relation, and beside it what this building actually has on that branch
-              // — "?" where nobody counted it, which is not the same as none.
-              sub: on && !kOn ? k.rel + " · " + this.glCountText(b, k.id) : "",
-              files: "",
-              click: () => this.setState({ gBuilding: h.name, gChild: k.id, gTable: k.id })
-            });
-
-            if (!kOn) return;
-            const subs = SUB[k.id] || [];
-            subs.forEach((sb, j) => {
-              const spread = (j - (subs.length - 1) / 2) * 48 * RAD;
-              const a2 = a + spread;
-              const scx = h.cx + Math.cos(a2) * (h.sat + 158), scy = h.cy - Math.sin(a2) * (h.sat + 158);
-              const st = GRAPH.find((g) => g.id === sb.id);
-              out.push({
-                cx: scx, cy: scy, r: 16,
-                fill: sb.join ? "var(--color-accent-900)" : "var(--color-bg)",
-                stroke: "var(--color-accent)", sw: "1.3", dash: sb.join ? "3 3" : "0", op: "1",
-                glyph: sb.glyph, glyphShow: "flex", glyphSize: "9px", glyphFill: "var(--color-accent)",
-                glyphLeft: (scx - 16) + "px", glyphTop: (scy - 16) + "px", glyphW: "32px",
-                labelLeft: (scx - 72) + "px", labelTop: (scy + 21) + "px", labelW: "144px", align: "center",
-                wrap: "nowrap", pe: "auto",
-                font: "ui-monospace, monospace", fs: "10.5px", fg: "var(--color-text)",
-                subFg: "var(--color-neutral-500)",
-                label: st.tbl, sub: sb.on + " · " + this.glCountText(b, sb.id),
-                files: "",
-                click: () => this.setState({ gTable: sb.id })
-              });
-            });
-          });
-        });
-        return shaped(out);
-      })(),
-
-      gEdges: (() => {
-        const out = [];
-        const HB = this.glHubs();
-        const selNow = this.glSelected();
-        const selName = (selNow && selNow.name) || s.gBuilding, selKid = s.gChild;
-        const RAD = Math.PI / 180;
-
-        this.glShared().forEach((sh) => {
-          sh.links.forEach((nm) => {
-            const h = HB.find((x) => x.name === nm);
-            if (!h) return;
-            const on = nm === selName;
-            const dx = sh.cx - h.cx, dy = sh.cy - h.cy, L = Math.sqrt(dx * dx + dy * dy) || 1;
-            out.push({
-              d: "M" + (h.cx + (dx / L) * (h.r + 6)) + " " + (h.cy + (dy / L) * (h.r + 6)) +
-                 " L" + (sh.cx - (dx / L) * sh.r) + " " + (sh.cy - (dy / L) * sh.r),
-              stroke: on ? "var(--color-accent)" : "var(--color-neutral-700)",
-              w: on ? "2" : "1.3", dash: "3 6", op: on ? "0.9" : "0.5"
-            });
-          });
-        });
-
-        HB.forEach((h) => {
-          const on = h.name === selName;
-          CHILD_OF_BUILDING.forEach((k, i) => {
-            const a = h.ang[i] * RAD;
-            const cx = h.cx + Math.cos(a) * h.sat, cy = h.cy - Math.sin(a) * h.sat;
-            const kOn = on && selKid === k.id;
-            const rr = kOn ? 27 : on ? 23 : 18;
-            out.push({
-              d: "M" + (h.cx + Math.cos(a) * (on ? h.r + 6 : h.r)) + " " + (h.cy - Math.sin(a) * (on ? h.r + 6 : h.r)) +
-                 " L" + (cx - Math.cos(a) * rr) + " " + (cy + Math.sin(a) * rr),
-              stroke: "var(--color-accent)", w: kOn ? "2.2" : on ? "1.5" : "1.2", dash: "0", op: on ? "1" : "0.55"
-            });
-            if (!kOn) return;
-            (SUB[k.id] || []).forEach((sb, j) => {
-              const subs = SUB[k.id];
-              const a2 = a + (j - (subs.length - 1) / 2) * 48 * RAD;
-              const scx = h.cx + Math.cos(a2) * (h.sat + 158), scy = h.cy - Math.sin(a2) * (h.sat + 158);
-              const dx = scx - cx, dy = scy - cy, L = Math.sqrt(dx * dx + dy * dy) || 1;
-              out.push({
-                d: "M" + (cx + (dx / L) * rr) + " " + (cy + (dy / L) * rr) +
-                   " L" + (scx - (dx / L) * 16) + " " + (scy - (dy / L) * 16),
-                stroke: "var(--color-accent)", w: "1.5", dash: sb.join ? "3 4" : "0", op: "0.9"
-              });
-            });
-          });
-        });
-        return out;
-      })(),
-
       gEdgeLabels: [], /* relationships ride on the nodes and the schema panel */
 
       // Canonical destination table for whatever is selected, plus the three
       // snapshots behind it. Named by date and build so "which one am I taking"
       // needs no explanation.
       exportT: (() => {
-        const n = GRAPH.find((x) => x.id === gTableId) || GRAPH[4];
+        const n = GRAPH_V.find((x) => x.id === gTableId) || GRAPH[4];
         const b = this.glSelected();
         const t = this.glTable(n.id);
         const counted = typeof t.rows === "number";
@@ -2101,13 +1953,18 @@ export const renderValsMethods = {
           parentSub: parentSel ? INK : "var(--color-neutral-500)",
           pkBg: parentSel ? "var(--color-bg)" : OK,
           pkFg: parentSel ? OK : INK,
-          children: CHILD_OF_BUILDING.map((k) => {
-            const t = GRAPH.find((g) => g.id === k.id);
+          children: gMine.map((k) => {
+            // A branch with a table of its own (floors) or one that only gathers (leasing).
+            const t = k.table ? GRAPH_V.find((g) => g.id === k.id) : null;
             const open = s.gChild === k.id;
-            const sel = s.gTable === k.id;
-            const subs = SUB[k.id] || [];
+            const sel = k.table && s.gTable === k.id;
+            const gathered = k.leaves.map((l) => this.glCount(b, l.id)).filter((c) => c.counted);
             return {
-              tbl: t.tbl, glyph: k.glyph, rel: k.rel, pk: t.pk, rows: line(k.id, k.unit),
+              tbl: t ? t.tbl : k.label.toLowerCase(), glyph: k.glyph,
+              rel: t ? k.rel : k.leaves.length + (k.leaves.length === 1 ? " record type" : " record types"), on: "",
+              pk: t ? t.pk : "building_id", pkLabel: t ? "PK " : "FK ",
+              rows: t ? line(k.id, k.label.toLowerCase())
+                : gathered.length ? NUM(gathered.reduce((n, c) => n + c.n, 0)) + " records" : "not counted",
               arrow: open ? "▾" : "▸",
               bg: sel ? OK : "transparent",
               fg: sel ? INK : "var(--color-text)",
@@ -2117,13 +1974,13 @@ export const renderValsMethods = {
               pkBg: sel ? "var(--color-bg)" : "var(--color-neutral-900)",
               pkFg: sel ? OK : "var(--color-accent-300)",
               openShow: open ? "flex" : "none", vectors: [],
-              toggle: () => this.setState((p) => ({ gChild: p.gChild === k.id && p.gTable === k.id ? null : k.id, gTable: k.id })),
-              subs: subs.map((sb) => {
-                const st = GRAPH.find((g) => g.id === sb.id);
+              toggle: () => this.setState((p) => ({ gChild: p.gChild === k.id && (!t || p.gTable === k.id) ? null : k.id, gTable: t ? k.id : p.gTable })),
+              subs: k.leaves.map((sb) => {
+                const st = GRAPH_V.find((g) => g.id === sb.id) || { tbl: sb.id, pk: "id" };
                 const ssel = gTableId === sb.id;
                 return {
-                  tbl: st.tbl, glyph: sb.glyph, rel: sb.rel, on: sb.on, pk: st.pk,
-                  rows: line(sb.id, UNITS[sb.id]),
+                  tbl: st.tbl, glyph: sb.glyph, rel: sb.rel || sb.label, on: sb.on || "building_id", pk: st.pk,
+                  rows: line(sb.id, UNITS[sb.id] || "rows"),
                   bg: ssel ? OK : "transparent",
                   fg: ssel ? INK : "var(--color-text)",
                   sub: ssel ? INK : "var(--color-neutral-500)",
@@ -2141,10 +1998,10 @@ export const renderValsMethods = {
 
       gCrumbs: (() => {
         const path = [];
-        let cur = GRAPH.find((n) => n.id === gTableId) || GRAPH[4];
-        const up = (id) => { const e = GRAPH_EDGES.find((x) => x[0] === id); return e ? e[1] : null; };
+        let cur = GRAPH_V.find((n) => n.id === gTableId) || GRAPH[4];
+        const up = (id) => { const e = GRAPH_EDGES_V.find((x) => x[0] === id); return e ? e[1] : null; };
         let guard = 0;
-        while (cur && guard++ < 5) { path.unshift(cur); const p = up(cur.id); cur = p ? GRAPH.find((n) => n.id === p) : null; }
+        while (cur && guard++ < 5) { path.unshift(cur); const p = up(cur.id); cur = p ? GRAPH_V.find((n) => n.id === p) : null; }
         return path.map((n, i) => ({
           label: n.tbl, sep: i < path.length - 1 ? "›" : "",
           color: i === path.length - 1 ? "var(--color-accent)" : "var(--color-neutral-400)",
@@ -2152,9 +2009,9 @@ export const renderValsMethods = {
         }));
       })(),
       tbl: (() => {
-        const n = GRAPH.find((x) => x.id === gTableId) || GRAPH[4];
-        const kids = GRAPH_EDGES_V.filter((e) => e[1] === n.id).map((e) => GRAPH.find((x) => x.id === e[0]));
-        const pars = GRAPH_EDGES_V.filter((e) => e[0] === n.id).map((e) => GRAPH.find((x) => x.id === e[1]));
+        const n = GRAPH_V.find((x) => x.id === gTableId) || GRAPH[4];
+        const kids = GRAPH_EDGES_V.filter((e) => e[1] === n.id).map((e) => GRAPH_V.find((x) => x.id === e[0])).filter(Boolean);
+        const pars = GRAPH_EDGES_V.filter((e) => e[0] === n.id).map((e) => GRAPH_V.find((x) => x.id === e[1])).filter(Boolean);
         const live = this.glTable(n.id);
         return {
           name: live.table,
@@ -2174,7 +2031,7 @@ export const renderValsMethods = {
             name: k.tbl,
             rows: (() => { const t = this.glTable(k.id); return typeof t.rows === "number" ? NUM(t.rows) : "?"; })(),
             on: "on " + n.pk,
-            click: () => this.setState({ gTable: k.id, gChild: CHILD_OF_BUILDING.some((c) => c.id === k.id) ? k.id : s.gChild })
+            click: () => this.setState({ gTable: k.id, gChild: (gTree.find((br) => br.id === k.id || br.leaves.some((l) => l.id === k.id)) || {}).id || s.gChild })
           })),
           leafShow: kids.length ? "none" : "block",
           parentShow: pars.length ? "flex" : "none",
@@ -2197,7 +2054,7 @@ export const renderValsMethods = {
         { value: "—", label: "buildings · register unreachable", color: "var(--color-neutral-500)" },
         { value: "—", label: "documents · register unreachable", color: "var(--color-neutral-500)" }
       ],
-      graphNote: this.glHubNote(),
+      graphNote: this.glNote(),
       graphLegend: [
         { label: "selected — click any node to expand", fill: "var(--color-accent)", stroke: "0", radius: "50%" },
         { label: "direct child · carries the building key", fill: "var(--color-bg)", stroke: "1.4px solid var(--color-accent)", radius: "50%" },
@@ -2205,7 +2062,7 @@ export const renderValsMethods = {
         { label: "reaches a building only indirectly", fill: "var(--color-accent-900)", stroke: "1.4px dashed var(--color-accent)", radius: "50%" },
         { label: "counts beside each node are read from the graph; “?” means that branch is not counted", fill: "var(--color-bg)", stroke: "1.2px dashed var(--color-neutral-700)", radius: "3px" }
       ],
-      graphCodes: "FL floors · AS assets · DO documents · CO contracts · EQ equipment · ME meters · WO work orders · " + (ccOn ? "CE certificates · " : "") + "SP spaces · IN invoices",
+      graphCodes: "FL floors · AS assets · DO documents · CO contracts · EQ equipment · ME meters · WO work orders · " + (ccOn ? "CE certificates · " : "") + "SP spaces · IN invoices" + this.glCodes(ccOn),
       graphHops: [
         { n: "1", node: "Building", rel: ":HAS_FLOOR", gives: "the regulation pack and the benchmark it is held to" },
         { n: "2", node: "Floor", rel: ":HAS_ASSET", gives: "area by use, so consumption can be normalised" },
@@ -2241,7 +2098,6 @@ export const renderValsMethods = {
       ...this.drVals(),
       ...this.bgVals(),
       ...this.bpVals(),
-      ...this.bdVals(),
 
       navWidth: s.navOpen ? "248px" : "52px",
       // The navigator is always 248px and is shown down to its 52px rail by clipping, not by
@@ -3173,33 +3029,43 @@ export const renderValsMethods = {
         : s.spError ? "Saved spaces unavailable — they could not be reached." : "",
       navSpaceNoteTip: s.spError || "",
 
-      // The navigator's Sessions as the Hoistra v2 prototype draws them (14 Dec 2026): a row of
-      // category chips, All and then one per space with its count; each session carries its
-      // category as a tag that files it; the folder button adds a category. A category IS a
-      // space (spaceTargets, fileMany, the New space form): nothing is kept twice.
+      // The navigator's Sessions (14 Dec 2026, reshaped 24 Dec): a session is one quiet line, and
+      // its ⋯ menu files it under a category or deletes it. The categories, All and then one per
+      // space with its count, are a menu behind the button in the Sessions heading, which names
+      // the one being listed: laid out on the rail they grew with every category added.
+      // A category IS a space (spaceTargets, fileMany, the New space form): nothing is kept twice.
       ...(() => {
         const catOf = (q) => spaceTargets.find((sp) => inSpace(q, sp)) || null;
         const filt = s.navSessFilter && spaceTargets.some((sp) => sp.key === s.navSessFilter) ? s.navSessFilter : null;
         const shown = filt ? mySessions.filter((q) => inSpace(q, spaceTargets.find((sp) => sp.key === filt))) : mySessions;
+        const counted = spaceTargets.map((sp) => ({ key: sp.key, label: sp.name, n: mySessions.filter((q) => inSpace(q, sp)).length }));
         return {
+          // All, then the categories that hold something, then the empty ones.
           navSessChips: [{ key: null, label: "All", n: mySessions.length }]
-            .concat(spaceTargets.map((sp) => ({ key: sp.key, label: sp.name, n: mySessions.filter((q) => inSpace(q, sp)).length })))
-            .map((ch) => Object.assign(ch, { on: filt === ch.key, pick: () => this.setState({ navSessFilter: ch.key }) })),
+            .concat(counted.filter((ch) => ch.n), counted.filter((ch) => !ch.n))
+            .map((ch) => Object.assign(ch, { on: filt === ch.key, empty: !ch.n, pick: () => this.setState({ navSessFilter: ch.key }) })),
           navSessions: shown.slice(0, 8).map((q) => {
             const cat = catOf(q);
+            // Where it was filed by hand, which is what "Remove from" undoes. An unfiled chat
+            // still shows under the engine that answered it (cat).
+            const filed = q.spaceId ? spaceTargets.find((sp) => sp.key === q.spaceId) || null : null;
+            const at = filed || cat;
             return {
               id: q.id,
               label: q.title || q.label,
-              when: ago(q.at),
+              // Short on the rail ("3h") so the question keeps the width; in full on hover.
+              when: agoShort(q.at), whenFull: ago(q.at),
               icon: sessionIcon(q),
               active: q.kind === "chat" && s.sessionId === q.id && s.view === "chat",
               click: () => this.openSession(q.id),
               remove: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.deleteSession(q.id); },
-              // The tag: the space it is filed in (or the engine space that answered it), and
-              // a pick that files it. "Unsorted" takes it out of its space.
+              // Its category: the space it is filed in (or the engine space that answered it).
+              // The ⋯ menu lists every category with this one ticked; file(key) files it and
+              // file(null) takes it out of the space it was filed in.
               cat: cat ? cat.name : "Unsorted", catKey: q.spaceId || "",
-              catOpts: [{ v: "", l: "Unsorted" }].concat(spaceTargets.map((sp) => ({ v: sp.key, l: sp.name }))),
-              setCat: (e) => fileMany([q.id], e.target.value || null)
+              filedName: filed ? filed.name : "",
+              cats: spaceTargets.map((sp) => ({ key: sp.key, name: sp.name, icon: sp.icon, on: !!at && at.key === sp.key })),
+              file: (key) => fileMany([q.id], key || null)
             };
           }),
           navSessionsEmpty: !mySessions.length,
@@ -3227,7 +3093,7 @@ export const renderValsMethods = {
         { label: "Value Ledger", icon: "ph-coins", key: "ledger", count: "" }
       ].map((n) => {
         const active = (s.view === "module" && s.module === n.key)
-          || ((s.view === "buildings" || s.view === "bld") && n.key === "buildings_user")
+          || (s.view === "buildings" && n.key === "buildings_user")
           || (s.view === "cc" && n.key === "compliance")
           || ((s.view === "vp" || s.view === "vh") && n.key === "vendors")
           || (s.view === "ledger" && n.key === "ledger");
@@ -3771,22 +3637,42 @@ export const renderValsMethods = {
       // What is on screen: Critical (the P1s, at most CRITICAL_MAX), or every open decision from
       // Home's "Decisions owed to you" — one list either way, in the model's order (priority, then age).
       queueTitle: s.queueAll ? "Decisions owed to you" : "Critical",
-      queueItems: qShown.map(qCard),
+      queueItems: (s.queueAll ? qPage.rows : qShown).map(qCard),
       queueListLabel: s.queueAll
-        ? "All · " + qShown.length
-        : "P1 · " + qShown.length + (p1Of(filterQueue(qPool, qFilter)).length > qShown.length ? " of " + p1Of(filterQueue(qPool, qFilter)).length + ", oldest first" : ""),
+        ? "All · " + qPage.count
+        : "P1 · " + qShown.length + (p1Of(filterQueue(qWhole, qFilter)).length > qShown.length ? " of " + p1Of(filterQueue(qWhole, qFilter)).length + ", oldest first" : ""),
+      queueMoreShow: qMore,
+      queueMoreLabel: qPage.label,
+      queueMore: () => this.setState({ queueShown: qPage.next }),
+      // Under Critical's ten: the way to everything else, where the reader ends up.
+      queueViewAllShow: qlm.live && !s.queueAll && qOwedN > criticalOf(qWhole).length,
+      queueViewAllLabel: "View all " + qOwedN + " decisions",
+      // Some of the queue could not be read (queueLive.queueReadRest).
+      queueCutNote: qlm.live && qlm.cut ? "Some of the older items could not be read, so this may not be every decision." : "",
       queueListShow: qlm.live && qShown.length ? "block" : "none",
       // From Critical to the rest, and back; only when there is a rest to see.
-      queueSwitchShow: qlm.live && (s.queueAll || decisionsOf(qPool).length > criticalOf(qPool).length) ? "inline-flex" : "none",
-      queueSwitchLabel: s.queueAll ? "Back to Critical" : (qlm.more ? "The " + decisionsOf(qPool).length + " most urgent decisions" : "All " + decisionsOf(qPool).length + " decisions owed"),
-      queueSwitch: () => this.setState((p) => ({ queueAll: !p.queueAll })),
+      queueSwitchShow: qlm.live && (s.queueAll || qOwedN > criticalOf(qWhole).length) ? "inline-flex" : "none",
+      queueSwitchLabel: s.queueAll ? "Back to Critical" : "View all " + qOwedN,
+      queueSwitch: () => this.setState((p) => ({ ...qFirstPage, queueAll: !p.queueAll })),
+      // Archived by this person, shown on request; counted nowhere.
+      queueArchivedShow: qlm.live && qArchived.length > 0,
+      queueArchivedNote: qArchived.length + " archived by you · still pending for everyone else",
+      queueArchivedToggleLabel: s.queueShowArchived ? "Hide archived" : "Show archived",
+      queueToggleArchived: () => this.setState((p) => ({ queueShowArchived: !p.queueShowArchived, queueArchShown: QUEUE_PAGE })),
+      queueArchivedItems: s.queueShowArchived ? qArchPage.rows.map((d) => ({
+        key: d.key, title: d.title, meta: d.meta, module: d.module, priority: d.priority || "", icon: d.icon,
+        color: t(d.tone).color, archived: true, restore: () => this.queueRestoreItem(d)
+      })) : [],
+      queueArchivedMoreShow: !!s.queueShowArchived && qArchPage.more,
+      queueArchivedMoreLabel: qArchPage.label,
+      queueArchivedMore: () => this.setState({ queueArchShown: qArchPage.next }),
       // Snoozed urgent items, shown apart on request; counted nowhere.
       queueSnoozedItems: s.queueShowSnoozed ? filterQueue(qSnoozedPool, qFilter).map(qCard) : [],
       // Counted from the cards that chip would put on screen in this view (Critical, or every
       // decision); a module with nothing in it is not offered, unless it is the one picked (so
       // the way back to All is never lost).
       queueFilterOpts: queueFiltersFor(instReports).map((f) => {
-        const n = qInMode(filterQueue(qPool, f)).length;
+        const n = qInMode(filterQueue(qWhole, f)).length;
         return { f: f, n: n };
       }).filter((x) => x.f === "All" || x.n > 0 || x.f === qFilter).map(({ f, n }) => {
         const on = qFilter === f;

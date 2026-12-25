@@ -189,6 +189,32 @@ BRANCH_PAGE: dict[str, str] = {
     "compliance_certificates": "compliance", "certificates": "compliance",
     "work_orders": "ops",
     "contracts": "vendors", "contract_parameters": "vendors", "invoices": "vendors",
+    # The registers beside them (engines/energy/graph_registers.REGISTERS). The property
+    # records are the Buildings page's, as GET /buildings/{id}/property already has them.
+    "building_sections": "buildings",
+    "units": "buildings", "leases": "buildings", "tenants": "buildings",
+    "tenant_ledger": "buildings", "floorplans": "buildings",
+    "budget_actuals": "buildings", "invoice_payments": "buildings", "loans": "buildings",
+    "loan_insurance_requirements": "buildings", "insurance_policies": "buildings",
+    "insurance_claims": "buildings", "property_tax_assessments": "buildings",
+    "property_valuations": "buildings", "ownership_transfers": "buildings",
+    "acquisition_assessments": "buildings",
+    "capex_projects": "buildings", "capex_project_assets": "buildings",
+    "employees": "buildings", "staff_shifts": "buildings", "timesheets": "buildings",
+    "staff_overtime_snapshots": "buildings", "staff_monthly_summaries": "buildings",
+    "affordable_programs": "buildings", "agency_inspections": "buildings",
+    "inspection_deficiencies": "buildings", "tenant_recertifications": "buildings",
+    "subsidy_receivables": "buildings",
+    "building_profiles": "buildings", "building_kpi_snapshots": "buildings",
+    "building_violations": "compliance", "regulatory_filings": "compliance",
+    "energy_tariff_history": "buildings",
+    "meter_readings": "energy", "usage_expectations": "energy", "utility_bills": "energy",
+    "energy_supply_contracts": "energy", "weather_degree_days": "energy",
+    "bms_trends": "energy", "chiller_design_specs": "energy",
+    "chiller_performance_readings": "energy",
+    "asset_warranties": "assets", "asset_readings": "assets",
+    "maintenance_plans": "ops", "ppm_visits": "ops", "inspections": "ops",
+    "vendor_contracts": "vendors",
 }
 HOIST_DOMAIN_PAGE: dict[str, str] = {
     "assets": "assets", "compliance": "compliance", "contracts": "vendors",
@@ -260,6 +286,50 @@ def building_tree(tree: dict[str, Any], pages: Pages) -> dict[str, Any]:
         total_records=sum(int(b.get("count") or 0) for b in flat),
         unavailable=[b.get("table") for b in flat
                      if not b.get("available") and not b.get("withheld")],
+    )
+
+
+def graph_registers(out: dict[str, Any], pages: Pages) -> dict[str, Any]:
+    """The graph's other registers: only those the caller's pages own, and their counts."""
+    if pages is None or not isinstance(out, dict) or not isinstance(out.get("registers"), list):
+        return out
+    kept = [r for r in out["registers"] if BRANCH_PAGE.get(str(r.get("table"))) in pages]
+    names = {r["table"] for r in kept}
+    groups = {r.get("group") for r in kept}
+    return dict(
+        out,
+        registers=[dict(r, parent=r.get("parent") if r.get("parent") in names else None)
+                   for r in kept],
+        groups=[g for g in out.get("groups") or [] if g.get("key") in groups],
+        counts={b: {t: n for t, n in c.items() if t in names}
+                for b, c in (out.get("counts") or {}).items()},
+        uncounted=[t for t in out.get("uncounted") or [] if t in names],
+        present={t: b for t, b in (out.get("present") or {}).items() if t in names},
+        # Counted over registers the caller may not hold, so it is not theirs to be told.
+        relationships=None,
+    )
+
+
+#: What a floor holds that is not a register of its own name (graph_registers.FLOOR_KINDS).
+_FLOOR_KIND_PAGE = {"tenants": "buildings"}
+
+
+def building_floors(out: dict[str, Any], pages: Pages) -> dict[str, Any]:
+    """A building's floors, each with only the kinds of record the caller's pages own."""
+    if pages is None or not isinstance(out, dict) or not isinstance(out.get("floors"), list):
+        return out
+
+    def held(kind: Any) -> bool:
+        return (_FLOOR_KIND_PAGE.get(str(kind)) or BRANCH_PAGE.get(str(kind))) in pages
+
+    def narrowed(counts: dict[str, int] | None) -> dict[str, int]:
+        return {k: n for k, n in (counts or {}).items() if held(k)}
+
+    return dict(
+        out, kinds=[k for k in out.get("kinds") or [] if held(k.get("key"))],
+        floors=[dict(f, counts=narrowed(f.get("counts"))) for f in out["floors"]],
+        unplaced=narrowed(out.get("unplaced")),
+        unread=[k for k in out.get("unread") or [] if held(k)],
     )
 
 

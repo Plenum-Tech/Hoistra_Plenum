@@ -399,10 +399,9 @@ def _subject_on_record() -> Any:
     return and_(subject_there, payload_vendor_live)
 
 
-#: How many rows are read for a caller held to some pages, before the unheld ones are dropped.
-_PAGE_FILTER_READ = 500
-#: How many of the company's newest rows a building-narrowed queue is cut from (15 Dec 2026: a company
-#: holds ~2,800 pending items; narrowing the newest 500 left a portfolio's older ones out).
+#: How many of the company's newest rows a narrowed queue is cut from, when the caller holds some
+#: buildings or some pages (15 Dec 2026: a company holds ~2,800 pending items; narrowing the newest
+#: 500 left a portfolio's older ones out).
 _SCOPED_READ = 3000
 
 
@@ -426,8 +425,12 @@ async def list_queue(
     status: str | None = "pending",
     source_feature: str | None = None,
     limit: int = 100,
+    offset: int = 0,
     scope: Any | None = None,
 ) -> list[ApprovalsQueueItem]:
+    # ``offset`` starts the page further back, so a caller can read past the newest 500 (25 Dec
+    # 2026): the decision queue ranks the oldest first, and those were the ones never read.
+    #
     # A caller held to some pages keeps only the rows those pages own (shared/page_filter.py).
     # The cut to `limit` is made after that, from a wider read, so held rows that sit behind
     # unheld ones are not lost. A caller with every page reads exactly what they always did.
@@ -436,9 +439,15 @@ async def list_queue(
     # the newest `limit` rows of the whole company, narrowed afterwards, left a portfolio's older
     # items out of its own queue.
     restricted = scope is not None and getattr(scope, "restricted", False)
-    read = max(int(limit), _SCOPED_READ) if restricted else limit if pages is None else max(int(limit), _PAGE_FILTER_READ)
+    # Narrowed after the read, so for those callers the page is cut here and not in the SQL.
+    narrowed = restricted or pages is not None
+    end = int(offset) + int(limit)
+    # The id settles items raised in the same instant, so two pages never share one.
     q = (select(ApprovalsQueueItem).where(_subject_on_record())
-         .order_by(ApprovalsQueueItem.created_at.desc()).limit(read))
+         .order_by(ApprovalsQueueItem.created_at.desc(), ApprovalsQueueItem.id.desc())
+         .limit(max(end, _SCOPED_READ) if narrowed else limit))
+    if offset and not narrowed:
+        q = q.offset(int(offset))
     if organization_id:
         q = q.where(ApprovalsQueueItem.organization_id == organization_id)
     if status:
@@ -450,7 +459,7 @@ async def list_queue(
         items = await _restrict_queue_by_building(session, items, scope)
     if pages is not None:
         items = page_filter.approvals(items, pages)
-    return items[:limit]
+    return items[int(offset):end] if narrowed else items[:limit]
 
 
 async def _restrict_queue_by_building(

@@ -98,8 +98,8 @@ test('a badge count stops at the cap', () => {
 
 test('the controller builds its queue through the shortlist, and the navigator caps its counts', () => {
   const q = fs.readFileSync(new URL('../src/logic/queueLive.js', import.meta.url), 'utf8');
-  assert.match(q, /const model = shortlistQueue\(scopeQueue\(shapeLiveQueue\(/);
-  assert.match(q, /instanceReports\(s\)\), this\.queueSnoozesHere\(\)\);/);
+  assert.match(q, /const model = shortlistQueue\(splitArchived\(scopeQueue\(shapeLiveQueue\(/);
+  assert.match(q, /instanceReports\(s\)\), this\.queueArchiveHere\(\)\), this\.queueSnoozesHere\(\)\);/);
   const r = fs.readFileSync(new URL('../src/logic/renderVals.js', import.meta.url), 'utf8');
   const nav = r.slice(r.indexOf('navSections: s.role === "admin"'), r.indexOf('label: "Value Ledger"'));
   ['compliance', 'vendors', 'energy', 'ops'].forEach((k) => assert.match(nav, new RegExp('capCount\\(spm\\.byKey\\.' + k)));

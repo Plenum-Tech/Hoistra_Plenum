@@ -624,10 +624,13 @@ export const buildingsLiveMethods = {
       graphStatsLive: (() => {
         const sh = s.bldShape;
         const docs = rows.reduce((t, b) => t + (((b.counts || {}).documents) || 0), 0);
+        // The graph's own tables, and the registers read beside them that it does not count.
+        const more = ((s.glRegs && s.glRegs.registers) || []).filter((r) => !sh || (sh.table_names || []).indexOf(r.table) < 0);
+        const cols = more.reduce((t, r) => t + (r.columns || []).length, 0);
         return [
-          { value: sh ? String(sh.tables) : "—", label: "tables", color: "var(--color-text)" },
-          { value: sh ? String(sh.columns) : "—", label: "columns", color: "var(--color-text)" },
-          { value: sh ? String(sh.relationships) : "—", label: "relationships", color: "var(--color-text)" },
+          { value: sh ? String(sh.tables + more.length) : "—", label: "tables", color: "var(--color-text)" },
+          { value: sh ? String(sh.columns + cols) : "—", label: "columns", color: "var(--color-text)" },
+          { value: sh ? String(sh.relationships + ((s.glRegs && s.glRegs.relationships) || 0)) : "—", label: "relationships", color: "var(--color-text)" },
           { value: String(rows.length), label: "buildings", color: "var(--color-accent)" },
           { value: String(docs), label: "bound documents", color: "var(--color-text)" }
         ];

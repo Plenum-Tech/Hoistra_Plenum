@@ -84,7 +84,7 @@ test('Critical is the P1s; the pill counts them; Decisions owed counts them all'
   assert.equal(v.queueHeadLine, '1 P1 · 3 decisions owed in all');
   assert.equal(v.owedN, '3');
   assert.equal(v.queueSwitchShow, 'inline-flex', 'two more are owed outside Critical');
-  assert.equal(v.queueSwitchLabel, 'All 3 decisions owed');
+  assert.equal(v.queueSwitchLabel, 'View all 3');
   const all = v.queueFilterOpts.find((f) => f.label === 'All');
   assert.equal(all.n, '1', 'the chips count the cards on screen');
   cleanup();
@@ -108,7 +108,7 @@ test('Critical stops at ten P1s, oldest first; a P2 never enters it; Decisions o
   assert.equal(v.owedCells.length, 15);
   assert.equal(v.owedCells.filter((x) => x.bg === 'var(--st-risk)').length, 10, 'the Critical ones are filled');
   assert.equal(v.queueListLabel, 'P1 · 10 of 13, oldest first');
-  assert.equal(v.queueSwitchLabel, 'All 15 decisions owed');
+  assert.equal(v.queueSwitchLabel, 'View all 15');
   v.openOwed();
   v = c.renderVals();
   assert.equal(c.state.queueOpen, true);

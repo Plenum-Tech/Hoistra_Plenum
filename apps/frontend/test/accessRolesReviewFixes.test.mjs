@@ -105,22 +105,8 @@ test('pages learned from a token refresh reload the registers', () => {
   assert.equal(loads, 1);
 });
 
-test('a building\'s cost drivers are the Assets page\'s: not asked for, and no error, without it', async () => {
+// The Buildings section stopped reading cost drivers on 25 Dec 2026 ("What it is costing" was
+// taken out); the Assets page still does, so the rule on the endpoint stands.
+test('a building\'s cost drivers are the Assets page\'s', () => {
   assert.deepEqual(A.pagesForRequest(B.ops, '/api/energy/buildings/b1/cost-drivers', B), ['assets']);
-  const { energyApi } = await import('../src/api/energy.js');
-  const asked = [];
-  const real = energyApi.costDrivers;
-  energyApi.costDrivers = async (id) => { asked.push(id); return { drivers: [{ asset: 'AHU-1' }] }; };
-  try {
-    const x = quiet(new HoistraLogic(), BOOT.concat(['loadLiveData', 'resetLiveData']));
-    x.authEnter({ ok: true, user: role(['buildings']), tokens: { access_token: 'a', refresh_token: 'r' } });
-    await x.bgLoadCost('b1');
-    assert.deepEqual(asked, []);
-    assert.equal((x.state.bgCost.b1 || {}).error, undefined);
-    assert.equal(!!(x.state.bgCost.b1 || {}).loading, false);
-    x.setState({ account: role(['buildings', 'assets']), bgCost: {} });
-    await x.bgLoadCost('b1');
-    assert.deepEqual(asked, ['b1']);
-    assert.deepEqual(x.state.bgCost.b1, { drivers: [{ asset: 'AHU-1' }] });
-  } finally { energyApi.costDrivers = real; }
 });

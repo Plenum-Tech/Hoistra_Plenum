@@ -14,7 +14,7 @@ import { instanceReports, instanceShowsModule } from './instances.js';
 const IN_FLIGHT_GUARDS = [
   '_ccLoading', '_homeLoading', '_vpLoading', '_bldLoading', '_shapeLoading',
   '_enLoading', '_enPosLoading', '_asLiveLoading', '_asCondLoading', '_asCondSeeded', '_mxLiveLoading', '_spLoading',
-  '_glTablesLoading', '_usLiveLoading', '_rpLoading', '_mgListLoading', '_cronLoading', '_vmLoading', '_vbLoading'
+  '_glTablesLoading', '_glRegsLoading', '_usLiveLoading', '_rpLoading', '_mgListLoading', '_cronLoading', '_vmLoading', '_vbLoading'
 ];
 
 export const coreMethods = {
@@ -221,6 +221,7 @@ export const coreMethods = {
     this.setState({
       ccLive: null, ccLoading: false, ccError: "", ccLoadedAt: null, ccLastScan: null,
       homeRaw: null, homeLoading: false, homeError: "", homeLoadedAt: null,
+      queueRest: null, queueArchive: null, queueArmed: null,
       vpRaw: null, vpLoading: false, vpError: "", vpLoadedAt: null, vpEv: null, vpEvMonths: {},
       vmRows: null, vmSource: null, vmError: "", vmLoading: false,
       vbRows: null, vbAvailable: null, vbError: "", vpAssignName: "", vpAssignBusy: false,
@@ -229,6 +230,8 @@ export const coreMethods = {
       vhFlow: null, vhSaving: false, vhSavingKey: null, vhAreaQ: "",
       vpDirQ: "", vpDirFilter: "All", hgBuilding: null, hgArea: null,
       bldLive: null, bldLoading: false, bldError: "", bldLoadedAt: null, bldMeta: null,
+      // The Hoist Graph's other registers and the floors read with them are one company's.
+      glRegs: null, glRegsError: false, glFloors: {},
       enAnomLive: null, enMetersLive: null, enFloorsLive: null, enEquip: null, enLoading: false, enError: "", enLoadedAt: null, enPosByCc: {},
       asLive: null, asLiveWos: null, asLiveLoading: false, asLiveError: "", asLiveLoadedAt: null,
       inv: null, invStage: 0, invSrcDone: 0,
@@ -421,7 +424,7 @@ export const coreMethods = {
     if (s.view === "vp") return "Vendors";
     if (s.view === "module" && MODULES[s.module]) return MODULES[s.module].name;
     if (s.view === "report") { const c = flattenCards(s.reports).find((x) => x.id === s.reportKey); return c ? c.name : "Tracks"; }
-    if (s.view === "buildings" || s.view === "bld") return "Buildings";
+    if (s.view === "buildings") return "Buildings";
     if (s.view === "hg") return "Compliance Graph";
     if (s.view === "vh") return "Hoist vendors";
     if (s.view === "insp") return "Inspection reports";

@@ -97,37 +97,6 @@ const GRAPH_EDGES = [
 
 const GB = BUILDINGS;
 
-// Buildings drawn as hubs, placed by hand so the clusters breathe.
-// `ang` are the angles its child tables sit at, chosen to face away from
-// the rest of the canvas. Screen y is inverted: y = cy - r·sin(a).
-const HUBS = [
-  { name: "Bishopsgate Tower", cx: 470, cy: 400, r: 62, sat: 176, ang: [96, 142, 188, 234] },
-  { name: "Town Hall", cx: 1080, cy: 250, r: 56, sat: 164, ang: [40, 86, 132, 356] },
-  { name: "Riverside Court", cx: 560, cy: 930, r: 56, sat: 164, ang: [186, 232, 278, 324] },
-  { name: "Marina Heights", cx: 1660, cy: 490, r: 58, sat: 170, ang: [30, 76, 122, 336] },
-  { name: "Raffles Link", cx: 1480, cy: 940, r: 54, sat: 200, ang: [242, 300, 358, 184] }
-];
-
-// Nodes two or more hubs share — the indirect building-to-building tie.
-const SHARED_N = [
-  { id: "pack", label: "CIBSE TM46", sub: "pack", cx: 906, cy: 660, r: 46,
-    links: ["Bishopsgate Tower", "Town Hall", "Riverside Court"] },
-  { id: "vendor", label: "Apex Lifts", sub: "vendor", cx: 128, cy: 700, r: 40,
-    links: ["Bishopsgate Tower", "Riverside Court"] },
-  { id: "vendor", label: "Gulf Facilities", sub: "vendor", cx: 2320, cy: 750, r: 40,
-    links: ["Marina Heights", "Raffles Link"] },
-  { id: "vendor", label: "Clearwater", sub: "vendor", cx: 1080, cy: 900, r: 40,
-    links: ["Riverside Court", "Marina Heights"] }
-];
-
-// A building's direct children — the tables carrying building_id.
-const CHILD_OF_BUILDING = [
-  { id: "floor", glyph: "FL", rel: ":HAS_FLOOR", unit: "floors" },
-  { id: "asset", glyph: "AS", rel: ":HAS_ASSET", unit: "assets" },
-  { id: "document", glyph: "DO", rel: ":HAS_DOC", unit: "documents" },
-  { id: "contract", glyph: "CO", rel: ":UNDER_CONTRACT", unit: "contracts" }
-];
-
 // Stage two of hoisting. Structured rows land in tables; scans and PDFs are
 // vectorised and bound to the COLUMN they resemble, never to a table at large.
 // Held as classes, not documents — a class is a pattern with a match score.
@@ -177,20 +146,6 @@ const PER_BUILDING = (b) => {
 // "412,000 ft²" → 412000
 const AREA = (b) => parseFloat(String(b.area).replace(/[^0-9.]/g, "")) || 0;
 const NUM = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-
-const SUB_OF = {
-  floor: [{ id: "space", glyph: "SP", rel: ":CONTAINS_SPACE", on: "FK floor_id", join: true }],
-  asset: [
-    { id: "equipment", glyph: "EQ", rel: ":HAS_EQUIPMENT", on: "FK asset_id", join: true },
-    { id: "meter", glyph: "ME", rel: ":METERED_BY", on: "FK asset_id", join: true },
-    { id: "workorder", glyph: "WO", rel: ":ASSIGNED_TO", on: "2 FKs", join: true }
-  ],
-  document: [{ id: "certificate", glyph: "CE", rel: ":EVIDENCES", on: "FK document_id", join: true }],
-  contract: [
-    { id: "workorder", glyph: "WO", rel: ":RAISED_UNDER", on: "FK contract_id", join: true },
-    { id: "invoice", glyph: "IN", rel: ":INVOICED_BY", on: "FK vendor_id", join: true }
-  ]
-};
 
 // Nodes shared by several buildings — the indirect building-to-building tie.
 const SHARED = [
@@ -644,4 +599,4 @@ const VALUE_LEDGER = [
 // either route — the Home bar and the chat composer both send it.
 const INGEST_ASK = "Validate and ingest this document.";
 
-export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, HUBS, SHARED_N, CHILD_OF_BUILDING, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SUB_OF, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, CUR_OF, FX, FX_AS_OF, FX_SOURCE, MODULES, VALUE_LEDGER };
+export { INGEST_ASK, KL, USE_TINT, BUILDINGS, GRAPH, GRAPH_EDGES, GB, VECTOR_CLASSES, VFILES, UNITS, PER_BUILDING, AREA, NUM, SHARED, REGIONS, PACKS, CC_OF, ENC, EN_ATTRS, EN_PROFILE, EN_RATINGS, ratingState, ENC_MIXED_AVAIL, ENC_MIXED_HELD, ORG, ACTION_SPECS, CC, VP, PKG, TAG, MK, VENDOR_POOL, CRONS, TONE, t, CUR_OF, FX, FX_AS_OF, FX_SOURCE, MODULES, VALUE_LEDGER };

@@ -6,7 +6,11 @@
 // (and offers Retry once a read failed) instead of showing sample cards. Every card has Open
 // (its page and the email that resolves it) and Snooze 1 day (this browser only; the card leaves
 // the count, so the pill can be cleared). Controls are buttons, so the keyboard reaches them.
+//
+// 24 Dec 2026 (Bala, Aasim): Critical is its ten, with "View all" for the rest, twenty at a time;
+// and a card can be archived for good (this person's own, kept by the server; ArchivedList).
 import React from 'react';
+import ArchivedList from './ArchivedList.jsx';
 
 const BARE = { font: "inherit", margin: "0", background: "transparent", border: "0", padding: "0", color: "inherit", cursor: "pointer" };
 const LABEL = { fontSize: "10.5px", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-neutral-500)", marginRight: "2px" };
@@ -51,6 +55,13 @@ function QueueCard({ d }) {
                       title={d.snoozed ? "Put it back in the count" : "Hidden in this browser until tomorrow; it stays pending for everyone else"} style={SMALL_BTN}>
                       <i className={d.snoozed ? "ph ph-bell" : "ph ph-moon"} aria-hidden="true"></i>
                       {d.snoozed ? "Un-snooze" : "Snooze 1 day"}
+                    </button>
+                  ) : null}
+                  {d.archivable && !d.snoozed ? (
+                    <button type="button" className="hv13" onClick={(e) => { e.stopPropagation(); d.archive(); }}
+                      title="Off your list for good; it stays pending for everyone else, and comes back if it becomes more urgent" style={SMALL_BTN}>
+                      <i className="ph ph-archive" aria-hidden="true"></i>
+                      {d.archiveLabel}
                     </button>
                   ) : null}
                 </div>
@@ -175,11 +186,21 @@ export default function DecisionQueue({ vals }) {
           {/* Critical (the top 10, counted on the pill) or every decision owed: one list. */}
           <div style={{ display: vals.queueListShow, ...LABEL, color: "var(--color-text)" }}>{vals.queueListLabel}</div>
           {(vals.queueItems || []).map((d) => <QueueCard key={d.key} d={d} />)}
+          {vals.queueMoreShow ? (
+            <button type="button" className="hv13" onClick={vals.queueMore} style={{ ...SMALL_BTN, justifyContent: "center", padding: "9px 12px", color: "var(--color-text)", flexShrink: "0" }}>{vals.queueMoreLabel}</button>
+          ) : null}
+          {vals.queueViewAllShow ? (
+            <button type="button" className="hv13" onClick={vals.queueSwitch} style={{ ...SMALL_BTN, justifyContent: "center", padding: "9px 12px", color: "var(--color-text)", flexShrink: "0" }}>{vals.queueViewAllLabel}</button>
+          ) : null}
+          {vals.queueCutNote ? (
+            <div role="status" style={{ fontSize: "11px", color: "var(--color-neutral-500)", lineHeight: "1.5", padding: "2px" }}>{vals.queueCutNote}</div>
+          ) : null}
           {/* Snoozed, shown on request: apart from the list above and outside every count. */}
           {(vals.queueSnoozedItems || []).length ? (
             <div style={{ ...LABEL, marginTop: "10px" }}>{"Snoozed · not counted"}</div>
           ) : null}
           {(vals.queueSnoozedItems || []).map((d) => <QueueCard key={d.key} d={d} />)}
+          <ArchivedList vals={vals} style={{ marginTop: "6px" }} />
         </div>
       </div>
     </>

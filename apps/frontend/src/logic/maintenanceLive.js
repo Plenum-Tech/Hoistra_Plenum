@@ -481,6 +481,8 @@ export const maintenanceLiveMethods = {
     }
     this._mxLiveAttempts = 0;
     this.setState({ mxRaw: raw, mxLiveLoading: false, mxLiveError: '', mxLiveLoadedAt: raw.fetchedAt });
+    // The work orders owed past the route's ceiling, for the decision queue (queueLive.js).
+    if (typeof this.queueReadRest === 'function') this.queueReadRest('mx');
     if (opts && opts.announce) {
       const m = shapeLiveMaintenance(raw, this.state.account);
       this.flash('Maintenance refreshed — ' + (m.count === null ? 'no decisions read' : m.count + (m.count === 1 ? ' decision' : ' decisions')));

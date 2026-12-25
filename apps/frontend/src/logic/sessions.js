@@ -53,6 +53,24 @@ export function ago(at, now) {
   return d + (d === 1 ? ' day ago' : ' days ago');
 }
 
+// The same elapsed time in a few characters ("now", "36m", "3h", "2d"), for the navigator's
+// rail: every character the time takes there is one the question loses. Past a week it is the
+// day it was asked ("12 Dec"). Same rounding as ago(), so the two never disagree.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function agoShort(at, now) {
+  if (!at) return '';
+  const s = Math.max(0, Math.round(((now === undefined ? Date.now() : now) - at) / 1000));
+  if (s < 45) return 'now';
+  const m = Math.round(s / 60);
+  if (m < 60) return m + 'm';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + 'h';
+  const d = Math.round(h / 24);
+  if (d < 7) return d + 'd';
+  const on = new Date(at);
+  return on.getDate() + ' ' + MONTHS[on.getMonth()];
+}
+
 export function newSessionId() {
   const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
   if (c && typeof c.randomUUID === 'function') return c.randomUUID();

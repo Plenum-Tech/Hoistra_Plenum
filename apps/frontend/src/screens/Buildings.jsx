@@ -2,6 +2,7 @@
 // Ported from the Hoistra prototype template. `vals` is the view model from useHoistra().
 import React from 'react';
 import DocumentsManager from '../components/DocumentsManager.jsx';
+import BuildingDetail from '../components/shell/BuildingDetail.jsx';
 import CtaRow from '../components/CtaRow.jsx';
 
 export default function Buildings({ vals }) {
@@ -73,7 +74,7 @@ export default function Buildings({ vals }) {
           </div>
           <div style={{ marginTop: "16px", borderRadius: "12px", background: "var(--color-surface)", boxShadow: "var(--shadow-sm)", overflow: "hidden" }}>
             {/* Only the rows scroll sideways; the pager and the note below stay in view (11 Dec 2026). */}
-            <div style={{ overflowX: "auto", overflowY: "hidden" }}>
+            <div style={{ overflowX: "auto", overflowY: "hidden", containerType: "inline-size" }}>
             <div style={{ minWidth: "1922px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px 290px", gap: "12px", padding: "12px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "10.5px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-neutral-500)" }}>
                 <span>
@@ -118,7 +119,7 @@ export default function Buildings({ vals }) {
               </div>
               {(vals.buildingRows || []).map((b, $index) => (
                 <React.Fragment key={$index}>
-                  <div className="hv2" onClick={() => vals.bgOpenPage(b)} title={"Open " + b.name} style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px 290px", gap: "12px", padding: "11px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "12.5px", alignItems: "center", cursor: "pointer" }}>
+                  <div className="hv2" onClick={() => vals.bgToggle(b.id)} title={(vals.bgIsOpen(b.id) ? "Hide the records of " : "Show the records of ") + b.name} style={{ display: "grid", gridTemplateColumns: "76px minmax(148px,1.2fr) 122px minmax(108px,1fr) minmax(148px,1.4fr) 54px 92px minmax(200px,1.2fr) 96px 104px minmax(240px,1.6fr) 72px 290px", gap: "12px", padding: "11px 18px", borderBottom: "1px solid var(--color-divider)", fontSize: "12.5px", alignItems: "center", cursor: "pointer" }}>
                     <span title={b.idTip} style={{ fontFamily: "ui-monospace,monospace", color: "var(--color-neutral-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {b.idText}
                     </span>
@@ -211,6 +212,15 @@ export default function Buildings({ vals }) {
                     </span>
                     <CtaRow acts={b} style={{ marginTop: "0" }} />
                   </div>
+                  {/* The building's records open under its row, as they did before the page of its
+                      own (11 to 25 Dec 2026; Hussain: "just like before"). The table is wider than
+                      the window, so the section holds to the visible width (100cqi of the scroller)
+                      and stays put while the rows scroll sideways. */}
+                  {vals.bgIsOpen(b.id) ? (
+                    <div style={{ position: "sticky", left: "0", width: "100cqi", maxWidth: "100%", boxSizing: "border-box", padding: "0 22px", background: "var(--color-bg)", borderBottom: "1px solid var(--color-divider)" }}>
+                      <BuildingDetail vals={vals} b={b} />
+                    </div>
+                  ) : null}
                 </React.Fragment>
               ))}
               <div style={{ padding: "22px 16px", fontSize: "12.5px", color: "var(--color-neutral-500)", lineHeight: "1.5", display: vals.bldEmptyShow }}>
@@ -309,9 +319,9 @@ export default function Buildings({ vals }) {
                   </React.Fragment>
                 ))}
               </div>
-              <div style={{ overflow: "auto", maxHeight: "800px", resize: "vertical", borderBottom: "1px solid var(--color-divider)" }}>
-                <div style={{ position: "relative", width: "2560px", height: "1180px", flexShrink: "0" }}>
-                  <svg viewBox="0 0 2560 1180" style={{ position: "absolute", inset: "0", width: "2560px", height: "1180px" }}>
+              <div ref={vals.gBox} style={{ overflow: "auto", maxHeight: "800px", resize: "vertical", borderBottom: "1px solid var(--color-divider)" }}>
+                <div style={{ position: "relative", width: vals.gSize.w + "px", height: vals.gSize.h + "px", flexShrink: "0" }}>
+                  <svg viewBox={"0 0 " + vals.gSize.w + " " + vals.gSize.h} style={{ position: "absolute", inset: "0", width: vals.gSize.w + "px", height: vals.gSize.h + "px" }}>
                     {(vals.gEdges || []).map((e, $index) => (
                       <React.Fragment key={$index}>
                         <path d={e.d} fill="none" stroke={e.stroke} strokeWidth={e.w} strokeDasharray={e.dash} opacity={e.op} />
@@ -349,10 +359,10 @@ export default function Buildings({ vals }) {
                         {n.glyph}
                       </div>
                       <div onClick={n.click} style={{ position: "absolute", left: n.labelLeft, top: n.labelTop, width: n.labelW, textAlign: n.align, cursor: "pointer", opacity: n.op, pointerEvents: n.pe }}>
-                        <div style={{ fontFamily: n.font, fontSize: n.fs, color: n.fg, lineHeight: "1.2", whiteSpace: n.wrap, textWrap: "pretty" }}>
+                        <div style={{ fontFamily: n.font, fontSize: n.fs, color: n.fg, lineHeight: "1.2", whiteSpace: n.wrap, textWrap: "pretty", ...(n.plate ? { width: "fit-content", margin: "0 auto", padding: "0 4px", borderRadius: "3px", background: n.plate } : null) }}>
                           {n.label}
                         </div>
-                        <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "9px", color: n.subFg, lineHeight: "1.3", marginTop: "2px", whiteSpace: n.wrap }}>
+                        <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "9px", color: n.subFg, lineHeight: "1.3", marginTop: n.plate ? "0" : "2px", whiteSpace: n.wrap, ...(n.plate ? { width: "fit-content", margin: "0 auto", padding: "1px 4px 0", borderRadius: "3px", background: n.plate } : null) }}>
                           {n.sub}
                         </div>
                       </div>
@@ -435,11 +445,11 @@ export default function Buildings({ vals }) {
                               {c.tbl}
                             </div>
                             <div style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", color: c.sub, marginTop: "2px" }}>
-                              {c.rel}{" · "}{c.on}
+                              {c.rel}{c.on ? " · " + c.on : ""}
                             </div>
                           </div>
                           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10px", padding: "2px 7px", borderRadius: "5px", background: c.pkBg, color: c.pkFg, whiteSpace: "nowrap" }}>
-                            {"PK "}{c.pk}
+                            {c.pkLabel || "PK "}{c.pk}
                           </span>
                           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: "10.5px", color: c.sub, whiteSpace: "nowrap" }}>
                             {c.rows}

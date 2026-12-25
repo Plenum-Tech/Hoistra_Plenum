@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...db import get_session
 from ...shared import approvals as approvals_svc
+from ...shared import queue_archive as archive_svc
 from ...engines.auth import access
 from .auth import scope
+from .energy import _person_name as person_name
 from ..schemas.compliance import QueueDecisionRequest
 
 router = APIRouter(prefix="/api/approvals", tags=["approvals"],
@@ -45,6 +47,7 @@ async def list_all_approvals(
     source_feature: str | None = None,
     organization_id: UUID | None = None,
     limit: int = Query(150, le=500),
+    offset: int = Query(0, ge=0, le=20000, description="Rows to skip, newest first: the next page."),
     session: AsyncSession = Depends(get_session),
     s: access.Scope = Depends(scope),
 ):
@@ -59,6 +62,7 @@ async def list_all_approvals(
         status=status,
         source_feature=source_feature,
         limit=limit,
+        offset=offset,
         scope=s,
     )
     return {
@@ -66,6 +70,66 @@ async def list_all_approvals(
         "count": len(items),
         "items": [approvals_svc.queue_item_to_dict(i) for i in items],
     }
+
+
+# ── the caller's own archive (shared/queue_archive.py) ───────────────────────
+
+
+class ArchiveRequest(BaseModel):
+    #: The thing, as the queue names it - not the row's id, which changes when it is raised again.
+    key: str
+    priority: str
+    organization_id: UUID | None = None
+
+
+class RestoreRequest(BaseModel):
+    key: str
+    organization_id: UUID | None = None
+
+
+def _archive_answer(out: dict[str, Any]) -> dict[str, Any]:
+    if out.get("ok"):
+        return out
+    raise HTTPException(status_code=503 if out.get("error") == "not_available" else 400,
+                        detail={"ok": False, "error": out.get("message"), "reason": out.get("error")})
+
+
+@router.get("/archive")
+async def list_archive(
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+) -> dict[str, Any]:
+    """What the caller has archived from their decision queue in this company: each item's key and
+    the priority it had. ``available`` is false until the database holds the table."""
+    return await archive_svc.list_archived(
+        session, organization_id=access.organization_for(s, organization_id), user_id=s.user_id)
+
+
+@router.post("/archive")
+async def archive_queue_item(
+    body: ArchiveRequest,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+) -> dict[str, Any]:
+    """Put an item away from the caller's own queue. It stays pending for everyone else."""
+    org_id = access.organization_for(s, body.organization_id)
+    return _archive_answer(await archive_svc.archive_item(
+        session, organization_id=org_id, user_id=s.user_id, key=body.key, priority=body.priority,
+        actor=await person_name(session, s.user_id)))
+
+
+@router.post("/archive/restore")
+async def restore_queue_item(
+    body: RestoreRequest,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+) -> dict[str, Any]:
+    """Bring an archived item back to the caller's own queue."""
+    org_id = access.organization_for(s, body.organization_id)
+    return _archive_answer(await archive_svc.restore_item(
+        session, organization_id=org_id, user_id=s.user_id, key=body.key,
+        actor=await person_name(session, s.user_id)))
 
 
 @router.get("/sent-emails")

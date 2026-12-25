@@ -52,7 +52,6 @@ import { DR_DEFAULTS, dataResetMethods } from './dataReset.js';
 import { VDL_DEFAULTS, vendorDeleteMethods } from './vendorDelete.js';
 import { buildingsGraphMethods } from './buildingsGraph.js';
 import { buildingPropertyMethods } from './buildingProperty.js';
-import { buildingPageMethods } from './buildingPage.js';
 import { AUTH_DEFAULTS, authMethods, canAdmin } from './auth.js';
 import { usersMethods } from './users.js';
 import { auditMethods } from './auditTrail.js';
@@ -179,7 +178,8 @@ export class HoistraLogic extends Controller {
     vendors: [],
     cFreq: "Daily", cDate: "2026-09-02", cTime: "02:00",
     ccPanel: false, ccCountries: ["UK"], ccStates: [], ccBuildings: [], ccTile: null,
-    gBuilding: "Bishopsgate Tower", gChild: "asset", gTable: "building", docOpen: "Bishopsgate Tower",
+    gBuilding: "Bishopsgate Tower", gBuildingKey: null, gChild: "asset", gTable: "building",
+    glRegs: null, glRegsError: false, glFloors: {}, docOpen: "Bishopsgate Tower",
     // Documents section search and pagination — independent of the buildings table's own
     // (bldSearch/bldPage), since paging one list shouldn't move the other.
     docQuery: "", docPage: 0,
@@ -204,6 +204,10 @@ export class HoistraLogic extends Controller {
     // Decision queue (queueLive.js): this browser's snoozes ("<company>|<item>" -> until ms),
     // whether snoozed cards are shown, and whether the Runs / Notify settings are open.
     queueSnoozes: {}, queueShowSnoozed: false, queueSettingsOpen: false,
+    // How many rows of the full lists are on screen; what this person archived ({org, rows}, null
+    // until the server says it keeps an archive); the P1 waiting for its second press; and the
+    // rows behind each source's first page.
+    queueShown: 20, todayShown: 20, queueArchShown: 20, queueArchive: null, queueShowArchived: false, queueArmed: null, queueRest: null,
     // Compliance register from svc-operations-intelligence (null = seed data shown).
     ccLive: null, ccLoading: false, ccError: "", ccLoadedAt: null, ccLastScan: null,
     // Scan runs on the page, not in the chat: these drive the status pill / LAST RUN.
@@ -400,8 +404,17 @@ export class HoistraLogic extends Controller {
       && !instanceShowsModule(instanceReports(st), "Compliance");
     // Opening Buildings or Home re-reads a buildings register older than a minute
     // (buildingsLive.js bldIfStale), so what was hoisted or ingested elsewhere shows up.
-    if (prev.view !== this.state.view && (this.state.view === "buildings" || this.state.view === "bld" || this.state.view === "home")
+    if (prev.view !== this.state.view && (this.state.view === "buildings" || this.state.view === "home")
       && typeof this.bldIfStale === "function") this.bldIfStale();
+    // A building chosen in the scope bar is the one the Hoist Graph is on, there and after.
+    if (prev.scBuilding !== this.state.scBuilding && this.state.scBuilding && this.state.scBuilding !== "all"
+      && typeof this.glPick === "function") this.glPick(this.state.scBuilding);
+    // The Hoist Graph's other registers, and the picked building's floors, are read only while
+    // the Buildings page is up (graphLive.js glEnsure).
+    if (this.state.view === "buildings" && (prev.view !== "buildings" || prev.bldLive !== this.state.bldLive
+      || prev.gBuilding !== this.state.gBuilding || prev.gBuildingKey !== this.state.gBuildingKey
+      || prev.gChild !== this.state.gChild)
+      && typeof this.glEnsure === "function") this.glEnsure();
     // The backend answers from the active space's modules only, and can only do that if it is
     // told which space this is. Set here rather than at each switch so a restored session, a
     // sign-in and a company change all carry it too (api/client.js, agents/spaces.py).
@@ -433,7 +446,7 @@ export class HoistraLogic extends Controller {
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, buildingPageMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods, scopeMethods, todayMethods, ledgerMethods, ctaMethods, portfoliosMethods);
+Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods, scopeMethods, todayMethods, ledgerMethods, ctaMethods, portfoliosMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

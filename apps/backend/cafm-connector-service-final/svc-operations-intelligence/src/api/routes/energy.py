@@ -18,6 +18,7 @@ from ...engines.energy import anomalies as anom_svc
 from ...engines.energy import anomaly_rollup as rollup_svc
 from ...engines.energy import buildings as bld_svc
 from ...engines.energy import building_property as bld_property
+from ...engines.energy import graph_registers as bld_registers
 from ...engines.energy import hoist_score as hoist_svc
 from ...engines.energy import building_backfill as bld_backfill
 from ...engines.energy import sites_uuid_migration as sites_uuid
@@ -797,6 +798,37 @@ async def graph_tables(
     return await bld_tree.graph_tables(session, organization_id=org)
 
 
+def _named_company(s: access.Scope, org: UUID | None) -> UUID | None:
+    """The company a graph read is for. Only a superadmin may read without naming one."""
+    if org is None and not s.is_superadmin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"ok": False, "error": "Say which company: organization_id is required.",
+                    "reason": "organization_required"},
+        )
+    return org
+
+
+@router.get("/graph/registers")
+async def graph_registers(
+    organization_id: UUID | None = Query(None),
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Every other register that holds a building's records, counted per building: leasing,
+    finance, projects, staff, affordable housing, energy and maintenance.
+
+    The buildings table already carries the graph's first ten counts (`graph_counts`); these
+    are the rest, read on their own so the table does not wait for them. A register this
+    database does not have is absent. One that could not be counted is named in `uncounted`:
+    a building missing from any other register's counts has none there.
+    """
+    org = _named_company(s, access.organization_for(s, organization_id))
+    out = await bld_registers.register_counts(
+        session, organization_id=org, building_ids=s.building_ids)
+    return page_filter.graph_registers(out, access.pages_of(s))
+
+
 async def _building_or_404(
     session: AsyncSession,
     s: access.Scope,
@@ -870,6 +902,29 @@ async def building_graph(
     # Certificates, contracts, work orders, meters and assets hang off the building here, and
     # each branch is its own page's register.
     return page_filter.building_tree(out, access.pages_of(s))
+
+
+@router.get("/buildings/{building_id}/floors")
+async def building_floors(
+    building_id: str,
+    response: Response,
+    organization_id: UUID | None = Query(None),
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """One building's floors, each with what is on it: spaces, sections, units, leases,
+    tenants, assets, work orders and energy meters.
+
+    A unit reaches its floor by its section or its floor label, a lease through its unit, a
+    work order through its asset. Whatever names no floor is counted in `unplaced`, so the
+    floors never read as the whole building when they are not.
+    """
+    bid = await _building_or_404(session, s, building_id)
+    org = _named_company(s, access.organization_for(s, organization_id))
+    out = await bld_registers.building_floors(session, str(bid), org)
+    if not out.get("ok"):
+        response.status_code = int(out.get("status") or 400)
+    return page_filter.building_floors(out, access.pages_of(s))
 
 
 @router.get("/buildings/{building_id}/property")
@@ -1248,11 +1303,16 @@ async def detection_coverage(
     return await coverage_svc.coverage(session, building_ids=ids, organization_id=s.organization_id)
 
 
+#: How many of the company's anomalies a building-narrowed page is cut from.
+_NARROWED_READ = 3000
+
+
 @router.get("/anomalies")
 async def list_anomalies(
     status: str | None = "open",
     organization_id: UUID | None = None,
     limit: int = Query(100, le=500),
+    offset: int = Query(0, ge=0, le=20000, description="Rows to skip: the next page."),
     building_id: str | None = Query(None, description="One building"),
     asset_id: str | None = Query(None, description="One asset or sub-metered circuit"),
     meter_id: str | None = Query(None),
@@ -1277,9 +1337,14 @@ async def list_anomalies(
     the answer whenever there are more than 500.
     """
     organization_id = access.organization_for(s, organization_id)
+    # A caller held to some buildings is narrowed after the read, so their page is cut from a
+    # wider one: narrowing the company's newest `limit` left their own older faults out.
+    end = offset + limit
     try:
         rows = await anom_svc.list_anomalies(
-            session, status=status, organization_id=organization_id, limit=limit,
+            session, status=status, organization_id=organization_id,
+            limit=max(end, _NARROWED_READ) if s.restricted else limit,
+            offset=0 if s.restricted else offset,
             building_id=building_id, asset_id=asset_id, meter_id=meter_id,
             anomaly_type=anomaly_type, min_cost=min_cost, min_days_active=min_days_active,
             order_by=order_by, period=period,
@@ -1291,7 +1356,7 @@ async def list_anomalies(
         raise HTTPException(status_code=404, detail={
             "ok": False, "reason": "unknown_identifier", "error": str(exc)}) from exc
     if s.restricted:
-        rows = await bld_svc.restrict_by_site(session, rows, s)
+        rows = (await bld_svc.restrict_by_site(session, rows, s))[offset:end]
     return {"ok": True, "count": len(rows), "anomalies": rows}
 
 

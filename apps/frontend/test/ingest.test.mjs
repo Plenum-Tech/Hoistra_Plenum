@@ -85,7 +85,7 @@ test('starting ingestion with no file attached is refused, not silently accepted
   const v = c.renderVals();
   assert.equal(v.iCanRun, false);
   v.iRun();
-  assert.equal(calls.length, 0, 'nothing was sent');
+  assert.deepEqual(calls.filter((k) => !k.startsWith('GET ')), [], 'nothing was sent');
   assert.equal(c.state.flow, 'ingest', 'the card stays open');
   assert.match(c.state.toast, /attach/i);
   cleanup();
@@ -97,7 +97,7 @@ test('starting ingestion with no building chosen is refused', () => {
   const v = c.renderVals();
   assert.equal(v.iCanRun, false);
   v.iRun();
-  assert.equal(calls.length, 0);
+  assert.deepEqual(calls.filter((k) => !k.startsWith('GET ')), [], 'nothing was sent');
   assert.match(c.state.toast, /building/i);
   cleanup();
 });

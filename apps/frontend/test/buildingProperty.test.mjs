@@ -165,7 +165,9 @@ test('a failed property read leaves the graph panel loading normally', async () 
   const { HoistraLogic } = await import('../src/logic/HoistraLogic.js');
   const c = new HoistraLogic();
   c.setState({ signedIn: true, view: 'buildings', role: 'user' });
+  // Opening the row reads the graph; the property records are read on their own (bpLoad).
   c.bgToggle(ID);
+  c.bpLoad(ID);
   await new Promise((r) => setTimeout(r, 30));
   assert.ok(c.state.bpTree[ID].error, 'the property read failed');
   assert.ok(c.state.bgTree[ID] && !c.state.bgTree[ID].error, 'the graph still loaded');

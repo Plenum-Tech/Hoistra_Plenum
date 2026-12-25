@@ -52,6 +52,14 @@ export const opsApi = {
   // button made no request at all.
   // What this company already sent for one request (matched on the subject) - the dock turns a
   // repeat draft into a reminder. Never returns a body.
+  // What this person archived from their own decision queue: {available, items: [{key, priority}]}.
+  // `available` is false on a database that does not hold the archive yet.
+  queueArchive: () => apiFetch(B, '/api/approvals/archive', { query: withOrg({}) }),
+  // Put one thing away ({key, priority}), or bring it back ({key}). The item itself is not changed.
+  queueArchiveAdd: (body) =>
+    apiFetch(B, '/api/approvals/archive', { method: 'POST', body: withOrg(body), timeoutMs: 15000 }),
+  queueArchiveRestore: (body) =>
+    apiFetch(B, '/api/approvals/archive/restore', { method: 'POST', body: withOrg(body), timeoutMs: 15000 }),
   sentEmails: (subject) =>
     apiFetch(B, '/api/approvals/sent-emails', { query: withOrg({ subject }) }),
   // Where a draft to this vendor may be sent: { vendor, email, candidates }. The primary contact

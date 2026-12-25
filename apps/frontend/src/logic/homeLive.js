@@ -409,6 +409,8 @@ export const homeLiveMethods = {
     }
     this._homeAttempts = 0;
     this.setState({ homeRaw: raw, homeLoading: false, homeError: "", homeLoadedAt: raw.fetchedAt });
+    // The older items behind the first page of approvals and anomalies (queueLive.js).
+    if (typeof this.queueReadRest === "function") this.queueReadRest("home");
     if (opts && opts.announce) this.flash("Home refreshed — " + answered + " of " + keys.length + " sources answered");
     this._homeRefresh = setTimeout(() => this.homeLoad(), REFRESH_MS);
   },

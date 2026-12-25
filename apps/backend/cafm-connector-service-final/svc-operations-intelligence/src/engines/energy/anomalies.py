@@ -1095,6 +1095,7 @@ async def list_anomalies(
     min_days_active: int | None = None,
     period: str | None = None,
     order_by: str = "detected_at",
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
     """Anomalies, narrowed by any of the dimensions the activity log shows.
 
@@ -1156,7 +1157,10 @@ async def list_anomalies(
     order = (EnergyAnomaly.financial_gbp.desc().nullslast()
              if str(order_by).lower().startswith("financ")
              else EnergyAnomaly.detected_at.desc())
-    q = q.order_by(order).limit(limit)
+    # The id settles faults detected in the same scan, so two pages never share one.
+    q = q.order_by(order, EnergyAnomaly.id.desc()).limit(limit)
+    if offset:
+        q = q.offset(int(offset))
     rows = list((await session.execute(q)).scalars().all())
 
     # Which of these were detected on a simulated feed. An anomaly reads as a finding about

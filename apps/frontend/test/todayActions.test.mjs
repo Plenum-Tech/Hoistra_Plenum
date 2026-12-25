@@ -40,7 +40,7 @@ test('the strip and the Today page list the queue, action first, and share the d
   assert.equal(v.upShow, true);
   assert.equal(v.upCount, '2');
   assert.equal(v.upHead, 'things to do today');
-  assert.equal(v.todayHeadline, '2 things to do today');
+  assert.equal(v.todayHeadline, '2 things to do', 'the page lists everything owed, not today\'s ten');
   assert.equal(v.todayActs[0].cta, 'Book renewal', 'the P1 first');
   assert.equal(v.todayActs[0].act, 'Book the renewal: FRA lapsed — Bishopsgate Tower');
   assert.equal(v.up.key, v.todayActs[0].key);
@@ -92,5 +92,61 @@ test('the navigator\'s session categories are the spaces: chips count, a tag fil
   v = c.renderVals();
   assert.deepEqual(v.navSessions.map((q) => q.id), ['s1'], 'the chip filters the list');
   assert.equal(v.navSessionsMore, 'All sessions · 2');
+  done();
+});
+
+// 24 Dec 2026: the chips crowded the rail as categories grew, and the category select on every
+// row drew the eye from the question. The categories are a menu; a row files from its own ⋯ menu.
+test('the navigator lists the categories in a menu, and a session files from its own menu', () => {
+  c.setState({ account: { id: 'u', email: 'me@x.y' }, sessions: [
+    { id: 's1', kind: 'chat', title: 'Why did the meter spike?', domain: 'Energy', owner: 'me@x.y', at: 2, turns: [] },
+    { id: 's2', kind: 'chat', title: 'Hello', domain: 'Orchestrator', owner: 'me@x.y', at: 1, turns: [] }
+  ] });
+  let v = c.renderVals();
+  assert.equal(v.navSessChips[0].on, true, 'All is what the heading names until a category is picked');
+  assert.equal(v.navSessChips[1].label, 'Energy', 'a category that holds a session comes before the empty ones');
+  assert.ok(v.navSessChips.slice(2).every((ch) => ch.empty));
+  v.navSessChips.find((ch) => ch.label === 'Energy').pick();
+  v = c.renderVals();
+  assert.deepEqual(v.navSessChips.filter((ch) => ch.on).map((ch) => ch.label + ' ' + ch.n), ['Energy 1'], 'the heading names the category and its count');
+  assert.equal(v.navSessFilterName, 'Energy');
+  assert.equal(v.navSessions.length, 1);
+  v.navSessChips[0].pick();
+  v = c.renderVals();
+  assert.equal(v.navSessChips[0].on, true, 'All clears the category');
+  assert.equal(v.navSessions.length, 2);
+
+  // The row's menu: every category, the session's own ticked, and a pick that files it.
+  let hello = v.navSessions.find((q) => q.id === 's2');
+  assert.equal(hello.filedName, '');
+  assert.ok(hello.cats.every((x) => !x.on), 'an unsorted session has no category ticked');
+  assert.deepEqual(v.navSessions.find((q) => q.id === 's1').cats.filter((x) => x.on).map((x) => x.name), ['Energy']);
+  hello.file(hello.cats.find((x) => x.name === 'Compliance').key);
+  hello = c.renderVals().navSessions.find((q) => q.id === 's2');
+  assert.equal(hello.cat, 'Compliance');
+  assert.equal(hello.filedName, 'Compliance', 'filed by hand, so the menu offers to take it out');
+  assert.deepEqual(hello.cats.filter((x) => x.on).map((x) => x.name), ['Compliance']);
+  hello.file(null);
+  hello = c.renderVals().navSessions.find((q) => q.id === 's2');
+  assert.equal(hello.filedName, '');
+  assert.equal(hello.cat, 'Unsorted');
+  done();
+});
+
+test('the rail shows a session\'s time in a few characters, and keeps the full wording for hover', async () => {
+  const { ago, agoShort } = await import('../src/logic/sessions.js');
+  const NOW = Date.UTC(2026, 11, 24, 12, 0, 0), MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+  assert.equal(agoShort(NOW - 10000, NOW), 'now');
+  assert.equal(agoShort(NOW - 36 * MIN, NOW), '36m');
+  assert.equal(agoShort(NOW - 3 * HOUR, NOW), '3h');
+  assert.equal(agoShort(NOW - 2 * DAY, NOW), '2d');
+  assert.match(agoShort(NOW - 12 * DAY, NOW), /^1[123] Dec$/, 'past a week it is the day it was asked');
+  assert.equal(agoShort(0, NOW), '');
+  c.setState({ account: { id: 'u', email: 'me@x.y' }, sessions: [
+    { id: 's1', kind: 'chat', title: 'Why did the meter spike?', domain: 'Energy', owner: 'me@x.y', at: Date.now() - 3 * HOUR, turns: [] }
+  ] });
+  const row = c.renderVals().navSessions[0];
+  assert.equal(row.when, '3h');
+  assert.equal(row.whenFull, ago(Date.now() - 3 * HOUR));
   done();
 });

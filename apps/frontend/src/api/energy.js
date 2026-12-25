@@ -78,6 +78,9 @@ export const energyApi = {
   // per-table row counts and history, and everything hanging off one building.
   graphShape: () => apiFetch(B, '/api/energy/graph/shape', { timeoutMs: 20000 }),
   graphTables: () => apiFetch(B, '/api/energy/graph/tables', { timeoutMs: 20000 }),
+  // withOrg() on both: a superadmin viewing a company is counted for that company, not their own.
+  graphRegisters: () => apiFetch(B, '/api/energy/graph/registers', { query: withOrg(), timeoutMs: 45000 }),
+  buildingFloors: (buildingId) => apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/floors', { query: withOrg(), timeoutMs: 30000 }),
   buildingGraph: (buildingId) => apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/graph', { timeoutMs: 20000 }),
   // The building's property records for the Buildings page tabs (logic/buildingProperty.js).
   buildingProperty: (buildingId) => apiFetch(B, '/api/energy/buildings/' + enc(buildingId) + '/property', { query: withOrg(), timeoutMs: 20000 }),
