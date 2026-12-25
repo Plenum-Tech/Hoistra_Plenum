@@ -6,8 +6,8 @@
 // than jumping in steps with every token. It runs only while there is distance to cover or
 // an answer is still being produced, and it is a single read and a single write per frame.
 //
-// The reader stays in charge. A wheel or key upward, or a touch drag, stops the following at
-// once; scrolling back to the bottom, a new message, or the next question resumes it. Nothing
+// The reader stays in charge. Any scroll upward stops the following at once, however short;
+// scrolling back to the bottom, a new message, or the next question resumes it. Nothing
 // here is React state — scrolling never causes a re-render — so it cannot loop. Reduced-motion
 // users get an instant snap instead of the glide.
 //
@@ -24,6 +24,23 @@ import { useEffect, useRef } from 'react';
 // "Near the bottom": within `threshold` pixels of the end of the scrollable content.
 export function nearBottom(scrollTop, clientHeight, scrollHeight, threshold) {
   return scrollHeight - (scrollTop + clientHeight) <= (threshold === undefined ? 140 : threshold);
+}
+
+// Whether to follow after a scroll that was not ours. `was` and `now` are where the region stood
+// before and after it: { top, sh } and { top, ch, sh }. Pure.
+//
+// The direction decides, not only the place (25 Dec 2026). "Near the bottom" alone put the reader
+// back at the end after every scroll up shorter than its 140px, and a draft in the dock that
+// overflows by less than that could not be scrolled up at all. So upward stops the follow.
+// Downward resumes it at the very end, or near it while an answer is still arriving. When the
+// content moved instead (a block above collapsed, or drew late, and the browser shifted the
+// position to match) nothing changes, unless that left the reader far from the end.
+export function followAfterScroll(stuck, was, now, busy) {
+  const near = nearBottom(now.top, now.ch, now.sh);
+  const up = now.top < was.top;
+  if (now.sh !== was.sh && !(up && now.sh > was.sh)) return near ? stuck : false;
+  if (nearBottom(now.top, now.ch, now.sh, 2)) return true;
+  return !up && !!busy && near;
 }
 
 // One frame of the glide: a fifth of the remaining distance, never less than a pixel, and a
@@ -59,6 +76,7 @@ export function useFollowBottom({ container, end, busy, count, conversation }) {
     let animating = false;
     let wrote = -1;
     let settleUntil = 0;
+    let last = { top: 0, sh: 0 };   // where the region stood when it was last looked at
 
     const read = () => (el
       ? { top: el.scrollTop, max: el.scrollHeight - el.clientHeight, ch: el.clientHeight, sh: el.scrollHeight }
@@ -69,6 +87,7 @@ export function useFollowBottom({ container, end, busy, count, conversation }) {
       raf = 0;
       if (!stuck.current) { animating = false; return; }
       const m = read();
+      last = m;
       const max = Math.max(0, m.max);
       const dist = max - m.top;
       if (Math.abs(dist) > 0.5) write(reduce ? max : easeStep(m.top, max));
@@ -84,12 +103,12 @@ export function useFollowBottom({ container, end, busy, count, conversation }) {
     // It keeps to the end for a moment while the answers finish drawing, unless the reader scrolls.
     jumpRef.current = () => { const m = read(); write(Math.max(0, m.max)); settleUntil = Date.now() + 1500; follow(); };
 
-    // Reader intent. Upward wheel, key or touch drag → stop following now. Downward wheel
-    // that lands near the bottom → follow again.
+    // Reader intent. Upward wheel, key or touch drag → stop following now. Downward wheel at the
+    // bottom, or near it while an answer arrives → follow again.
     const onWheel = (e) => {
       if (e.deltaY < 0) { stuck.current = false; return; }
       const m = read();
-      if (nearBottom(m.top, m.ch, m.sh)) { stuck.current = true; follow(); }
+      if (nearBottom(m.top, m.ch, m.sh, busyRef.current ? undefined : 2)) { stuck.current = true; follow(); }
     };
     const onKey = (e) => { if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home") stuck.current = false; };
     let touchY = null;
@@ -100,13 +119,15 @@ export function useFollowBottom({ container, end, busy, count, conversation }) {
       touchY = y;
     };
     // Scroll events: ours land where we wrote them and are ignored; anyone else's (scrollbar
-    // drag, momentum) decides by where it ended up.
+    // drag, momentum) decides by which way it went and where it ended up.
     const onScroll = () => {
-      const m = read();
+      const m = read(), was = last;
+      last = m;
       if (animating && Math.abs(m.top - wrote) < 2) { animating = false; return; }
       animating = false;
-      if (nearBottom(m.top, m.ch, m.sh)) { if (!stuck.current) { stuck.current = true; follow(); } }
-      else stuck.current = false;
+      const held = stuck.current;
+      stuck.current = followAfterScroll(held, was, m, busyRef.current);
+      if (stuck.current && !held) follow();
     };
     target.addEventListener("wheel", onWheel, { passive: true });
     target.addEventListener("touchstart", onTouchStart, { passive: true });
