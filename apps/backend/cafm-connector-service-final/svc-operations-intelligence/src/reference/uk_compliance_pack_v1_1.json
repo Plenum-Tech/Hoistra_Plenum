@@ -93,7 +93,7 @@
    "register": "NAPIT (National Association of Professional Inspectors and Testers)",
    "trade": "Electrical",
    "prefills_number": true,
-   "verification_url": "https://www.napit.org.uk/find-an-installer",
+   "verification_url": "https://search.napit.org.uk/",
    "aliases": [
     "NAPIT"
    ]
@@ -115,7 +115,7 @@
    "register": "NSI (National Security Inspectorate)",
    "trade": "Fire",
    "prefills_number": true,
-   "verification_url": "https://www.nsi.org.uk/find-a-company/",
+   "verification_url": "https://www.nsi.org.uk/company-finder/",
    "aliases": [
     "NSI",
     "NSI_GOLD_FIRE",
@@ -126,7 +126,7 @@
    "register": "REFCOM-registered company; F-Gas certified technician (City & Guilds 2079)",
    "trade": "F-Gas",
    "prefills_number": true,
-   "verification_url": "https://www.refcom.org.uk/find-a-company/",
+   "verification_url": "https://www.refcom.org.uk/refcom-register",
    "aliases": [
     "REFCOM",
     "FGAS",
@@ -137,7 +137,7 @@
    "register": "Security Industry Authority (SIA)",
    "trade": "Security",
    "prefills_number": true,
-   "verification_url": "https://www.sia.homeoffice.gov.uk/Pages/acs-rosta.aspx",
+   "verification_url": "https://www.services.sia.homeoffice.gov.uk/Pages/acs-roac.aspx",
    "aliases": [
     "SIA ACS",
     "SIA_ACS"
@@ -147,7 +147,7 @@
    "register": "SIA",
    "trade": "Security",
    "prefills_number": true,
-   "verification_url": "https://www.sia.homeoffice.gov.uk/Pages/licensing-check.aspx",
+   "verification_url": "https://services.sia.homeoffice.gov.uk/rolh",
    "aliases": [
     "SIA",
     "SIA licence",
@@ -1086,7 +1086,7 @@
    "frequency_months": 6,
    "issuing_body": "REFCOM-registered company; F-Gas certified technician (City & Guilds 2079)",
    "required_contractor_accreditation": "REFCOM",
-   "verification_url": "https://www.refcom.org.uk/find-a-company/",
+   "verification_url": "https://www.refcom.org.uk/refcom-register",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -1437,7 +1437,7 @@
    "frequency_months": 12,
    "issuing_body": "NAPIT (National Association of Professional Inspectors and Testers)",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.napit.org.uk/find-an-installer",
+   "verification_url": "https://search.napit.org.uk/",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -1579,7 +1579,7 @@
    "frequency_months": 12,
    "issuing_body": "NSI (National Security Inspectorate)",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.nsi.org.uk/find-a-company/",
+   "verification_url": "https://www.nsi.org.uk/company-finder/",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -1901,7 +1901,7 @@
    "frequency_months": 12,
    "issuing_body": "REFCOM (Register of Companies Competent to Handle Refrigerants)",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.refcom.org.uk/find-a-company/",
+   "verification_url": "https://www.refcom.org.uk/refcom-register",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -2153,7 +2153,7 @@
    "frequency_months": 36,
    "issuing_body": "Security Industry Authority (SIA)",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.sia.homeoffice.gov.uk/Pages/acs-rosta.aspx",
+   "verification_url": "https://www.services.sia.homeoffice.gov.uk/Pages/acs-roac.aspx",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -2190,7 +2190,7 @@
    "frequency_months": 36,
    "issuing_body": "SIA",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.sia.homeoffice.gov.uk/Pages/licensing-check.aspx",
+   "verification_url": "https://services.sia.homeoffice.gov.uk/rolh",
    "key_fields_schema": {
     "required": [
      "certificate_number",
@@ -2228,7 +2228,7 @@
    "frequency_months": 12,
    "issuing_body": "NSI (National Security Inspectorate)",
    "required_contractor_accreditation": null,
-   "verification_url": "https://www.nsi.org.uk/find-a-company/",
+   "verification_url": "https://www.nsi.org.uk/company-finder/",
    "key_fields_schema": {
     "required": [
      "certificate_number",

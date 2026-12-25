@@ -15,6 +15,9 @@ from ...engines.compliance import country_pack as pack_svc
 from ...engines.compliance import scan as scan_svc
 from ...engines.compliance import verification as verify_svc
 from ...engines.compliance import verification_sources as sources_svc
+from ...engines.compliance import register_numbers as numbers_svc
+from ...engines.compliance import vendor_abn as abn_svc
+from ...engines.compliance.channels import uk_registers
 from ...engines.compliance import vendor_buildings as vb_svc
 from ...engines.compliance import ccc_verify as ccc_verify_svc
 from ...engines.compliance import document_forensics as forensics_svc
@@ -870,7 +873,10 @@ async def record_human_verification(
 async def verify_certificate(
     certificate_id: UUID,
     session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
 ):
+    # It reads and writes one certificate by its id, so the id must be the caller's own.
+    await access.assert_owned(session, s, "compliance_certificates", certificate_id)
     return await ccc_verify_svc.verify_stored_certificate(session, certificate_id)
 
 
@@ -1384,6 +1390,122 @@ def _assign_out(out: dict) -> dict:
     if code and out.get("ok") is False:
         raise HTTPException(status_code=code, detail=out)
     return out
+
+
+class VendorAbnRequest(BaseModel):
+    #: Empty clears it.
+    abn: str | None = Field(None, max_length=40)
+
+
+_ABN_STATUS = {"not_set_up": 503, "bad_abn": 400, "other_number": 409, **_VENDOR_REFUSAL_STATUS}
+
+
+@router.get("/vendor-abns")
+async def list_vendor_abns(
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """The company's vendors that have an ABN saved, each with its ABN Lookup page."""
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    return await abn_svc.list_abns(session, organization_id=org)
+
+
+@router.put("/vendors/{vendor_id}/abn")
+async def save_vendor_abn(
+    vendor_id: str,
+    body: VendorAbnRequest,
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Save or clear a vendor's ABN. An admin's, in their own company."""
+    access.assert_admin(s, action="change a vendor's ABN")
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    out = await abn_svc.save_abn(session, organization_id=org, vendor_id=vendor_id,
+                                 abn=body.abn, user_id=s.user_id)
+    code = _ABN_STATUS.get(str(out.get("reason") or ""))
+    if code and out.get("ok") is False:
+        raise HTTPException(status_code=code, detail=out)
+    return out
+
+
+class RegisterNumberRequest(BaseModel):
+    #: Empty clears it.
+    number: str | None = Field(None, max_length=40)
+
+
+_NUMBER_STATUS = {"not_set_up": 503, "bad_number": 400, "no_register": 404, "no_number": 404,
+                  "building_not_found": 404, **_VENDOR_REFUSAL_STATUS}
+
+
+async def _number_building_owned(session: AsyncSession, s: access.Scope, register: str,
+                                 subject_id: UUID) -> None:
+    """A building is the caller's own only where they are allocated to it."""
+    if (uk_registers.REGISTERS.get(register) or {}).get("kind") == "building":
+        await access.assert_owned(session, s, "buildings", subject_id, id_column="building_id")
+
+
+def _number_out(out: dict) -> dict:
+    code = _NUMBER_STATUS.get(str(out.get("reason") or ""))
+    if code and out.get("ok") is False:
+        raise HTTPException(status_code=code, detail=out)
+    return out
+
+
+@router.get("/register-numbers")
+async def list_register_numbers(
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Official register numbers saved for the company's UK vendors and buildings, with what
+    each register last said. ``available: false`` on a database not set up for them yet."""
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    return await numbers_svc.list_numbers(session, organization_id=org, building_ids=s.building_ids)
+
+
+@router.put("/register-numbers/{register}/{subject_id}")
+async def save_register_number(
+    register: str,
+    subject_id: UUID,
+    body: RegisterNumberRequest,
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Save (and check) or clear a vendor's or building's number. An admin's, in their company."""
+    access.assert_admin(s, action="change a register number")
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    await _number_building_owned(session, s, register, subject_id)
+    return _number_out(await numbers_svc.save_number(
+        session, organization_id=org, subject_id=subject_id, register=register,
+        number=body.number, user_id=s.user_id))
+
+
+@router.post("/register-numbers/{register}/{subject_id}/check")
+async def check_register_number(
+    register: str,
+    subject_id: UUID,
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Ask the official register about the saved number now."""
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    await _number_building_owned(session, s, register, subject_id)
+    return _number_out(await numbers_svc.check_number(
+        session, organization_id=org, subject_id=subject_id, register=register))
 
 
 @router.get("/vendor-buildings")

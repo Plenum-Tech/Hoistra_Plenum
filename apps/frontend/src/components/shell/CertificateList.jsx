@@ -111,20 +111,35 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                     <span style={{ display: "flex", alignItems: "center", gap: "5px 14px", flexWrap: "wrap", marginTop: "5px" }}>
                       {c.verifyUrl ? (
                         <a className="hv6" href={c.verifyUrl} target="_blank" rel="noopener noreferrer" title={c.verifyTitle} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, color: "var(--color-accent)", textDecoration: "none", whiteSpace: "nowrap" }}>
-                          {"Verify on register"}
+                          {"Check online"}
                           <i className="ph ph-arrow-square-out" aria-hidden="true" style={{ fontSize: "12px" }}></i>
                         </a>
                       ) : (
-                        <span title={"This certificate type has no public register in the country pack"} style={{ fontSize: "11px", color: k.detailFg, whiteSpace: "nowrap" }}>
-                          {"No public register"}
+                        <span title={c.verifyNone} style={{ fontSize: "11px", color: k.detailFg, whiteSpace: "nowrap" }}>
+                          {"No online check"}
                         </span>
                       )}
+                      {c.autoShow ? (
+                        <button type="button" className="hv6" onClick={c.autoCheck} disabled={c.autoBusy} title="Look this licence number up on the Queensland register now" style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, padding: 0, border: "none", background: "none", fontFamily: "inherit", color: "var(--color-accent)", cursor: c.autoBusy ? "wait" : "pointer", whiteSpace: "nowrap" }}>
+                          <i className={"ph " + (c.autoBusy ? "ph-circle-notch" : "ph-magnifying-glass")} aria-hidden="true" style={{ fontSize: "12px" }}></i>
+                          {c.autoBusy ? "Checking…" : "Check now"}
+                        </button>
+                      ) : null}
                       {c.hvShow ? (
                         <span className="hv6" onClick={c.hvToggle} title={c.hvTitle} role="button" aria-expanded={c.hvOpen} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", color: c.hvOpen ? "var(--color-text)" : "var(--color-neutral-400)", cursor: "pointer", whiteSpace: "nowrap" }}>
                           <i className="ph ph-pencil-simple-line" aria-hidden="true" style={{ fontSize: "12px" }}></i>
                           {c.hvLabel === "Re-check" ? "Re-check result" : "Record result"}
                         </span>
                       ) : null}
+                    </span>
+                  ) : null}
+                  {/* What to type on that page, what a match there does not prove, and what the
+                      platform's own check read. */}
+                  {k.key === "reg" && (c.verMessage || c.verifyEnter || c.verifyProves) ? (
+                    <span style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "3px", fontSize: "11px", lineHeight: "1.4", color: k.detailFg, overflowWrap: "anywhere" }}>
+                      {c.verMessage ? <span style={{ color: k.fg }}>{c.verMessage}</span> : null}
+                      {c.verifyEnter ? <span>{c.verifyEnter}</span> : null}
+                      {c.verifyProves ? <span>{c.verifyProves}</span> : null}
                     </span>
                   ) : null}
                 </div>

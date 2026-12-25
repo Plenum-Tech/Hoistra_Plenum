@@ -176,6 +176,8 @@ export const LOADER_PAGES = {
   vpLoad: ['vendors'],
   vmLoad: ['vendors'],
   vbLoad: ['vendors', 'compliance'],
+  abnLoad: ['vendors', 'compliance'],
+  regNumLoad: ['buildings', 'vendors', 'compliance'],
   energyLoad: ['energy'],
   enPositionLoad: ['energy'],
   asLiveLoad: ['assets'],
@@ -213,7 +215,8 @@ export function guardLoaders(proto) {
 // to everyone or narrows by itself (building names, the Hoist Score, the Pending queue, the
 // value card, uploads) is left alone.
 const OPS_RULES = [
-  [/^\/api\/compliance\/(vendor-buildings|vendors\/[^/]+\/buildings)(\/|$)/, ['vendors', 'compliance']],
+  [/^\/api\/compliance\/register-numbers(\/|$)/, ['buildings', 'vendors', 'compliance']],
+  [/^\/api\/compliance\/(vendor-buildings|vendor-abns|vendors\/[^/]+\/(buildings|abn))(\/|$)/, ['vendors', 'compliance']],
   // A vendor's Blocked state stays wherever the vendor shows, so the Vendors page reads this
   // too; without Compliance the server sends the state and no certificate detail.
   [/^\/api\/compliance\/coverage\/vendors$/, ['vendors', 'compliance']],

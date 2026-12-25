@@ -794,7 +794,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** <5 tCO2e: annual; 5-50t: 6-monthly; >50t: 3-monthly; >500t: 3-monthly with ALD system
 - **Issuing body:** REFCOM-registered company; F-Gas certified technician (City & Guilds 2079)
 - **Required contractor accreditation:** REFCOM
-- **Verification URL:** https://www.refcom.org.uk/find-a-company/
+- **Verification URL:** https://www.refcom.org.uk/refcom-register
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1091,7 +1091,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** Annual
 - **Issuing body:** NAPIT (National Association of Professional Inspectors and Testers)
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.napit.org.uk/find-an-installer
+- **Verification URL:** https://search.napit.org.uk/
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1181,7 +1181,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** Annual audit
 - **Issuing body:** NSI (National Security Inspectorate)
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.nsi.org.uk/find-a-company/
+- **Verification URL:** https://www.nsi.org.uk/company-finder/
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1448,7 +1448,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** Annual — must remain current
 - **Issuing body:** REFCOM (Register of Companies Competent to Handle Refrigerants)
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.refcom.org.uk/find-a-company/
+- **Verification URL:** https://www.refcom.org.uk/refcom-register
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1658,7 +1658,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** Annual audit; ACS accreditation reviewed every 3 years
 - **Issuing body:** Security Industry Authority (SIA)
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.sia.homeoffice.gov.uk/Pages/acs-rosta.aspx
+- **Verification URL:** https://www.services.sia.homeoffice.gov.uk/Pages/acs-roac.aspx
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1689,7 +1689,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** 3-year renewal; must be carried on duty at all times
 - **Issuing body:** SIA
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.sia.homeoffice.gov.uk/Pages/licensing-check.aspx
+- **Verification URL:** https://services.sia.homeoffice.gov.uk/rolh
 
 **Required fields (extract must populate):**
 - `certificate_number`
@@ -1721,7 +1721,7 @@ Example: `01_Fire_Risk_Assessment_FRA_Kingsgate.docx`
 - **Frequency:** Annual audit
 - **Issuing body:** NSI (National Security Inspectorate)
 - **Required contractor accreditation:** —
-- **Verification URL:** https://www.nsi.org.uk/find-a-company/
+- **Verification URL:** https://www.nsi.org.uk/company-finder/
 
 **Required fields (extract must populate):**
 - `certificate_number`

@@ -71,6 +71,8 @@ import { vendorHoistMethods } from './vendorHoist.js';
 import { vendorMasterMethods } from './vendorMaster.js';
 import { hoistGraphMethods } from './hoistGraph.js';
 import { vendorBuildingsMethods } from './vendorBuildings.js';
+import { vendorAbnMethods } from './vendorAbn.js';
+import { registerNumberMethods } from './registerNumbers.js';
 
 export class HoistraLogic extends Controller {
   state = {
@@ -94,6 +96,10 @@ export class HoistraLogic extends Controller {
     vmRows: null, vmSource: null, vmError: "", vmLoading: false,
     // Vendor ↔ building assignments (logic/vendorBuildings.js) and the Buildings served tab's picker.
     vbRows: null, vbAvailable: null, vbError: "", vpAssignName: "", vpAssignBusy: false, vbBusyKey: null,
+    // A vendor's ABN (logic/vendorAbn.js): null until read. And the certificate being looked up
+    // on its register right now (complianceLive.js ccAutoCheck).
+    regNumBy: null, regNumKinds: [], regNumAvailable: null, regNumEdit: null, regNumText: "", regNumBusy: null, regNumError: "",
+    abnBy: null, abnAvailable: null, abnEdit: null, abnText: "", abnBusy: false, abnError: "", ccAutoId: null,
     // The Compliance Graph report (logic/hoistGraph.js): the building open under the overview,
     // and the area picked from its cell.
     hgBuilding: null, hgArea: null,
@@ -446,7 +452,7 @@ export class HoistraLogic extends Controller {
   }
 }
 
-Object.assign(HoistraLogic.prototype, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods, scopeMethods, todayMethods, ledgerMethods, ctaMethods, portfoliosMethods);
+Object.assign(HoistraLogic.prototype, vendorAbnMethods, registerNumberMethods, coreMethods, complianceMethods, vendorsMethods, energyMethods, assetsConditionMethods, maintenanceMethods, integrationsMethods, complianceLiveMethods, homeLiveMethods, queueLiveMethods, cronMethods, cronsPageMethods, memoriesPageMethods, skillLabMethods, tracesPageMethods, correctionMethods, documentsRegisterMethods, vendorsLiveMethods, vendorsQueueMethods, vendorsWriteMethods, chatBuildingMethods, chatCaseMethods, buildingsLiveMethods, energyLiveMethods, assetsLiveMethods, assetsVendorMethods, vendorAuditMethods, maintenanceLiveMethods, buildingsCrudMethods, documentsCrudMethods, orgExportMethods, dataResetMethods, buildingsGraphMethods, buildingPropertyMethods, graphLiveMethods, chatMethods, sessionsMethods, spacesMethods, reportsMethods, authMethods, usersMethods, usersLiveMethods, auditMethods, auditLiveMethods, ingestionMethods, ingestionLiveMethods, superAdminMethods, superAdminLiveMethods, platformCostMethods, reportCardsAdminMethods, choiceMethods, supportMethods, instancesMethods, vendorHoistMethods, vendorMasterMethods, vendorDeleteMethods, hoistGraphMethods, vendorBuildingsMethods, migrationMethods, emailHistoryMethods, renderValsMethods, routingMethods, scopeMethods, todayMethods, ledgerMethods, ctaMethods, portfoliosMethods);
 // Each page's register loader runs only for an account that holds its page (accessRoles.js).
 // Done here, once every loader is on the prototype, so it holds for every caller of one.
 guardLoaders(HoistraLogic.prototype);

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.logging import get_logger
@@ -13,11 +14,13 @@ from ...models import ComplianceCertificate
 from . import epc_rating
 from ...shared.approvals import enqueue_approval
 from .channels import run_public_api_check
+from .channels.au_registers import QBCC_TYPES, check_qbcc, licence_number, qbcc_applies
 from .channels.register_search import deep_link, register_for_certificate_code, run_register_search
 from .notify_drafts import verification_human_email_draft
 from .register_dump import lookup_register_row
+from .register_links import clean_abn, is_test_record, link_for
 from .verification import build_verify_now_link
-from .verification_sources import canonicalize_type_code, get_verification_source
+from .verification_sources import canonicalize_type_code, get_verification_source, normalize_country
 
 log = get_logger(__name__)
 
@@ -65,6 +68,9 @@ async def verify_certificate_type(
     certificate_id: UUID | None = None,
     organization_id: UUID | None = None,
     country_code: str | None = None,
+    state: str | None = None,
+    holder_name: str | None = None,
+    holder_abn: str | None = None,
     persist: bool = True,
 ) -> dict[str, Any]:
     """
@@ -77,6 +83,18 @@ async def verify_certificate_type(
     )
     checked_at = datetime.now(timezone.utc).isoformat()
 
+    # Queensland's own licence register, ahead of the source row: that row is one per type for
+    # the whole country, and only Queensland's register can be read by number.
+    if qbcc_applies(certificate_type_code, country_code, state):
+        answered = await _check_queensland(
+            session, certificate_type_code=str(certificate_type_code).strip().upper(),
+            number=certificate_number or accreditation_number, other_number=accreditation_number,
+            holder_name=holder_name, holder_abn=holder_abn,
+            certificate_id=certificate_id, organization_id=organization_id,
+            canon=canon, source=source, checked_at=checked_at, persist=persist)
+        if answered is not None:
+            return answered
+
     if not source:
         verify_now = await build_verify_now_link(
             session,
@@ -84,6 +102,8 @@ async def verify_certificate_type(
             accreditation_number=accreditation_number or certificate_number,
             vendor_name=vendor_name,
             certificate_number=certificate_number,
+            country_code=country_code or "UK",
+            state=state,
         )
         result = {
             "ok": True,
@@ -262,6 +282,8 @@ async def verify_certificate_type(
             accreditation_number=accreditation_number or certificate_number,
             vendor_name=vendor_name,
             certificate_number=certificate_number,
+            country_code=country_code or "UK",
+            state=state,
         )
         url = (
             (search_info.get("deep_link") if search_info else None)
@@ -403,8 +425,14 @@ async def verify_certificate_type(
         accreditation_number=accreditation_number or certificate_number,
         vendor_name=vendor_name,
         certificate_number=certificate_number,
+        country_code=country_code or "UK",
+        state=state,
     )
-    url = source_url or verify_now.get("verification_url")
+    # The page for this certificate's state, where the type is listed; the source row holds one
+    # address per type, usually New South Wales' for an Australian one.
+    listed = link_for(certificate_type_code or canon, country_code, state)
+    url = verify_now.get("verification_url") if listed else (
+        source_url or verify_now.get("verification_url"))
     status = "website_only" if channel == "website" or api_available == "no" else "needs_human"
     if channel == "private_api" and api_available == "partner":
         status = "needs_partner"
@@ -447,6 +475,68 @@ async def verify_certificate_type(
     return result
 
 
+#: What each answer from the Queensland register is stored as. Only a clean match is a yes, and
+#: nothing here is a "failed" (verified False): a suspension, another firm's name or a missing
+#: number is for a person to look at, never a reason the platform rejects a certificate.
+_QBCC_STATUS = {
+    "confirmed": "verified", "name_differs": "name_differs", "no_name": "name_differs",
+    "suspended": "licence_suspended", "cancelled": "licence_cancelled",
+    "not_found": "not_on_register", "unavailable": "unavailable",
+}
+
+
+async def _check_queensland(
+    session: AsyncSession, *, certificate_type_code: str, number: Any, other_number: Any,
+    holder_name: str | None, holder_abn: str | None, certificate_id: UUID | None,
+    organization_id: UUID | None, canon: str | None, source: dict[str, Any] | None,
+    checked_at: str, persist: bool,
+) -> dict[str, Any] | None:
+    """The register's answer, or None where it has none to give and a person must look: the
+    number is not one of its numbers, or the type's workers are licensed on another list."""
+    if licence_number(number) is None and licence_number(other_number):
+        number = other_number
+    got = await check_qbcc(number=number, name=holder_name, abn=holder_abn)
+    outcome = got["outcome"]
+    if outcome == "bad_number" or (outcome == "not_found" and not QBCC_TYPES[certificate_type_code]):
+        return None
+    status = _QBCC_STATUS[outcome]
+    result = {
+        "ok": True, "status": status, "verified": True if status == "verified" else None,
+        "channel": "public_api", "source_url": got["evidence"].get("source_url"),
+        "checked_at": checked_at, "evidence": got["evidence"], "proves": "certificate",
+        "source": source, "canonical_code": canon,
+    }
+    # A register that did not answer says nothing new, so the last real answer is kept. So does
+    # a person's yes when only the name is in question: they compared the two names already.
+    keep = outcome == "unavailable"
+    if status == "name_differs" and persist and certificate_id:
+        cert = await session.get(ComplianceCertificate, certificate_id)
+        held = ((cert.raw_metadata or {}).get("verification") or {}) if cert else {}
+        keep = held.get("status") == "human_verified"
+    if persist and certificate_id and not keep:
+        await _persist(session, certificate_id, result, enqueue_human=status != "verified",
+                       organization_id=organization_id)
+    return result
+
+
+async def _holder(session: AsyncSession, cert: ComplianceCertificate) -> tuple[str | None, str | None]:
+    """(name, ABN) of the firm this certificate is held against: the vendor it is linked to.
+    Never the issuer: on a licence that is the regulator, and it would match nobody."""
+    if not cert.vendor_id:
+        return None, None
+    try:
+        async with session.begin_nested():
+            row = (await session.execute(
+                text("SELECT to_jsonb(v)->>'vendor_name' AS name, "
+                     "to_jsonb(v)->>'company_registration_number' AS abn "
+                     "FROM plenum_cafm.vendors v WHERE v.id::text = :vid"),
+                {"vid": str(cert.vendor_id)})).mappings().first()
+    except Exception as exc:  # noqa: BLE001 — no name means a person compares it
+        log.warning("ccc_verify.holder_unreadable", error=str(exc)[:200])
+        return None, None
+    return (row["name"], clean_abn(row["abn"])) if row else (None, None)
+
+
 async def verify_stored_certificate(
     session: AsyncSession,
     certificate_id: UUID,
@@ -455,6 +545,23 @@ async def verify_stored_certificate(
     if not cert:
         return {"ok": False, "error": "not_found"}
     meta = dict(cert.raw_metadata or {}) if isinstance(cert.raw_metadata, dict) else {}
+    country = getattr(cert, "country_code", None)
+    state = getattr(cert, "state", None)
+    # A made-up Australian record is said to be one and never looked up. What a person has
+    # already recorded about it stands.
+    if normalize_country(country) == "AU" and is_test_record(meta):
+        result = {
+            "ok": True, "status": "test_record", "verified": None, "channel": "none",
+            "source_url": None, "checked_at": datetime.now(timezone.utc).isoformat(),
+            "evidence": {"message": "Test record, not checked"},
+            "canonical_code": cert.certificate_type_code or cert.cert_type,
+        }
+        if not str((meta.get("verification") or {}).get("status") or "").startswith("human_"):
+            await _persist(session, cert.id, result, enqueue_human=False)
+        return result
+    type_code = cert.certificate_type_code or cert.cert_type
+    holder_name, holder_abn = (
+        await _holder(session, cert) if qbcc_applies(type_code, country, state) else (None, None))
     company_number = _extract_company_number(meta, cert.issuer)
     postcode = _meta_str(meta, "postcode", "site_postcode", "property_postcode", "address_postcode")
     insurer = (
@@ -463,7 +570,7 @@ async def verify_stored_certificate(
     )
     return await verify_certificate_type(
         session,
-        certificate_type_code=cert.certificate_type_code or cert.cert_type,
+        certificate_type_code=type_code,
         certificate_number=cert.certificate_number,
         accreditation_number=cert.inspector_accreditation_number,
         vendor_name=_meta_str(meta, "vendor_name", "contractor_name") or cert.issuer,
@@ -472,7 +579,10 @@ async def verify_stored_certificate(
         insurer_name=insurer,
         certificate_id=cert.id,
         organization_id=cert.organization_id or cert.org_id,
-        country_code=getattr(cert, "country_code", None),
+        country_code=country,
+        state=state,
+        holder_name=holder_name or _meta_str(meta, "vendor_name", "contractor_name"),
+        holder_abn=holder_abn,
         persist=True,
     )
 
@@ -504,6 +614,11 @@ async def _persist(
         "status": result.get("status"),
         "evidence": result.get("evidence") or {},
         "canonical_code": result.get("canonical_code"),
+        # This check is the platform's: the name of a person who checked before it stays in the
+        # audit log, not beside a result they did not see.
+        "checked_by": None,
+        "checked_by_label": None,
+        "human_note": None,
     })
     meta["verification"] = verification
     cert.raw_metadata = meta

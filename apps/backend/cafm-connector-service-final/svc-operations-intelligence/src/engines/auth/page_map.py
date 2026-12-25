@@ -162,8 +162,13 @@ _own((C,), _C,
 # reads this too. Without Compliance it carries the state and no certificate detail
 # (page_filter.vendor_block_states).
 _own((V, C), _C, "GET /coverage/vendors")
+# A UK vendor's or building's number on an official register, shown on both pages.
+_own((B, V, C), _C,
+     "GET /register-numbers", "PUT /register-numbers/{register}/{subject_id}",
+     "POST /register-numbers/{register}/{subject_id}/check")
 # Which vendor serves which building: the vendors' fact and compliance's.
 _own((V, C), _C,
+     "GET /vendor-abns", "PUT /vendors/{vendor_id}/abn",
      "GET /vendor-buildings", "POST /vendors/{vendor_id}/buildings",
      "DELETE /vendors/{vendor_id}/buildings/{building_id}")
 # The upload pipeline: what a file is, whether it is genuine, where its rows go.

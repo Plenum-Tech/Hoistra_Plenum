@@ -182,11 +182,30 @@ const VER_CHIP = {
   needs_partner: ["Needs partner", "warn"],
   needs_config: ["Not configured", "none"],
   failed: ["Failed", "risk"],
-  dump_miss: ["Not in register data", "warn"]
+  dump_miss: ["Not in register data", "warn"],
+  // Read from a state's licence register by number (channels/au_registers.py). None of these
+  // rejects the certificate: each is for a person to look at.
+  name_differs: ["Held by another name", "warn"],
+  licence_suspended: ["Suspension recorded", "warn"],
+  licence_cancelled: ["Cancellation recorded", "warn"],
+  not_on_register: ["Number not found", "warn"],
+  test_record: ["Test record, not checked", "none"]
 };
+// "Verified" alone hid which of two things was shown: that this certificate is on the register,
+// or only that the firm or insurer behind it is. verify_link.proves says which.
+const PROVED = { certificate: "Certificate confirmed", firm: "Firm confirmed" };
+// What to do on the register's page. Most ask for a number or a name; some are a list to read.
+export function enterLine(link) {
+  const say = link && link.url && !link.direct ? String(link.enter || "") : "";
+  return !say ? null : /^(Look|Find|Follow|Filter) /.test(say) ? say : "Type in: " + say;
+}
 export function verChipOf(r) {
   const v = verificationOf(r);
   const st = String(v.status || v.result || (r.raw_metadata || {}).verification_status || "");
+  const proved = PROVED[(r.verify_link || {}).proves];
+  if (proved && (st === "verified" || st === "human_verified" || (!st && v.verified === true))) return { label: proved, sev: "ok" };
+  // A made-up record is said to be one from the start, not only once a check has run on it.
+  if (r.test_record && st.indexOf("human_") !== 0) return { label: VER_CHIP.test_record[0], sev: VER_CHIP.test_record[1] };
   if (VER_CHIP[st]) return { label: VER_CHIP[st][0], sev: VER_CHIP[st][1] };
   if (v.verified === true) return { label: "Verified", sev: "ok" };
   if (v.verified === false) return { label: "Failed", sev: "risk" };
@@ -311,7 +330,16 @@ export function shapeLiveCompliance(input) {
       // prefilled where the register allows it. A plain link — building it writes nothing.
       // http(s) only — the stored URL is client-writable, and <a href="javascript:…">
       // would run in the app on click. The backend filters too; this is the second lock.
-      verifyUrl: webUrl((r.verify_link && r.verify_link.url) || r.verification_url),
+      // A verify_link with no url is an answer: this type has no page for its state. The type's
+      // one stored address is not used instead, because it may be another state's.
+      verifyUrl: webUrl(r.verify_link ? r.verify_link.url : r.verification_url),
+      verifyProves: (r.verify_link && r.verify_link.proves) || null,
+      verifyEnter: enterLine(r.verify_link),
+      // What the platform's own check read on the register, and where.
+      verMessage: verificationOf(r).channel === "public_api" ? ((verificationOf(r).evidence || {}).message || null) : null,
+      verSource: verificationOf(r).channel === "public_api" ? ((verificationOf(r).evidence || {}).source_name || null) : null,
+      autoCheck: r.auto_check === true && r.test_record !== true,
+      testRecord: r.test_record === true,
       verifyRegister: (r.verify_link && r.verify_link.register) || r.issuing_body || null,
       verifyNote: (r.verify_link && r.verify_link.note) || null,
       verState: verStateOf(r),
@@ -1198,6 +1226,23 @@ export const complianceLiveMethods = {
     } catch (e) {
       deepAgentsApi.logActivity({ turn_id: turn, stage: "action", direction: "error", summary: "Verify register failed", ok: false, error: String((e && (e.rawMessage || e.message)) || e), latency_ms: Date.now() - t0, payload: { action: "verify", certificate_id: c.id } });
       this.setState({ flow: null, flowDone: "Verification failed: " + ((e && e.message) || e) });
+    }
+  },
+
+  // Check now, on a certificate the platform can look up itself. Says what the register
+  // answered in its own words; nothing is rejected or blocked by it.
+  async ccAutoCheck(c) {
+    this.setState({ ccAutoId: c.id });
+    try {
+      const r = await complianceApi.verifyCertificate(c.id);
+      if (!r || r.ok === false) throw new Error((r && r.error) || "the check did not run");
+      const said = String((r.evidence && r.evidence.message) || "").replace(/[.\s]+$/, "");
+      this.flash(c.nm + ": " + (said || "checked") + ".");
+      await this.ccLoad();
+    } catch (e) {
+      this.flash("Not checked: " + ((e && e.message) || e));
+    } finally {
+      this.setState({ ccAutoId: null });
     }
   },
 

@@ -1290,6 +1290,14 @@ export const renderValsMethods = {
       vpPaneAccred: vpTab === 5, vpPaneServed: vpTab === 6,
       vpAccredRows: vpCC.certs.map((c) => this.ccCertRowVals(c, vpCC.CC)),
       vpAccredKey: vpV ? "vendor:" + vpV.id : "",
+      vpAbn: vpTab !== 5 || vpCC.live === false ? null : this.abnVals(
+        (vpCC.rec && vpCC.rec.id) || (this.vpIsLive() && vpV && vpV.id ? vpV.id : null),
+        (vpCC.rec && vpCC.rec.name) || (vpV && vpV.name) || "the vendor",
+        vpCC.certs.some((c) => c.cc === "AU") || !!(vpCC.rec && vpCC.rec.cc === "AU")),
+      vpRegNums: vpTab !== 5 || vpCC.live === false ? null : this.regNumVals("vendor",
+        (vpCC.rec && vpCC.rec.id) || (this.vpIsLive() && vpV && vpV.id ? vpV.id : null),
+        vpCC.certs.some((c) => c.cc === "UK") || !!(vpCC.rec && vpCC.rec.cc === "UK")),
+      regNumFor: (b) => this.regNumBuilding(b && b.id),
       vpCCPending: vpCC.live === false,
       vpServedRows: (vpCC.rec ? vpCC.rec.serves : []).map((name) => {
         const b = vpCC.CC.buildings.find((x) => x.name === name) || null;

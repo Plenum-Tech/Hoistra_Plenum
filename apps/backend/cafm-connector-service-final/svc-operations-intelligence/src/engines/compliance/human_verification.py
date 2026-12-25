@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.logging import get_logger
 from ...models.compliance import ApprovalsQueueItem, ComplianceCertificate
 from ...shared.approvals import write_audit
+from .register_links import abn_url, link_for
 from .verification import (
     _GOVUK_ENERGY_HOST,
     _append_register_search_params,
@@ -56,6 +57,51 @@ def _is_web_url(url: Any) -> bool:
     return p.scheme in ("https", "http") and bool(p.netloc)
 
 
+#: The registers whose search form is known to take the number from the address.
+_PREFILLED_HOSTS = (_GOVUK_ENERGY_HOST, "https://bafe.my.salesforce-sites.com")
+
+
+def _listed_link(
+    link: dict[str, Any],
+    *,
+    issuing_body: str | None,
+    certificate_number: str | None,
+    accreditation_number: str | None,
+    vendor_name: str | None,
+    stored: dict[str, Any],
+    is_abn: bool,
+) -> dict[str, Any]:
+    """The answer for a type held in register_links: its page, opened at this certificate
+    where the register allows it, with what to type and what a match shows."""
+    base = link.get("url")
+    out = {"url": base, "register": issuing_body, "direct": False, "proves": link["proves"],
+           "enter": link.get("enter"), "shows": link.get("shows")}
+    if not base:
+        return {**out, "note": link.get("shows")}
+    url = base
+    if is_abn:
+        url = abn_url(certificate_number) or base
+    elif base.startswith(_PREFILLED_HOSTS):
+        url = _append_register_search_params(
+            base, accreditation_number=accreditation_number, vendor_name=vendor_name,
+            prefills_number=True, certificate_number=certificate_number)
+        # A verify run may have reached the certificate's own page through a field this row
+        # does not carry.
+        kept = str(stored.get("source_url") or stored.get("verification_url") or "")
+        if url == base and base.startswith(_GOVUK_ENERGY_HOST) and kept.startswith(
+                _GOVUK_ENERGY_HOST + "/energy-certificate/"):
+            url = kept
+    direct = url.startswith(_GOVUK_ENERGY_HOST + "/energy-certificate/") or (is_abn and url != base)
+    if direct:
+        note = ("Opens this business's own page on ABN Lookup." if is_abn
+                else "Opens this certificate's own page on the GOV.UK register.")
+    elif url != base:
+        note = f"Opens the register with the number or company name filled in. A match shows: {link['shows']}."
+    else:
+        note = f"Type in: {link['enter']}. A match shows: {link['shows']}."
+    return {**out, "url": url, "direct": direct, "note": note}
+
+
 def certificate_verify_link(
     *,
     register_url: str | None,
@@ -65,19 +111,32 @@ def certificate_verify_link(
     accreditation_number: str | None = None,
     vendor_name: str | None = None,
     stored: dict[str, Any] | None = None,
+    country_code: str | None = None,
+    state: str | None = None,
 ) -> dict[str, Any] | None:
     """Where to check this certificate, or None when its type has no public register.
+
+    A type in ``register_links`` is answered by its page for this country and state, and
+    ``proves`` says what a match there shows. ``url`` is None when there is no such page: the
+    pack's single address is not used instead, because it may be another state's.
 
     `stored` is `raw_metadata.verification`: a link a verify run already built (possibly
     prefilled from fields the list row does not carry) is preferred over rebuilding one.
     """
+    st = stored or {}
+    link = link_for(certificate_type_code, country_code, state) if country_code else None
+    if link is not None:
+        return _listed_link(
+            link, issuing_body=issuing_body, certificate_number=certificate_number,
+            accreditation_number=accreditation_number, vendor_name=vendor_name, stored=st,
+            is_abn=(certificate_type_code or "").strip().upper() == "AU_ABN_REGISTRATION",
+        )
     reg = resolve_verification_register(
         certificate_type_code=certificate_type_code,
         issuing_body=issuing_body,
         verification_url=register_url,
     )
     base = register_url or (reg or {}).get("verification_url")
-    st = stored or {}
     url = st.get("verification_url") or st.get("source_url")
     built = None
     if base:

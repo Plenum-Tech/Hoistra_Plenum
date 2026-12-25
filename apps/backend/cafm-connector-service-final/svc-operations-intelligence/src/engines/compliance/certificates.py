@@ -9,7 +9,10 @@ from uuid import UUID, uuid4
 from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .channels.au_registers import qbcc_applies
 from .human_verification import certificate_verify_link
+from .register_links import is_test_record
+from .verification_sources import normalize_country
 from ...shared.vendor_identity import (
     DELETED_STATUS,
     find_vendor_id,
@@ -963,7 +966,14 @@ async def _enrich_certificate_rows(
             accreditation_number=r.get("inspector_accreditation_number"),
             vendor_name=r.get("vendor_name"),
             stored=rmv.get("verification") if isinstance(rmv.get("verification"), dict) else None,
+            country_code=r.get("country_code") or "UK",
+            state=r.get("state"),
         )
+        # Queensland's licence register is read by the platform itself, so the row can offer it.
+        r["auto_check"] = qbcc_applies(
+            r.get("certificate_type_code"), r.get("country_code"), r.get("state"))
+        r["test_record"] = (normalize_country(r.get("country_code")) == "AU"
+                            and is_test_record(rmv))
 
         risk = vendor_risk_level(r.get("days_to_expiry"))
         r["risk_level"] = risk

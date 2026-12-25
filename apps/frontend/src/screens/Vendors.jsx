@@ -3,6 +3,8 @@
 import React from 'react';
 import UnreachableState from '../components/shell/UnreachableState.jsx';
 import CertificateList from '../components/shell/CertificateList.jsx';
+import VendorAbnBox from '../components/shell/VendorAbnBox.jsx';
+import RegisterNumbersBox from '../components/shell/RegisterNumbersBox.jsx';
 import VendorDeleteDialog from '../components/shell/VendorDeleteDialog.jsx';
 import CtaRow from '../components/CtaRow.jsx';
 
@@ -826,6 +828,8 @@ export default function Vendors({ vals }) {
                     </div>
                   </>
                 ) : null}
+                {vals.vpPaneAccred ? <VendorAbnBox v={vals.vpAbn} /> : null}
+                {vals.vpPaneAccred ? <RegisterNumbersBox v={vals.vpRegNums} /> : null}
                 {vals.vpPaneAccred ? (
                   <CertificateList rows={vals.vpAccredRows} pageKey={vals.vpAccredKey}
                     intro={"Every accreditation this vendor holds, each held to three checks: the document is genuine, the public register confirms it, and it has not expired. Most urgent first."}

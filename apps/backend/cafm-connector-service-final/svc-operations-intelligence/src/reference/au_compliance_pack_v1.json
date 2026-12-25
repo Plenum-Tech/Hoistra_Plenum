@@ -80,7 +80,7 @@
       "register": "JAS-ANZ register of certified organisations",
       "trade": "General",
       "prefills_number": false,
-      "verification_url": "https://www.jas-anz.org/",
+      "verification_url": "https://register.jasanz.org/certified-organisations",
       "aliases": [
         "JAS-ANZ",
         "AU_ISO_9001",
@@ -1150,7 +1150,7 @@
       "frequency_months": 12,
       "issuing_body": "NABERS National Administrator, via an accredited assessor",
       "required_contractor_accreditation": "NABERS Accredited Assessor",
-      "verification_url": "https://www.nabers.gov.au/",
+      "verification_url": "https://www.nabers.gov.au/ratings/find-a-current-rating",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1181,7 +1181,7 @@
       "frequency_months": 12,
       "issuing_body": "CBD Program (Australian Government), via a CBD Accredited Assessor",
       "required_contractor_accreditation": "CBD Accredited Assessor",
-      "verification_url": "https://www.cbd.gov.au/",
+      "verification_url": "https://www.cbd.gov.au/which-buildings-are-affected/find-rated-building/find-rated-building",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1212,7 +1212,7 @@
       "frequency_months": 60,
       "issuing_body": "CBD Accredited Assessor",
       "required_contractor_accreditation": "CBD Accredited Assessor",
-      "verification_url": "https://www.cbd.gov.au/",
+      "verification_url": "https://www.cbd.gov.au/which-buildings-are-affected/find-rated-building/find-rated-building",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1361,11 +1361,11 @@
       "certificate_scope": "Vendor",
       "trade_category": "H&S",
       "regulation_reference": "AS/NZS ISO 45001:2018",
-      "regulation_url": "https://www.jas-anz.org/",
+      "regulation_url": "https://register.jasanz.org/certified-organisations",
       "frequency_months": 36,
       "issuing_body": "JAS-ANZ accredited certification body",
       "required_contractor_accreditation": null,
-      "verification_url": "https://www.jas-anz.org/",
+      "verification_url": "https://register.jasanz.org/certified-organisations",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1392,11 +1392,11 @@
       "certificate_scope": "Vendor",
       "trade_category": "General",
       "regulation_reference": "AS/NZS ISO 9001:2016",
-      "regulation_url": "https://www.jas-anz.org/",
+      "regulation_url": "https://register.jasanz.org/certified-organisations",
       "frequency_months": 36,
       "issuing_body": "JAS-ANZ accredited certification body",
       "required_contractor_accreditation": null,
-      "verification_url": "https://www.jas-anz.org/",
+      "verification_url": "https://register.jasanz.org/certified-organisations",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1423,11 +1423,11 @@
       "certificate_scope": "Vendor",
       "trade_category": "General",
       "regulation_reference": "AS/NZS ISO 14001:2016",
-      "regulation_url": "https://www.jas-anz.org/",
+      "regulation_url": "https://register.jasanz.org/certified-organisations",
       "frequency_months": 36,
       "issuing_body": "JAS-ANZ accredited certification body",
       "required_contractor_accreditation": null,
-      "verification_url": "https://www.jas-anz.org/",
+      "verification_url": "https://register.jasanz.org/certified-organisations",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1638,7 +1638,7 @@
       "frequency_months": 24,
       "issuing_body": "Australian Refrigeration Council (ARC)",
       "required_contractor_accreditation": null,
-      "verification_url": "https://arctick.org/",
+      "verification_url": "https://www.lookforthetick.com.au/business-search/",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1667,7 +1667,7 @@
       "frequency_months": 24,
       "issuing_body": "Australian Refrigeration Council (ARC)",
       "required_contractor_accreditation": null,
-      "verification_url": "https://arctick.org/",
+      "verification_url": "https://www.lookforthetick.com.au/licence-check/",
       "key_fields_schema": {
         "required": [
           "certificate_number",
@@ -1994,7 +1994,7 @@
       "frequency_months": 12,
       "issuing_body": "NABERS National Administrator; CBD Program",
       "required_contractor_accreditation": null,
-      "verification_url": "https://www.nabers.gov.au/",
+      "verification_url": "https://www.nabers.gov.au/ratings/find-accredited-assessor",
       "key_fields_schema": {
         "required": [
           "certificate_number",

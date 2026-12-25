@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.logging import get_logger
 from ...shared.vendor_identity import live_vendor_sql
 from .country_pack import get_pack_type, load_pack_json
+from .register_links import link_for
 
 log = get_logger(__name__)
 
@@ -157,6 +158,7 @@ async def build_verify_now_link(
     vendor_name: str | None = None,
     certificate_id: Any = None,
     certificate_number: str | None = None,
+    state: str | None = None,
 ) -> dict[str, Any]:
     """Build the register link, and write it onto the certificate when one is named.
 
@@ -171,6 +173,7 @@ async def build_verify_now_link(
         country_code=country_code,
         vendor_name=vendor_name,
         certificate_number=certificate_number,
+        state=state,
     )
     if certificate_id and (link.get("verification_url") or link.get("register_url")):
         link["stored_on_certificate"] = await persist_register_link(
@@ -187,6 +190,7 @@ async def _build_verify_now_link(
     country_code: str = "UK",
     vendor_name: str | None = None,
     certificate_number: str | None = None,
+    state: str | None = None,
 ) -> dict[str, Any]:
     """
     Opens the relevant register in a new tab.
@@ -246,6 +250,11 @@ async def _build_verify_now_link(
         verification_url=pack.verification_url,
     )
     base_url = pack.verification_url or (reg or {}).get("verification_url")
+    # The page for this certificate's own state; no page is said as such rather than answered
+    # with the pack's one address, which for an Australian type is usually New South Wales'.
+    listed = link_for(certificate_type_code, country_code, state)
+    if listed is not None:
+        base_url = listed["url"]
     if not base_url:
         return {
             "ok": True,
@@ -255,10 +264,12 @@ async def _build_verify_now_link(
             "verification_url": None,
             "prefills_number": False,
             "mode": "manual",
-            "message": "No public verification register URL configured for this type.",
+            "proves": (listed or {}).get("proves"),
+            "message": (listed or {}).get("shows")
+            or "No public verification register URL configured for this type.",
         }
 
-    prefills = bool((reg or {}).get("prefills_number")) if reg else True
+    prefills = bool((reg or {}).get("prefills_number")) if reg else listed is None
     url = _append_register_search_params(
         base_url,
         accreditation_number=accreditation_number,
@@ -278,6 +289,7 @@ async def _build_verify_now_link(
         "vendor_name": vendor_name,
         "verification_url": url,
         "register_url": base_url,
+        "proves": (listed or {}).get("proves"),
         "mode": "navigation",
         "message": (
             "Open this URL in a new tab to verify against the live register. "

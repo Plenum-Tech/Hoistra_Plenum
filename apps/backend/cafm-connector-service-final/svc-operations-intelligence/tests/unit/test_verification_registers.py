@@ -21,7 +21,7 @@ def test_register_table_matches_authoritative_set():
     assert "https://bpca.org.uk/find-a-pest-controller" in urls
     assert "https://ssip.org.uk/members/" in urls
     assert "https://www.niceic.com/find-a-contractor" in urls
-    assert "https://www.sia.homeoffice.gov.uk/Pages/licensing-check.aspx" in urls
+    assert "https://services.sia.homeoffice.gov.uk/rolh" in urls
     bpca = next(r for r in regs if "BPCA" in (r["register"] or ""))
     assert bpca["prefills_number"] is False
     gas = next(r for r in regs if (r["register"] or "").startswith("Gas Safe"))
@@ -36,7 +36,7 @@ def test_resolve_by_type_code_and_url():
     assert bpca is not None
     assert bpca["prefills_number"] is False
     by_url = resolve_verification_register(
-        verification_url="https://www.nsi.org.uk/find-a-company/"
+        verification_url="https://www.nsi.org.uk/company-finder/"
     )
     assert by_url is not None
     assert "NSI" in (by_url["register"] or "")

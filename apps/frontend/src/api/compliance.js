@@ -111,6 +111,23 @@ export const complianceApi = {
       method: 'DELETE', query: withOrg(), timeoutMs: T_WORK
     }),
 
+  // The company's vendors with an ABN saved, and saving (or clearing) one — an admin's.
+  // A refusal comes back as an HTTP error with {reason, error}.
+  vendorAbns: () => apiFetch(B, '/api/compliance/vendor-abns', { query: withOrg() }),
+  registerNumbers: () => apiFetch(B, '/api/compliance/register-numbers', { query: withOrg() }),
+  saveRegisterNumber: (register, subjectId, number) =>
+    apiFetch(B, '/api/compliance/register-numbers/' + enc(register) + '/' + enc(subjectId), {
+      method: 'PUT', query: withOrg(), body: { number: number || null }, timeoutMs: T_WORK
+    }),
+  checkRegisterNumber: (register, subjectId) =>
+    apiFetch(B, '/api/compliance/register-numbers/' + enc(register) + '/' + enc(subjectId) + '/check', {
+      method: 'POST', query: withOrg(), timeoutMs: T_WORK
+    }),
+  saveVendorAbn: (vendorId, abn) =>
+    apiFetch(B, '/api/compliance/vendors/' + enc(vendorId) + '/abn', {
+      method: 'PUT', query: withOrg(), body: { abn: abn || null }, timeoutMs: T_WORK
+    }),
+
   // ── A1 scan ─────────────────────────────────────────────────────────────
   // Building (A2) + Vendor (A3) workers, alert ladder, adversary check.
   runScan: (body) =>

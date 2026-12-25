@@ -235,6 +235,27 @@ _FCA_SCOPE = ("Confirms the insurer is authorised by the FCA. The register lists
 _REFERENCE_LIKE = re.compile(r"\d{5,}")
 
 
+#: What a certificate says when nobody read the insurer off it: 116 UK insurance certificates
+#: carried the bare word "insurer" on 25 Dec 2026. Searched, it finds strangers.
+_NO_NAME = {"insurer", "insurers", "issuer", "issuing register", "issuing body", "unknown", "none",
+            "n/a", "na", "tbc", "not stated", "insurance company", "apra-authorised insurer"}
+
+
+def _refused(register: str, status_code: int, key_hint: str) -> dict[str, Any]:
+    """The register did not answer the question: a wrong key, a limit reached, a fault. That says
+    nothing about the certificate, so it is never a failed check (25 Dec 2026)."""
+    key = status_code in (401, 403)
+    return {
+        "ok": True, "verified": None, "needs_config": key, "channel": "public_api",
+        "evidence": {
+            "register": register, "status_code": status_code,
+            "message": f"{register} refused the key" if key
+                       else f"{register} did not answer. Try again later",
+            **({"config_hint": f"Check {key_hint}"} if key else {}),
+        },
+    }
+
+
 def _looks_like_reference(value: str) -> bool:
     return bool(_REFERENCE_LIKE.search(value or ""))
 
@@ -257,6 +278,8 @@ async def _fca_register(*, insurer_name: str | None) -> dict[str, Any]:
                 "query": insurer_name,
             },
         }
+    if insurer_name and insurer_name.strip().lower() in _NO_NAME:
+        insurer_name = None
     if not insurer_name or _looks_like_reference(insurer_name):
         # No name to search, or a policy/reference number where the name should be. Searching
         # the register with it once marked two insurance certificates "verified" on the
@@ -290,18 +313,14 @@ async def _fca_register(*, insurer_name: str | None) -> dict[str, Any]:
                 headers=headers,
             )
             if resp.status_code >= 400:
-                return {
-                    "ok": True,
-                    "verified": False,
-                    "needs_config": False,
-                    "channel": "public_api",
-                    "evidence": {
-                        "status_code": resp.status_code,
-                        "register": "FCA",
-                        "detail": resp.text[:300],
-                    },
-                }
+                return _refused("FCA", resp.status_code, "FCA_API_KEY and FCA_API_EMAIL")
             data = resp.json() if resp.content else {}
+            # The register answers 200 with its own code: FSR-API-04-... is a search result,
+            # with or without firms; anything else (a refused key, a limit) is not an answer.
+            code = str(data.get("Status") or "") if isinstance(data, dict) else ""
+            if code.startswith("FSR-API-") and not code.startswith("FSR-API-04"):
+                return _refused("FCA", 401 if code.startswith("FSR-API-01") else 503,
+                                "FCA_API_KEY and FCA_API_EMAIL")
             hits = data.get("Data") or data.get("data") or []
             if not isinstance(hits, list):
                 hits = []
@@ -331,7 +350,10 @@ async def _fca_register(*, insurer_name: str | None) -> dict[str, Any]:
                 or best.get("Organisation Status")
             )
             name_ok = name_ratio >= _FCA_NAME_MATCH_MIN
-            verified = bool(hits) and authorised and name_ok
+            # False only for a firm that was found and is not authorised. No firm of that name
+            # means the name on file is not an insurer's (often the contractor's own), which a
+            # person settles; it does not make the certificate a failure.
+            verified = authorised if hits and name_ok else None
             return {
                 "ok": True,
                 "verified": verified,
@@ -347,6 +369,12 @@ async def _fca_register(*, insurer_name: str | None) -> dict[str, Any]:
                     "name_match_score": round(name_ratio, 3),
                     "frn": best.get("Reference Number") or best.get("FRN"),
                     "scope": _FCA_SCOPE,
+                    "message": (
+                        f"{best.get('Name') or best.get('name')} is authorised by the FCA" if verified
+                        else f"{best.get('Name') or best.get('name')} is on the FCA register, but not as authorised"
+                        if verified is False
+                        else f"The FCA register has no firm called {insurer_name}. Check the insurer's name"
+                    ),
                     "reason": (
                         None
                         if verified
@@ -420,6 +448,8 @@ async def _companies_house(*, company_number: str | None) -> dict[str, Any]:
                         "company_number": body.get("company_number") or company_number,
                     },
                 }
+            if resp.status_code != 404:
+                return _refused("Companies House", resp.status_code, "COMPANIES_HOUSE_API_KEY")
             return {
                 "ok": True,
                 "verified": False,
@@ -427,6 +457,7 @@ async def _companies_house(*, company_number: str | None) -> dict[str, Any]:
                 "channel": "public_api",
                 "evidence": {
                     "status_code": resp.status_code,
+                    "message": f"Companies House has no company with number {company_number}",
                     "register": "Companies House",
                     "company_number": company_number,
                 },

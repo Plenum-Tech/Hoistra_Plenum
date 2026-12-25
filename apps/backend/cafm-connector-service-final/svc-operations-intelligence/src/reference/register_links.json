@@ -1,0 +1,1866 @@
+{
+ "about": "Where each certificate type can be checked online, by country and state. One row per place; a row naming the certificate's state wins over '*'. proves: 'certificate' = the page shows this certificate, licence or registration; 'firm' = only the firm or insurer; 'none' = no public check found, and 'shows' says what to do instead. Pages opened and read 25 December 2026.",
+ "checked_on": "2026-12-25",
+ "UK": {
+  "FRA": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://nfrar.co.uk/find-an-assessor/",
+    "enter": "Assessor's name or NFRAR ID",
+    "shows": "The assessor is a verified member. Not that this assessment is real"
+   }
+  ],
+  "FIRE_ALARM_SERVICE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID",
+    "shows": "The firm is BAFE registered. Not that this service record is real"
+   }
+  ],
+  "EMERGENCY_LIGHTING": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://search.napit.org.uk/",
+    "enter": "NAPIT membership number or business name",
+    "shows": "The firm is a NAPIT member. For a NICEIC firm use niceic.com. No site checks the report number"
+   }
+  ],
+  "SPRINKLER": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID",
+    "shows": "The firm is BAFE registered, if it claims to be. Not that this test is real"
+   }
+  ],
+  "FIRE_DOOR": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://fdis.co.uk/inspector-list-new/",
+    "enter": "Look for the inspector in the list",
+    "shows": "The inspector is on the FDIS list. Not that this report is real"
+   }
+  ],
+  "EICR": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://search.napit.org.uk/",
+    "enter": "NAPIT membership number or business name",
+    "shows": "The firm is a NAPIT member. For a NICEIC firm use niceic.com. No site checks the report number"
+   }
+  ],
+  "HS_POLICY": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "EIC": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://search.napit.org.uk/",
+    "enter": "NAPIT membership number or business name",
+    "shows": "The firm is a NAPIT member. For a NICEIC firm use niceic.com. No site checks the report number"
+   }
+  ],
+  "PAT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "CP17": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.gassaferegister.co.uk/find-an-engineer-or-check-the-register/",
+    "enter": "Business registration number on the certificate",
+    "shows": "The firm is registered for gas work. Not that this record is real"
+   }
+  ],
+  "BOILER_SERVICE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.gassaferegister.co.uk/find-an-engineer-or-check-the-register/",
+    "enter": "Business registration number on the certificate",
+    "shows": "The firm is registered for gas work. Not that this record is real"
+   }
+  ],
+  "L8_RISK": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.legionellacontrolassociation.co.uk/directory/",
+    "enter": "Company name",
+    "shows": "The firm is an LCA member. Not that this assessment is real"
+   }
+  ],
+  "LEGIONELLA_MONITORING": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "COLD_WATER_TANK": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.legionellacontrolassociation.co.uk/directory/",
+    "enter": "Company name",
+    "shows": "The firm is an LCA member. Not that this inspection is real"
+   }
+  ],
+  "WSE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.safed.co.uk/find-a-member",
+    "enter": "Look for the inspection firm",
+    "shows": "The inspection firm is a SAFed member. Not every good firm is one"
+   }
+  ],
+  "LOLER": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.safed.co.uk/find-a-member",
+    "enter": "Look for the inspection firm",
+    "shows": "The inspection firm is a SAFed member. Not every good firm is one"
+   }
+  ],
+  "ASBESTOS_SURVEY": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.ukas.com/search-accredited-organisations/",
+    "enter": "Survey firm's name",
+    "shows": "The survey firm is accredited. Not that this report is real"
+   }
+  ],
+  "ASBESTOS_REGISTER": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "HS_RISK_ASSESSMENT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "EPC": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://find-energy-certificate.service.gov.uk/find-a-certificate/search-by-reference-number",
+    "enter": "20-digit certificate number",
+    "shows": "The certificate is real, its address, rating and expiry date"
+   },
+   {
+    "states": [
+     "Scotland"
+    ],
+    "proves": "certificate",
+    "url": "https://www.scottishepcregister.org.uk/CustomerFacingPortal/RRNSearch",
+    "enter": "20-digit report reference number",
+    "shows": "The certificate is real. A person must do it, as the page asks for a picture code"
+   }
+  ],
+  "TM44": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://find-energy-certificate.service.gov.uk/find-a-non-domestic-certificate/search-by-reference-number",
+    "enter": "20-digit report number",
+    "shows": "The inspection report is real, its address and expiry date"
+   }
+  ],
+  "DEC": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://find-energy-certificate.service.gov.uk/find-a-non-domestic-certificate/search-by-reference-number",
+    "enter": "20-digit certificate number",
+    "shows": "The certificate is real, its address and expiry date"
+   }
+  ],
+  "ESOS": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.data.gov.uk/dataset/15eb8228-32e4-40e1-b722-b2efe571edd3/energy-savings-opportunity-scheme",
+    "enter": "Find the company in the spreadsheet",
+    "shows": "The company sent its ESOS notice. Not that the evidence pack is complete"
+   }
+  ],
+  "FGAS": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.refcom.org.uk/refcom-register",
+    "enter": "Company name or certificate number",
+    "shows": "The firm is REFCOM registered. Other F-Gas schemes exist"
+   }
+  ],
+  "EL_INSURANCE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://register.fca.org.uk/s/",
+    "enter": "Insurer's name",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy number"
+   }
+  ],
+  "HRB_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.register-high-rise-building.service.gov.uk/public-register/search",
+    "enter": "Postcode",
+    "shows": "The building is registered"
+   }
+  ],
+  "SAFETY_CASE_REPORT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Check the building's registration instead"
+   }
+  ],
+  "GAS_SAFE": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.gassaferegister.co.uk/find-an-engineer-or-check-the-register/",
+    "enter": "Business registration number",
+    "shows": "The firm is registered with Gas Safe"
+   }
+  ],
+  "ACS_CARD": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.gassaferegister.co.uk/find-an-engineer-or-check-the-register/check-an-engineer/",
+    "enter": "7-digit engineer licence number",
+    "shows": "The engineer is registered and what work they may do"
+   }
+  ],
+  "NICEIC": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.niceic.com/find-a-tradesperson/",
+    "enter": "Business name or postcode",
+    "shows": "The firm is listed by NICEIC. We saw no number search on this page"
+   }
+  ],
+  "NAPIT": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://search.napit.org.uk/",
+    "enter": "Membership number or business name",
+    "shows": "The firm is a NAPIT member"
+   }
+  ],
+  "CG_2382": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.mycertis.com/verify",
+    "enter": "Name and the code on the certificate",
+    "shows": "The certificate is real. Only for City & Guilds e-certificates"
+   }
+  ],
+  "BAFE_SP203_1": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID or scheme certificate number",
+    "shows": "The firm holds this BAFE registration"
+   }
+  ],
+  "BAFE_SP105": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID or scheme certificate number",
+    "shows": "The firm holds this BAFE registration"
+   }
+  ],
+  "NSI_GOLD_FIRE": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.nsi.org.uk/company-finder/",
+    "enter": "Company name or postcode",
+    "shows": "The firm is NSI approved, and for what"
+   }
+  ],
+  "BAFE_SP101": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID or scheme certificate number",
+    "shows": "The firm holds this BAFE registration"
+   }
+  ],
+  "LEIA": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.leia.co.uk/",
+    "enter": "Company name",
+    "shows": "The firm is a LEIA member. Use the member search on this site"
+   }
+  ],
+  "LOLER_CP": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.safed.co.uk/find-a-member",
+    "enter": "Look for the inspection firm",
+    "shows": "The inspection firm is a SAFed member. Not every good firm is one"
+   }
+  ],
+  "HSE_ASBESTOS_LICENCE": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.coniac.org.uk/resources/current-licensed-asbestos-contractors",
+    "enter": "Find the firm in the spreadsheet",
+    "shows": "The firm holds a current licence"
+   }
+  ],
+  "UKAS_ASBESTOS": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.ukas.com/search-accredited-organisations/",
+    "enter": "Organisation name",
+    "shows": "The firm is accredited, and for what"
+   }
+  ],
+  "ASBESTOS_P402_P403_P404": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask BOHS by email: Onlineorders@bohs.org"
+   }
+  ],
+  "LCA": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.legionellacontrolassociation.co.uk/directory/",
+    "enter": "Company name",
+    "shows": "The firm is an LCA member"
+   }
+  ],
+  "BTEC_LEGIONELLA": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the training body named on the certificate"
+   }
+  ],
+  "REFCOM": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.refcom.org.uk/refcom-register",
+    "enter": "Company name or certificate number",
+    "shows": "The firm is REFCOM registered"
+   }
+  ],
+  "CG_2079": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.mycertis.com/verify",
+    "enter": "Name and the code on the certificate",
+    "shows": "The certificate is real. Only for City & Guilds e-certificates"
+   }
+  ],
+  "CHAS_SSIP": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.ssipportal.org.uk",
+    "enter": "Organisation name",
+    "shows": "The firm holds a valid SSIP certificate. Full results may need a free account"
+   }
+  ],
+  "ISO_9001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://certcheck.ukas.com/",
+    "enter": "Certificate number or company name",
+    "shows": "The ISO certificate is current and accredited"
+   }
+  ],
+  "ISO_14001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://certcheck.ukas.com/",
+    "enter": "Certificate number or company name",
+    "shows": "The ISO certificate is current and accredited"
+   }
+  ],
+  "CONTRACTOR_EL_INSURANCE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://register.fca.org.uk/s/",
+    "enter": "Insurer's name",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy number"
+   }
+  ],
+  "CONTRACTOR_PL_INSURANCE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://register.fca.org.uk/s/",
+    "enter": "Insurer's name",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy number"
+   }
+  ],
+  "SIA_ACS": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.services.sia.homeoffice.gov.uk/Pages/acs-roac.aspx",
+    "enter": "Company name",
+    "shows": "The firm is an SIA approved contractor"
+   }
+  ],
+  "SIA_INDIVIDUAL": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://services.sia.homeoffice.gov.uk/rolh",
+    "enter": "16-digit licence number",
+    "shows": "The guard's licence is valid"
+   }
+  ],
+  "NSI_GOLD_SECURITY": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.nsi.org.uk/company-finder/",
+    "enter": "Company name or postcode",
+    "shows": "The firm is NSI approved, and for what"
+   }
+  ],
+  "BPCA": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://bpca.org.uk/find-a-pest-controller",
+    "enter": "Company name",
+    "shows": "The firm is a BPCA member"
+   }
+  ],
+  "PA1_PA2_PA6": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://basis-prompt.co.uk/prompt-verified",
+    "enter": "Person's name or account number",
+    "shows": "The person is on the PROMPT register. Not the PA certificate itself"
+   }
+  ]
+ },
+ "AU": {
+  "AU_FIRE_SAFETY_STATEMENT": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "firm",
+    "url": "https://www.fpaa.com.au/Web/Web/Registers/Register.aspx?hkey=ec3877d0-7f91-491a-862d-e12fb3621f88",
+    "enter": "Practitioner's name",
+    "shows": "The person who signed it is accredited. Ask the council for the statement itself"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the council"
+   }
+  ],
+  "AU_SWMS": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_FIRE_DETECTION_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_SPRINKLER_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HYDRANT_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HOSE_REEL_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_EXTINGUISHER_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_EMERGENCY_LIGHTING_AS2293": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_FIRE_DOORS_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_PASSIVE_FIRE_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ASBESTOS_ASSESSOR_LICENCE": [
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://www.worksafe.qld.gov.au/licensing-and-registrations/asbestos-removal-and-licensing/which-businesses-are-licensed-to-remove-asbestos-in-queensland",
+    "enter": "Find the person in the spreadsheet",
+    "shows": "The assessor is licensed"
+   },
+   {
+    "states": [
+     "NSW",
+     "VIC"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask SafeWork NSW or WorkSafe Victoria"
+   }
+  ],
+  "AU_SMOKE_CONTROL_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_EWIS_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_GAS_SUPPRESSION_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_KITCHEN_EXHAUST_AS1851": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_EMERGENCY_PLAN_AS3745": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_RCD_TEST_AS3760": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_TEST_TAG_AS3760": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_SWITCHBOARD_THERMOGRAPHY": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_LIGHTNING_PROTECTION_AS1768": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_GENERATOR_SERVICE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_LIFT_REGISTRATION": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/request-a-search-of-plant-registration-records",
+    "enter": "Registration or serial number",
+    "shows": "The lift is registered. Only the owner can ask, and there is a fee"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_LIFT_INSPECTION_AS1735": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_PRESSURE_EQUIPMENT_AS3788": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HEIGHT_SAFETY_AS1891": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_BMU_INSPECTION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_COOLING_TOWER_AUDIT": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "firm",
+    "url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+    "enter": "Find the auditor in the list",
+    "shows": "The auditor is approved. Not that this audit is real"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the auditor for proof of approval"
+   }
+  ],
+  "AU_COOLING_TOWER_RMP": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_AIR_WATER_SYSTEMS_AS3666": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_BACKFLOW_AS2845": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_TMV_AS4032": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_GAS_APPLIANCE_SERVICE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ASBESTOS_REGISTER": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HAZCHEM_REGISTER": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_NABERS_ENERGY": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.nabers.gov.au/ratings/find-a-current-rating",
+    "enter": "Building name or address",
+    "shows": "The rating is real, and its stars"
+   }
+  ],
+  "AU_BEEC": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.cbd.gov.au/which-buildings-are-affected/find-rated-building/find-rated-building",
+    "enter": "Building name or address",
+    "shows": "The certificate is real and current"
+   }
+  ],
+  "AU_TENANCY_LIGHTING_ASSESSMENT": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.cbd.gov.au/which-buildings-are-affected/find-rated-building/find-rated-building",
+    "enter": "Building name or address",
+    "shows": "The building has a current BEEC. Open it to see the lighting part"
+   }
+  ],
+  "AU_PUBLIC_LIABILITY": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.apra.gov.au/registers/list-registered-general-insurers",
+    "enter": "Look for the insurer's name in the list",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy"
+   }
+  ],
+  "AU_WORKERS_COMPENSATION": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "firm",
+    "url": "https://www.icare.nsw.gov.au/employer-lookup",
+    "enter": "ABN or ACN",
+    "shows": "The employer has icare cover. Not that this certificate is real"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://www.worksafe.qld.gov.au/services/check-insurance-cover",
+    "enter": "ABN",
+    "shows": "The employer has a current policy"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www4.worksafe.vic.gov.au/coc/policyRequest.do",
+    "enter": "Employer number and postcode",
+    "shows": "Gives you a new certificate to compare"
+   }
+  ],
+  "AU_PROFESSIONAL_INDEMNITY": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.apra.gov.au/registers/list-registered-general-insurers",
+    "enter": "Look for the insurer's name in the list",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy"
+   }
+  ],
+  "AU_ABN_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://abr.business.gov.au/",
+    "enter": "ABN",
+    "shows": "The ABN is active, the legal name and GST status"
+   }
+  ],
+  "AU_ISO_45001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://register.jasanz.org/certified-organisations",
+    "enter": "Organisation name",
+    "shows": "The ISO certificate is genuine"
+   }
+  ],
+  "AU_ISO_9001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://register.jasanz.org/certified-organisations",
+    "enter": "Organisation name",
+    "shows": "The ISO certificate is genuine"
+   }
+  ],
+  "AU_ISO_14001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://register.jasanz.org/certified-organisations",
+    "enter": "Organisation name",
+    "shows": "The ISO certificate is genuine"
+   }
+  ],
+  "AU_WHS_PREQUALIFICATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the scheme named on the certificate"
+   }
+  ],
+  "AU_LABOUR_HIRE_LICENCE": [
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://ols.oir.qld.gov.au/licence-register/",
+    "enter": "Name or ABN",
+    "shows": "The licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://register.labourhireauthority.vic.gov.au/LhSearch/PerformSearch",
+    "enter": "Licence number, name or ABN",
+    "shows": "The licence, its status and expiry"
+   },
+   {
+    "states": [
+     "SA"
+    ],
+    "proves": "certificate",
+    "url": "https://secure.cbs.sa.gov.au/OccLicPubReg/index.php",
+    "enter": "Licence number",
+    "shows": "The licence is current"
+   },
+   {
+    "states": [
+     "ACT"
+    ],
+    "proves": "certificate",
+    "url": "https://www.portal.worksafe.act.gov.au/s/labour-hire-register",
+    "enter": "Business name",
+    "shows": "The licence is current"
+   }
+  ],
+  "AU_WORKING_WITH_CHILDREN_CHECK": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://wwccemployer.ocg.nsw.gov.au/Login",
+    "enter": "Name, birth date and WWC number",
+    "shows": "The person is cleared. The employer must register first"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://service.vic.gov.au/services/working-with-children-check-status-checker/home",
+    "enter": "Card number and surname",
+    "shows": "The person's check is current"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://www.qld.gov.au/law/laws-regulated-industries-and-accountability/queensland-laws-and-regulations/regulated-industries-and-licensing/blue-card/organisations/valid",
+    "enter": "Name, card number and expiry",
+    "shows": "The blue card is valid"
+   }
+  ],
+  "AU_ELECTRICAL_CONTRACTOR_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The licence is current, and what work it allows"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://portal-public.energysafe.vic.gov.au/prod/RECView.html",
+    "enter": "REC number or name",
+    "shows": "The contractor is registered. A person must do it, as the page asks for a picture code"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://www.electricalsafety.qld.gov.au/electrical-license-search",
+    "enter": "Licence number or name",
+    "shows": "The licence is current"
+   }
+  ],
+  "AU_PLUMBING_GASFITTING_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The licence is current, and what work it allows"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.bpc.vic.gov.au/tools/find-practitioner",
+    "enter": "Licence number or name",
+    "shows": "The licence is current. Check that gasfitting is shown"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/pd-licensee-register",
+    "enter": "Name or licence number",
+    "shows": "The plumber or drainer is licensed. Gasfitting: use the main QBCC search"
+   }
+  ],
+  "AU_REFRIGERANT_TRADING_AUTHORISATION": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.lookforthetick.com.au/business-search/",
+    "enter": "Suburb or postcode",
+    "shows": "The firm appears as authorised. No search by number for the public"
+   }
+  ],
+  "AU_REFRIGERANT_HANDLING_LICENCE": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.lookforthetick.com.au/licence-check/",
+    "enter": "Licence number or name",
+    "shows": "The licence and its type"
+   }
+  ],
+  "AU_FIRE_PROTECTION_ACCREDITATION": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.fpaa.com.au/Web/Web/Registers/Register.aspx?hkey=ec3877d0-7f91-491a-862d-e12fb3621f88",
+    "enter": "Practitioner's name",
+    "shows": "The person is accredited, and for which systems"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/qbcc-licensee-register",
+    "enter": "Licence number or name",
+    "shows": "The fire protection licence is active"
+   }
+  ],
+  "AU_ASBESTOS_REMOVAL_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-an-asbestos-or-demolition-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The licence is current"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://www.worksafe.qld.gov.au/licensing-and-registrations/asbestos-removal-and-licensing/which-businesses-are-licensed-to-remove-asbestos-in-queensland",
+    "enter": "Find the firm in the spreadsheet",
+    "shows": "The firm is licensed"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "WorkSafe Victoria's old list page is gone. Ask WorkSafe Victoria"
+   }
+  ],
+  "AU_HIGH_RISK_WORK_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-high-risk-work-licence",
+    "enter": "Licence number or name",
+    "shows": "The worker's licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.myworksafe.vic.gov.au/s/validate-worksafe-licence",
+    "enter": "Digital licence details",
+    "shows": "The licence is valid. Digital licences only"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask WorkSafe Queensland on 1300 362 128"
+   }
+  ],
+  "AU_CONSTRUCTION_INDUCTION_CARD": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Not searched for yet"
+   }
+  ],
+  "AU_SECURITY_MASTER_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-security-master-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The firm's licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.lars.police.vic.gov.au/LARS/LARS.asp?File=/components/screens/psinfp03/psinfp03.asp",
+    "enter": "Name or licence number",
+    "shows": "The licence, what it allows and its expiry"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "A register exists, but we did not find the search page"
+   }
+  ],
+  "AU_SECURITY_OPERATIVE_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-security-operative-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The guard's licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.lars.police.vic.gov.au/LARS/LARS.asp?File=/components/screens/psinfp03/psinfp03.asp",
+    "enter": "Name or licence number",
+    "shows": "The licence, what it allows and its expiry"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "A register exists, but we did not find the search page"
+   }
+  ],
+  "AU_PEST_MANAGEMENT_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://nswepa-rst-prod1.pegacloud.net/prweb/prsext?regulatory=pesticide",
+    "enter": "Name or licence number",
+    "shows": "The licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.health.vic.gov.au/environmental-health/find-a-licensed-pest-control-operator",
+    "enter": "Follow the search link on this page",
+    "shows": "The licence and its expiry"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Email licensing@health.qld.gov.au"
+   }
+  ],
+  "AU_BUILDING_CONTRACTOR_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The licence is current, and what work it allows"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.bpc.vic.gov.au/tools/find-practitioner",
+    "enter": "Registration number or name",
+    "shows": "The registration is current"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/qbcc-licensee-register",
+    "enter": "Licence number or name",
+    "shows": "The licence is active, and its history"
+   }
+  ],
+  "AU_WASTE_TRANSPORT_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://nswepa-rst-prod1.pegacloud.net/prweb/PRSExt/app/public-register-search/poeo",
+    "enter": "Licence details",
+    "shows": "The environment licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://www.epa.vic.gov.au/public-registers",
+    "enter": "Permission ID or name",
+    "shows": "The permission is current"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Not found in our search"
+   }
+  ],
+  "AU_NABERS_ASSESSOR": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.nabers.gov.au/ratings/find-accredited-assessor",
+    "enter": "Filter by state",
+    "shows": "The person is an accredited assessor"
+   }
+  ],
+  "AU_LIFT_CONTRACTOR_COMPETENCY": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "firm",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The electrical licence only, not the lift training"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "firm",
+    "url": "https://www.electricalsafety.qld.gov.au/electrical-license-search",
+    "enter": "Licence number or name",
+    "shows": "The electrical licence only, not the lift training"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "firm",
+    "url": "https://portal-public.energysafe.vic.gov.au/prod/RECView.html",
+    "enter": "REC number or name",
+    "shows": "The electrical registration only, not the lift training"
+   }
+  ],
+  "AU_COOLING_WATER_AUDITOR_APPROVAL": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.health.nsw.gov.au/environment/legionellacontrol/Pages/independent-auditors.aspx",
+    "enter": "Find the auditor in the list",
+    "shows": "The auditor is approved"
+   }
+  ],
+  "AU_OCCUPANCY_APPROVAL": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_APPROVED_PLANS_PERMIT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_PERFORMANCE_SOLUTION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_FIRE_SAFETY_SCHEDULE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ACCESS_AUDIT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_SUPPLEMENTARY_FIRE_STATEMENT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_FIRE_INTERFACE_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ELECTRICAL_COMPLIANCE_CERT": [
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://portal-public.energysafe.vic.gov.au/prod/SearchCOES.html",
+    "enter": "Certificate details",
+    "shows": "The electrical safety certificate is real. A person must do it, as the page asks for a picture code"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Check the electrician's licence instead"
+   }
+  ],
+  "AU_FIXED_ELECTRICAL_INSPECTION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HV_MAINTENANCE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_UPS_BATTERY_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HVAC_COMMISSIONING": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_REFRIGERANT_SERVICE_RECORD": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_COOLING_TOWER_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the council (NSW) or email legionella@health.vic.gov.au (VIC)"
+   }
+  ],
+  "AU_COOLING_TOWER_SAMPLING": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_WATER_RISK_MANAGEMENT_PLAN": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_WATER_SAMPLING": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_PLUMBING_COMPLIANCE_CERT": [
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/nfw-search",
+    "enter": "Address",
+    "shows": "The plumbing work was registered"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Check the plumber's licence instead"
+   }
+  ],
+  "AU_TRADE_WASTE_CONSENT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the water company"
+   }
+  ],
+  "AU_PLANT_DESIGN_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_PRESSURE_EQUIPMENT_REGISTRATION": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/request-a-search-of-plant-registration-records",
+    "enter": "Registration or serial number",
+    "shows": "The equipment is registered. Only the owner can ask, and there is a fee"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_LIFTING_PLANT_REGISTRATION": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.service.nsw.gov.au/transaction/request-a-search-of-plant-registration-records",
+    "enter": "Registration or serial number",
+    "shows": "The plant is registered. Only the owner can ask, and there is a fee"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_ASBESTOS_CLEARANCE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_DANGEROUS_GOODS_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "firm",
+    "url": "https://www.service.nsw.gov.au/transaction/check-a-dangerous-goods-licence",
+    "enter": "Licence number, name or ABN",
+    "shows": "The driver or vehicle licence only. Not the storage licence for a building"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_CONFINED_SPACE_PERMIT": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_MEDICAL_GAS_COMMISSIONING": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_MEDICAL_GAS_LICENCE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "No separate check found. In NSW, look up the plumber or gasfitter licence"
+   }
+  ],
+  "AU_MEDICAL_GAS_SERVICE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_PATIENT_AREA_ELECTRICAL_AS3003": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_THEATRE_HVAC_VALIDATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ISOLATION_ROOM_VERIFICATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HEPA_INTEGRITY_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_STERILISER_VALIDATION_AS5369": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_RADIATION_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://nswepa-rst-prod1.pegacloud.net/prweb/PRSExt/app/public-register-search/Radiationlicences",
+    "enter": "Licence details",
+    "shows": "The licence is current"
+   },
+   {
+    "states": [
+     "VIC"
+    ],
+    "proves": "certificate",
+    "url": "https://licensing.health.vic.gov.au/public/use-licence",
+    "enter": "Licence number or person's name",
+    "shows": "The person's use licence is current"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state regulator"
+   }
+  ],
+  "AU_RADIATION_SHIELDING_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_HEALTH_FACILITY_LICENCE": [
+   {
+    "states": [
+     "NSW"
+    ],
+    "proves": "certificate",
+    "url": "https://www.health.nsw.gov.au/Hospitals/privatehealth/Pages/list-overnight.aspx",
+    "enter": "Find the hospital in the list",
+    "shows": "The hospital is licensed (overnight hospitals)"
+   },
+   {
+    "states": [
+     "QLD"
+    ],
+    "proves": "certificate",
+    "url": "https://health.qld.gov.au/system-governance/licences/private-health/facilities",
+    "enter": "Find the hospital in the list",
+    "shows": "The hospital is licensed. Look at the date of the list"
+   },
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Ask the state health department"
+   }
+  ],
+  "AU_NSQHS_ACCREDITATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "No list of accredited hospitals found. Ask the hospital's accrediting agency"
+   }
+  ],
+  "AU_UTILITY_OUTAGE_EXERCISE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_CLINICAL_WASTE_RECORD": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_SOCI_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "The law says this register is not public"
+   }
+  ],
+  "AU_VOLUNTARY_SUSTAINABILITY_RATING": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.nabers.gov.au/ratings/find-a-current-rating",
+    "enter": "Building name or address",
+    "shows": "The NABERS part of the report only. We did not look for a Green Star check"
+   }
+  ],
+  "AU_BMS_ALARM_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "AU_ASSET_COMPLIANCE_SCHEDULE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ]
+ }
+}

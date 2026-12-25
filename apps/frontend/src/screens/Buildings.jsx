@@ -3,6 +3,7 @@
 import React from 'react';
 import DocumentsManager from '../components/DocumentsManager.jsx';
 import BuildingDetail from '../components/shell/BuildingDetail.jsx';
+import RegisterNumbersBox from '../components/shell/RegisterNumbersBox.jsx';
 import CtaRow from '../components/CtaRow.jsx';
 
 export default function Buildings({ vals }) {
@@ -219,6 +220,7 @@ export default function Buildings({ vals }) {
                   {vals.bgIsOpen(b.id) ? (
                     <div style={{ position: "sticky", left: "0", width: "100cqi", maxWidth: "100%", boxSizing: "border-box", padding: "0 22px", background: "var(--color-bg)", borderBottom: "1px solid var(--color-divider)" }}>
                       <BuildingDetail vals={vals} b={b} />
+                      <RegisterNumbersBox v={vals.regNumFor(b)} pad="0 0 20px" />
                     </div>
                   ) : null}
                 </React.Fragment>

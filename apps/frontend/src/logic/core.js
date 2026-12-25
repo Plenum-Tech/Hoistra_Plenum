@@ -130,6 +130,10 @@ export const coreMethods = {
     if (typeof this.vmLoad === 'function') this.vmLoad();
     // Which buildings each vendor is assigned to (logic/vendorBuildings.js).
     if (typeof this.vbLoad === 'function') this.vbLoad();
+    // The ABNs saved for Australian vendors (logic/vendorAbn.js).
+    if (typeof this.abnLoad === 'function') this.abnLoad();
+    // The official register numbers of UK vendors and buildings (logic/registerNumbers.js).
+    if (typeof this.regNumLoad === 'function') this.regNumLoad();
     // What the server still holds. A document held in another browser — or before the chat
     // could answer one at all — is otherwise invisible: five were open on 21 Sep with
     // nothing in the UI pointing at any of them. Silent if it fails.
@@ -225,6 +229,8 @@ export const coreMethods = {
       vpRaw: null, vpLoading: false, vpError: "", vpLoadedAt: null, vpEv: null, vpEvMonths: {},
       vmRows: null, vmSource: null, vmError: "", vmLoading: false,
       vbRows: null, vbAvailable: null, vbError: "", vpAssignName: "", vpAssignBusy: false,
+      abnBy: null, abnAvailable: null, abnEdit: null, abnText: "", abnBusy: false, abnError: "", ccAutoId: null,
+      regNumBy: null, regNumKinds: [], regNumAvailable: null, regNumEdit: null, regNumText: "", regNumBusy: null, regNumError: "",
       // Hoist vendors' conversation, the directory's search and the Compliance Graph's pick are
       // one company's; none of them is carried into the next.
       vhFlow: null, vhSaving: false, vhSavingKey: null, vhAreaQ: "",

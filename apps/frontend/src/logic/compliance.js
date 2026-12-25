@@ -39,7 +39,7 @@ export function certChecks(c) {
   const regSev = (c.verChip && c.verChip.sev) || "none";
   const st = c.verState || {};
   const by = c.verBy || (st.state === "system" ? "the platform" : null);
-  const regDetail = c.verWhen ? "Last checked " + c.verWhen + (by ? " by " + by : "") : "Never checked";
+  const regDetail = c.testRecord && st.state !== "human" ? "A made-up record, so no register holds it" : c.verWhen ? "Last checked " + c.verWhen + (by ? " by " + by : "") : "Never checked";
   const expSev = c.sev || "none";
   const isFiniteDays = typeof c.days === "number" && isFinite(c.days);
   return [
@@ -487,6 +487,14 @@ export const complianceMethods = {
       // Verify ↗ — the certificate's register, opened in a new tab. The platform does
       // not scrape these sites, so for most UK types the check is a person's.
       verifyUrl: c.verifyUrl || null,
+      verifyProves: c.verifyProves === "firm" ? "Proves the firm or insurer only, not this certificate" : null,
+      verifyEnter: c.verifyEnter || null,
+      verifyNone: c.verifyNote || "This certificate type has no public register in the country pack",
+      verMessage: c.verMessage ? c.verMessage + (c.verSource ? ". Source: " + c.verSource : "") : null,
+      // Queensland's licences are read by the platform itself, when asked.
+      autoShow: !!c.autoCheck && !!c.id,
+      autoBusy: s.ccAutoId === c.id,
+      autoCheck: () => (this.state.ccAutoId ? null : this.ccAutoCheck(c)),
       verifyTitle: (c.verifyRegister ? "Open " + c.verifyRegister : "Open the register") + (c.verifyNote ? ". " + c.verifyNote : ""),
       verLine: (c.verState && c.verState.line) || null,
       verFg: c.verState && c.verState.state === "human"
