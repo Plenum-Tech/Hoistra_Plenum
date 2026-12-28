@@ -168,7 +168,7 @@ _own((B, V, C), _C,
      "POST /register-numbers/{register}/{subject_id}/check")
 # Which vendor serves which building: the vendors' fact and compliance's.
 _own((V, C), _C,
-     "GET /vendor-abns", "PUT /vendors/{vendor_id}/abn",
+     "GET /vendor-abns", "PUT /vendors/{vendor_id}/abn", "POST /vendors/{vendor_id}/abn/check",
      "GET /vendor-buildings", "POST /vendors/{vendor_id}/buildings",
      "DELETE /vendors/{vendor_id}/buildings/{building_id}")
 # The upload pipeline: what a file is, whether it is genuine, where its rows go.

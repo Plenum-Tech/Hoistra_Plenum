@@ -14,6 +14,7 @@ from ...models import ComplianceCertificate
 from . import epc_rating
 from ...shared.approvals import enqueue_approval
 from .channels import run_public_api_check
+from .channels.au_lookups import abn_applies, check_abn, check_nsw, nsw_applies, nsw_number, reads_itself
 from .channels.au_registers import QBCC_TYPES, check_qbcc, licence_number, qbcc_applies
 from .channels.register_search import deep_link, register_for_certificate_code, run_register_search
 from .notify_drafts import verification_human_email_draft
@@ -83,11 +84,12 @@ async def verify_certificate_type(
     )
     checked_at = datetime.now(timezone.utc).isoformat()
 
-    # Queensland's own licence register, ahead of the source row: that row is one per type for
-    # the whole country, and only Queensland's register can be read by number.
-    if qbcc_applies(certificate_type_code, country_code, state):
-        answered = await _check_queensland(
+    # An Australian register the platform reads by number, ahead of the source row: that row is
+    # one per type for the whole country, and these answer for one state, or for an ABN.
+    if reads_itself(certificate_type_code, country_code, state):
+        answered = await _check_australian(
             session, certificate_type_code=str(certificate_type_code).strip().upper(),
+            country_code=country_code, state=state,
             number=certificate_number or accreditation_number, other_number=accreditation_number,
             holder_name=holder_name, holder_abn=holder_abn,
             certificate_id=certificate_id, organization_id=organization_id,
@@ -475,31 +477,46 @@ async def verify_certificate_type(
     return result
 
 
-#: What each answer from the Queensland register is stored as. Only a clean match is a yes, and
+#: What each answer from an Australian register is stored as. Only a clean match is a yes, and
 #: nothing here is a "failed" (verified False): a suspension, another firm's name or a missing
 #: number is for a person to look at, never a reason the platform rejects a certificate.
-_QBCC_STATUS = {
+_AU_STATUS = {
     "confirmed": "verified", "name_differs": "name_differs", "no_name": "name_differs",
     "suspended": "licence_suspended", "cancelled": "licence_cancelled",
     "not_found": "not_on_register", "unavailable": "unavailable",
+    "not_active": "not_active", "other_licence": "other_licence", "refused": "unavailable",
 }
 
 
-async def _check_queensland(
-    session: AsyncSession, *, certificate_type_code: str, number: Any, other_number: Any,
+async def _check_australian(
+    session: AsyncSession, *, certificate_type_code: str, country_code: Any, state: Any,
+    number: Any, other_number: Any,
     holder_name: str | None, holder_abn: str | None, certificate_id: UUID | None,
     organization_id: UUID | None, canon: str | None, source: dict[str, Any] | None,
     checked_at: str, persist: bool,
 ) -> dict[str, Any] | None:
     """The register's answer, or None where it has none to give and a person must look: the
     number is not one of its numbers, or the type's workers are licensed on another list."""
-    if licence_number(number) is None and licence_number(other_number):
-        number = other_number
-    got = await check_qbcc(number=number, name=holder_name, abn=holder_abn)
-    outcome = got["outcome"]
-    if outcome == "bad_number" or (outcome == "not_found" and not QBCC_TYPES[certificate_type_code]):
+    whole = True
+    if qbcc_applies(certificate_type_code, country_code, state):
+        if licence_number(number) is None and licence_number(other_number):
+            number = other_number
+        got = await check_qbcc(number=number, name=holder_name, abn=holder_abn)
+        whole = QBCC_TYPES[certificate_type_code]
+    elif nsw_applies(certificate_type_code, country_code, state):
+        if nsw_number(number) is None and nsw_number(other_number):
+            number = other_number
+        got = await check_nsw(code=certificate_type_code, number=number, name=holder_name, abn=holder_abn)
+    elif abn_applies(certificate_type_code, country_code):
+        got = await check_abn(number=number if clean_abn(number) else other_number, name=holder_name)
+    else:
         return None
-    status = _QBCC_STATUS[outcome]
+    outcome = got["outcome"]
+    if outcome == "bad_number" or (outcome == "not_found" and not whole):
+        return None
+    # A name nobody could compare is not a name that differs, and the row says which.
+    status = "compare_name" if outcome == "no_name" and not qbcc_applies(
+        certificate_type_code, country_code, state) else _AU_STATUS[outcome]
     result = {
         "ok": True, "status": status, "verified": True if status == "verified" else None,
         "channel": "public_api", "source_url": got["evidence"].get("source_url"),
@@ -508,8 +525,8 @@ async def _check_queensland(
     }
     # A register that did not answer says nothing new, so the last real answer is kept. So does
     # a person's yes when only the name is in question: they compared the two names already.
-    keep = outcome == "unavailable"
-    if status == "name_differs" and persist and certificate_id:
+    keep = status == "unavailable"
+    if status in ("name_differs", "compare_name") and persist and certificate_id:
         cert = await session.get(ComplianceCertificate, certificate_id)
         held = ((cert.raw_metadata or {}).get("verification") or {}) if cert else {}
         keep = held.get("status") == "human_verified"
@@ -561,7 +578,7 @@ async def verify_stored_certificate(
         return result
     type_code = cert.certificate_type_code or cert.cert_type
     holder_name, holder_abn = (
-        await _holder(session, cert) if qbcc_applies(type_code, country, state) else (None, None))
+        await _holder(session, cert) if reads_itself(type_code, country, state) else (None, None))
     company_number = _extract_company_number(meta, cert.issuer)
     postcode = _meta_str(meta, "postcode", "site_postcode", "property_postcode", "address_postcode")
     insurer = (

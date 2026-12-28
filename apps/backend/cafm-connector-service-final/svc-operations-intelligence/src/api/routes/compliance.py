@@ -1397,7 +1397,8 @@ class VendorAbnRequest(BaseModel):
     abn: str | None = Field(None, max_length=40)
 
 
-_ABN_STATUS = {"not_set_up": 503, "bad_abn": 400, "other_number": 409, **_VENDOR_REFUSAL_STATUS}
+_ABN_STATUS = {"not_set_up": 503, "bad_abn": 400, "other_number": 409, "needs_key": 409, "no_abn": 404,
+               **_VENDOR_REFUSAL_STATUS}
 
 
 @router.get("/vendor-abns")
@@ -1428,6 +1429,24 @@ async def save_vendor_abn(
         raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
     out = await abn_svc.save_abn(session, organization_id=org, vendor_id=vendor_id,
                                  abn=body.abn, user_id=s.user_id)
+    code = _ABN_STATUS.get(str(out.get("reason") or ""))
+    if code and out.get("ok") is False:
+        raise HTTPException(status_code=code, detail=out)
+    return out
+
+
+@router.post("/vendors/{vendor_id}/abn/check")
+async def check_vendor_abn(
+    vendor_id: str,
+    organization_id: UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    s: access.Scope = Depends(scope),
+):
+    """Ask ABN Lookup about the vendor's saved ABN now."""
+    org = access.organization_for(s, organization_id)
+    if org is None:
+        raise HTTPException(status_code=400, detail={"ok": False, "error": "No company in scope."})
+    out = await abn_svc.check_vendor_abn(session, organization_id=org, vendor_id=vendor_id)
     code = _ABN_STATUS.get(str(out.get("reason") or ""))
     if code and out.get("ok") is False:
         raise HTTPException(status_code=code, detail=out)

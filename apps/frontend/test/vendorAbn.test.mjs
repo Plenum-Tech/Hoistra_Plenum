@@ -95,7 +95,7 @@ test('the result says whether the certificate or only the firm was confirmed', (
 });
 
 test('a suspended licence is a warning to look at, never "Failed"', () => {
-  for (const st of ['licence_suspended', 'licence_cancelled', 'name_differs', 'not_on_register']) {
+  for (const st of ['licence_suspended', 'licence_cancelled', 'name_differs', 'not_on_register', 'not_active', 'other_licence', 'compare_name']) {
     const chip = verChipOf(row({ raw_metadata: { verification: { status: st, verified: null } } }));
     assert.equal(chip.sev, 'warn', st);
     assert.notEqual(chip.label, 'Failed');
@@ -147,4 +147,32 @@ test('the row says what to type, or what to look for where the page is a list', 
   assert.equal(enterLine({ url: 'u', enter: 'ABN', direct: true }), null);
   assert.equal(enterLine({ url: null, enter: 'ABN' }), null);
   assert.equal(enterLine(null), null);
+});
+
+test('Check now is offered only where the platform can ask, and shows what ABN Lookup said', async () => {
+  const c = logic();
+  const list = (can) => () => ({ status: 200, body: { ok: true, available: true, can_check: can, vendors: [{ vendor_id: VID, abn: ATO, url: 'u', check: null }] } });
+  reply = list(false);
+  await c.abnLoad();
+  assert.equal(c.abnVals(VID, 'Aqua', true).check, null);
+  reply = list(true);
+  await c.abnLoad();
+  const before = c.abnVals(VID, 'Aqua', true);
+  assert.ok(before.check);
+  assert.equal(before.chip, null);
+  sent = [];
+  reply = () => ({ status: 200, body: { ok: true, abn: ATO, answered: true, said: 'This ABN belongs to Tax, not Aqua', check: { status: 'name_differs', message: 'This ABN belongs to Tax, not Aqua', checked_at: '2026-12-28T06:00:00Z' } } });
+  await c.abnCheck(VID);
+  assert.equal(sent[0].init.method, 'POST');
+  assert.match(sent[0].url, new RegExp('/vendors/' + VID + '/abn/check'));
+  const v = c.abnVals(VID, 'Aqua', true);
+  assert.equal(v.chip, 'Held by another name');
+  assert.match(v.when, /^Checked /);
+  assert.equal(c.said, 'ABN: This ABN belongs to Tax, not Aqua.');
+  // The service being down says so and leaves the last answer on the row.
+  reply = () => ({ status: 200, body: { ok: true, abn: ATO, answered: false, said: 'ABN Lookup did not answer. Try again later' } });
+  await c.abnCheck(VID);
+  assert.equal(c.abnVals(VID, 'Aqua', true).chip, 'Held by another name');
+  assert.equal(c.state.abnBusy, false);
+  reply = null;
 });

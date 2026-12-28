@@ -11,7 +11,7 @@ import { complianceApi } from '../api/compliance.js';
 import { canAdmin } from './auth.js';
 import { fmtTime } from './complianceLive.js';
 
-const CHIP = {
+export const CHIP = {
   confirmed: ["Confirmed", "ok"],
   listed: ["On the register", "ok"],
   name_differs: ["Held by another name", "warn"],
@@ -21,7 +21,7 @@ const CHIP = {
   needs_key: ["Waiting for a key", "none"],
   unavailable: ["No answer yet", "none"]
 };
-const TONE = { ok: "var(--st-ok)", warn: "var(--st-warn)", none: "var(--color-neutral-500)" };
+export const TONE = { ok: "var(--st-ok)", warn: "var(--st-warn)", none: "var(--color-neutral-500)" };
 
 const errOf = (e) => {
   const d = e && (e.body || e.data || e.detail);

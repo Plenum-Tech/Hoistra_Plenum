@@ -80,6 +80,8 @@ class Session:
                 return {"id": VID, "name": "Aqua", "number": me.number}
 
             def all(self):
+                if "register = 'abn'" in sql:      # what ABN Lookup last said: nothing yet
+                    return []
                 return [{"vendor_id": "a", "number": ABN}, {"vendor_id": "b", "number": "1234567"}]
         if "UPDATE" in sql:
             self.saved.append((params["number"], "AS numeric" in sql))

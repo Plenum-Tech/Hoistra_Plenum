@@ -83,7 +83,7 @@ def _listed_link(
         return {**out, "note": link.get("shows")}
     url = base
     if is_abn:
-        url = abn_url(certificate_number) or base
+        url = abn_url(certificate_number) or abn_url(accreditation_number) or base
     elif base.startswith(_PREFILLED_HOSTS):
         url = _append_register_search_params(
             base, accreditation_number=accreditation_number, vendor_name=vendor_name,

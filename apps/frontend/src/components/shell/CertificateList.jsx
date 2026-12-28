@@ -121,7 +121,7 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                         </span>
                       )}
                       {c.autoShow ? (
-                        <button type="button" className="hv6" onClick={c.autoCheck} disabled={c.autoBusy} title="Look this licence number up on the Queensland register now" style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, padding: 0, border: "none", background: "none", fontFamily: "inherit", color: "var(--color-accent)", cursor: c.autoBusy ? "wait" : "pointer", whiteSpace: "nowrap" }}>
+                        <button type="button" className="hv6" onClick={c.autoCheck} disabled={c.autoBusy} title="Look this number up on the official register now" style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, padding: 0, border: "none", background: "none", fontFamily: "inherit", color: "var(--color-accent)", cursor: c.autoBusy ? "wait" : "pointer", whiteSpace: "nowrap" }}>
                           <i className={"ph " + (c.autoBusy ? "ph-circle-notch" : "ph-magnifying-glass")} aria-hidden="true" style={{ fontSize: "12px" }}></i>
                           {c.autoBusy ? "Checking…" : "Check now"}
                         </button>

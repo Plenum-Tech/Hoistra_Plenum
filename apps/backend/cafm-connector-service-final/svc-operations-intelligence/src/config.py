@@ -251,6 +251,12 @@ class Settings(BaseSettings):
             "companies_house_api_key",
         ),
     )
+    # Australia (channels/au_lookups.py), both free. Without them the certificate keeps its link
+    # and a person looks it up. NSW: one api.nsw.gov.au account, subscribed to trades, security,
+    # asbestos and demolition, and high risk work. ABN Lookup: the GUID it emails on registering.
+    nsw_api_key: str = Field("", validation_alias=AliasChoices("NSW_API_KEY", "nsw_api_key"))
+    nsw_api_secret: str = Field("", validation_alias=AliasChoices("NSW_API_SECRET", "nsw_api_secret"))
+    abn_lookup_guid: str = Field("", validation_alias=AliasChoices("ABN_LOOKUP_GUID", "abn_lookup_guid"))
 
     # NYC Open Data (engines/public_records/nyc_open_data.py). Works without a token; an app token
     # (free, registered by the operator at data.cityofnewyork.us) raises the rate limit.

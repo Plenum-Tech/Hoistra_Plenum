@@ -499,7 +499,7 @@ export const complianceMethods = {
       verifyOpen: c.verifyCopy ? () => { this.ccCopyForRegister(c); } : undefined,
       verifyNone: c.verifyNote || "This certificate type has no public register in the country pack",
       verMessage: c.verMessage ? c.verMessage + (c.verSource ? ". Source: " + c.verSource : "") : null,
-      // Queensland's licences are read by the platform itself, when asked.
+      // Some Australian registers are read by the platform itself, when asked (au_lookups.py).
       autoShow: !!c.autoCheck && !!c.id,
       autoBusy: s.ccAutoId === c.id,
       autoCheck: () => (this.state.ccAutoId ? null : this.ccAutoCheck(c)),

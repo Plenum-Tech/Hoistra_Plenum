@@ -128,6 +128,11 @@ export const complianceApi = {
       method: 'PUT', query: withOrg(), body: { abn: abn || null }, timeoutMs: T_WORK
     }),
 
+  checkVendorAbn: (vendorId) =>
+    apiFetch(B, '/api/compliance/vendors/' + enc(vendorId) + '/abn/check', {
+      method: 'POST', query: withOrg(), timeoutMs: T_WORK
+    }),
+
   // ── A1 scan ─────────────────────────────────────────────────────────────
   // Building (A2) + Vendor (A3) workers, alert ladder, adversary check.
   runScan: (body) =>

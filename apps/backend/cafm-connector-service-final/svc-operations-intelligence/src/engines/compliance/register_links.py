@@ -151,8 +151,10 @@ def copy_for(enter: str | None, *, code: str | None = None, firm: Any = None, in
         # An underscore is our own reference (AU_..._LICENCE-SY-RDFE-45), which no register holds.
         text = _clean(number)
         if not text or "_" in text:
-            text = ""
-            if "name" in (enter or "").lower() and str(code or "").upper() not in PERSON_LICENCES:
+            # On a licence the licence number itself is often saved beside it.
+            own = _clean(accreditation) if str(code or "").upper().endswith(("_LICENCE", "_COMPETENCY")) else ""
+            text = own if re.search(r"\d{3}", own) and "_" not in own else ""
+            if not text and "name" in (enter or "").lower() and str(code or "").upper() not in PERSON_LICENCES:
                 kind, text = "firm", _clean(firm)
     else:
         text = _clean(firm if kind == "firm" else building)

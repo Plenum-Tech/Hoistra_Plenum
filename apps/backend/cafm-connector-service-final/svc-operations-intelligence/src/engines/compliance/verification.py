@@ -362,15 +362,19 @@ def _append_register_search_params(
     if not number and not name:
         return url
 
-    # BAFE Salesforce company verify form fields:
-    #   j_id0:j_id3:registration  = Organisation ID or Scheme Certificate No.
-    #   j_id0:j_id3:name          = Organisation Name
+    # BAFE's page runs the search from `registration` (organisation ID or scheme certificate
+    # number) or `name` in its address. The names of the form's own boxes (j_id0:j_id3:...) are
+    # ignored there and opened an empty form; both read on the live page, 28 Dec 2026.
+    # An IFE or IFSM number is a fire engineer's own membership, which BAFE does not hold.
     if "bafe.my.salesforce-sites.com" in url.lower() or "wbcompanyverify" in url.lower():
         params: dict[str, str] = {}
-        if number:
-            params["j_id0:j_id3:registration"] = number
+        own = re.sub(r"^BAFE\b[\s:.#\-]*(?:(?:reg|no|id)\b\.?[\s:.#\-]*)*", "", number, flags=re.I)
+        if own and not re.match(r"(?:IFE|IFSM)\b", own, re.I):
+            params["registration"] = own
         elif name:
-            params["j_id0:j_id3:name"] = name
+            params["name"] = name
+        else:
+            return url
         sep = "&" if "?" in url else "?"
         return f"{url}{sep}{urlencode(params)}"
 

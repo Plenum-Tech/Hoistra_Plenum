@@ -99,7 +99,7 @@ export class HoistraLogic extends Controller {
     // A vendor's ABN (logic/vendorAbn.js): null until read. And the certificate being looked up
     // on its register right now (complianceLive.js ccAutoCheck).
     regNumBy: null, regNumKinds: [], regNumAvailable: null, regNumEdit: null, regNumText: "", regNumBusy: null, regNumError: "",
-    abnBy: null, abnAvailable: null, abnEdit: null, abnText: "", abnBusy: false, abnError: "", ccAutoId: null,
+    abnBy: null, abnAvailable: null, abnCanCheck: false, abnEdit: null, abnText: "", abnBusy: false, abnError: "", ccAutoId: null,
     // The Compliance Graph report (logic/hoistGraph.js): the building open under the overview,
     // and the area picked from its cell.
     hgBuilding: null, hgArea: null,

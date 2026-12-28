@@ -184,12 +184,15 @@ const VER_CHIP = {
   needs_config: ["Not configured", "none"],
   failed: ["Failed", "risk"],
   dump_miss: ["Not in register data", "warn"],
-  // Read from a state's licence register by number (channels/au_registers.py). None of these
+  // Read from an Australian register by number (channels/au_registers.py, au_lookups.py). None of these
   // rejects the certificate: each is for a person to look at.
   name_differs: ["Held by another name", "warn"],
   licence_suspended: ["Suspension recorded", "warn"],
   licence_cancelled: ["Cancellation recorded", "warn"],
   not_on_register: ["Number not found", "warn"],
+  not_active: ["Not active", "warn"],
+  other_licence: ["Different licence type", "warn"],
+  compare_name: ["Compare the name", "warn"],
   test_record: ["Test record, not checked", "none"]
 };
 // "Verified" alone hid which of two things was shown: that this certificate is on the register,

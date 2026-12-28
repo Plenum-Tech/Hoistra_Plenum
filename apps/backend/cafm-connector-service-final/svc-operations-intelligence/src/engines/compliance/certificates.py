@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .channels.au_registers import qbcc_applies
+from .channels.au_lookups import reads_itself
 from .human_verification import certificate_verify_link
 from .register_links import is_test_record
 from .verification_sources import normalize_country
@@ -972,8 +972,9 @@ async def _enrich_certificate_rows(
                                if rmv.get(k)), None) or r.get("issuer"),
             building_name=r.get("building_name"),
         )
-        # Queensland's licence register is read by the platform itself, so the row can offer it.
-        r["auto_check"] = qbcc_applies(
+        # A register the platform reads itself (Queensland, and NSW and ABN Lookup with their
+        # keys set), so the row can offer it.
+        r["auto_check"] = reads_itself(
             r.get("certificate_type_code"), r.get("country_code"), r.get("state"))
         r["test_record"] = (normalize_country(r.get("country_code")) == "AU"
                             and is_test_record(rmv))
