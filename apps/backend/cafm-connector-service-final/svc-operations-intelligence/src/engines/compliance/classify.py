@@ -109,6 +109,52 @@ _KEYWORD_HINTS: dict[str, str] = {
     "pa6": "PESTICIDE_PAx",
 }
 
+# The 23 UK types by building use (28 Dec 2026), apart because a type here scores one hint however
+# many of its words are found: a fire risk assessment names extinguishers, risers and kitchen
+# extract, each with its standard, without being any of their certificates.
+_UK_USE_KEYWORD_HINTS: dict[str, str] = {
+    "care quality commission": "CQC_REGISTRATION",
+    "cqc registration": "CQC_REGISTRATION",
+    "htm 02-01": "MEDICAL_GAS_SYSTEM",
+    "medical gas system": "MEDICAL_GAS_SYSTEM",
+    "htm 03-01": "CRITICAL_VENTILATION",
+    "critical ventilation": "CRITICAL_VENTILATION",
+    "htm 04-01": "HOSPITAL_WATER_SAFETY_PLAN",
+    "water safety plan": "HOSPITAL_WATER_SAFETY_PLAN",
+    "htm 01-01": "STERILISER_VALIDATION",
+    "washer disinfector": "STERILISER_VALIDATION",
+    "steriliser validation": "STERILISER_VALIDATION",
+    "htm 06-01": "HOSPITAL_ELECTRICAL",
+    "ionising radiation": "RADIATION_REGISTRATION",
+    "htm 07-01": "HEALTHCARE_WASTE_RECORD",
+    "healthcare waste": "HEALTHCARE_WASTE_RECORD",
+    "clinical waste": "HEALTHCARE_WASTE_RECORD",
+    "cp12": "LANDLORD_GAS_SAFETY",
+    "landlord gas safety": "LANDLORD_GAS_SAFETY",
+    "smoke and carbon monoxide": "SMOKE_CO_ALARM",
+    "multiple occupation": "HMO_LICENCE",
+    "hmo licen": "HMO_LICENCE",
+    "firefighting lift": "FIREFIGHTING_LIFT_CHECK",
+    "residential evacuation plan": "RESIDENTIAL_EVACUATION_PLAN",
+    "local exhaust ventilation": "LEV_EXAMINATION",
+    "lev examination": "LEV_EXAMINATION",
+    "food business registration": "FOOD_REGISTRATION",
+    "martyn's law": "PUBLIC_PROTECTION_DUTY",
+    "protection of premises": "PUBLIC_PROTECTION_DUTY",
+    "extinguisher service": "FIRE_EXTINGUISHER_SERVICE",
+    "bs 5306": "FIRE_EXTINGUISHER_SERVICE",
+    "riser test": "RISER_TEST",
+    "bs 9990": "RISER_TEST",
+    "smoke control system": "SMOKE_CONTROL_SERVICE",
+    "lightning protection": "LIGHTNING_PROTECTION_TEST",
+    "62305": "LIGHTNING_PROTECTION_TEST",
+    "kitchen extract": "KITCHEN_EXTRACT_CLEANING",
+    "tr19": "KITCHEN_EXTRACT_CLEANING",
+    "dbs check": "DBS_CHECK",
+    "disclosure and barring": "DBS_CHECK",
+    "medical gas competen": "MEDICAL_GAS_COMPETENCE",
+}
+
 # Name tokens too generic to carry signal on their own.
 # Australia, kept apart because several of its keywords ("public liability", "sprinkler") are
 # also UK hints and one keyword holds one code. A hint only scores inside the pack that
@@ -509,6 +555,11 @@ def _heuristic_pick(packs: list[Any], haystack: str) -> tuple[Any | None, str]:
             target = by_canon.get(canon.upper())
             if target is not None:
                 scores[id(target)] = scores.get(id(target), 0.0) + 3.0
+
+    for canon in dict.fromkeys(c for kw, c in _UK_USE_KEYWORD_HINTS.items() if kw in hay):
+        target = by_canon.get(canon.upper())
+        if target is not None:
+            scores[id(target)] = scores.get(id(target), 0.0) + 3.0
 
     # Name-token overlap — softer signal.
     for p in packs:

@@ -93,10 +93,10 @@ _TYPE_HINTS: list[tuple[re.Pattern[str], str, str]] = [
         "EICR",
         "Building",
     ),
-    # Building landlord gas BEFORE vendor Gas Safe company register
+    # Building gas BEFORE vendor Gas Safe company register. A landlord's CP12 is in the list below.
     (
         re.compile(
-            r"\b(cp12|cp17|landlord[\s_-]?gas|gas[\s_-]?safety[\s_-]?record|"
+            r"\b(cp17|gas[\s_-]?safety[\s_-]?record|"
             r"gas[\s_-]?safety[\s_-]?certificate)\b",
             re.I,
         ),
@@ -267,6 +267,50 @@ _TYPE_HINTS: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r"\b(asbestos|asb)\b", re.I), "ASBESTOS_SURVEY", "Building"),
 ]
 
+# The 23 UK types by building use (28 Dec 2026), read before the hints above. Each is named by its
+# own title or standard. A contractor's BAFE scheme certificate (SP101 extinguishers, SP105
+# risers) names the same equipment and stays with the scheme.
+_NOT_BAFE = r"^(?!.*\b(?:bafe|sp10[15])\b).*"
+_UK_USE_HINTS: list[tuple[re.Pattern[str], str, str]] = [
+    (re.compile(pattern, re.I | re.S), code, scope)
+    for pattern, code, scope in (
+        (r"\b(care quality commission|cqc)\b", "CQC_REGISTRATION", "Building"),
+        (r"\bmedical gas (?:competen\w*|training)\b", "MEDICAL_GAS_COMPETENCE", "Vendor"),
+        (r"\b(htm 02 ?01|medical gas (?:pipeline )?(?:system|check|test|inspection)s?)\b", "MEDICAL_GAS_SYSTEM", "Building"),
+        (r"\b(htm 03 ?01|(?:critical|theatre) ventilation)\b", "CRITICAL_VENTILATION", "Building"),
+        (r"\b(htm 04 ?01|water safety plan)\b", "HOSPITAL_WATER_SAFETY_PLAN", "Building"),
+        (r"\b(htm 01 ?01|washer disinfector|sterili[sz]er)\b", "STERILISER_VALIDATION", "Building"),
+        (r"\b(htm 06 ?01|hospital electrical)\b", "HOSPITAL_ELECTRICAL", "Building"),
+        (r"\b(ionising radiation|radiation (?:notification|registration|consent))\b", "RADIATION_REGISTRATION", "Building"),
+        (r"\b(htm 07 ?01|(?:healthcare|clinical) waste)\b", "HEALTHCARE_WASTE_RECORD", "Building"),
+        (r"^(?!.*\bcp17\b).*\b(cp12|landlord'?s? gas)\b", "LANDLORD_GAS_SAFETY", "Building"),
+        (r"\bsmoke (?:and|&) (?:carbon monoxide|co) alarm", "SMOKE_CO_ALARM", "Building"),
+        (r"\b(hmo licen[cs]e|(?:house|houses) in multiple occupation)\b", "HMO_LICENCE", "Building"),
+        (r"\bfirefighting lift\b", "FIREFIGHTING_LIFT_CHECK", "Building"),
+        (r"\bresidential evacuation plan\b", "RESIDENTIAL_EVACUATION_PLAN", "Building"),
+        (r"\b(local exhaust ventilation|lev (?:thorough )?(?:examination|test|report|inspection|certificate))\b", "LEV_EXAMINATION", "Building"),
+        (r"\bfood (?:business|premises) registration\b", "FOOD_REGISTRATION", "Building"),
+        (r"\b(martyn'?s law|protection of premises)\b", "PUBLIC_PROTECTION_DUTY", "Building"),
+        (_NOT_BAFE + r"\bextinguishers? (?:annual )?(?:service|maintenance|inspection|test)", "FIRE_EXTINGUISHER_SERVICE", "Building"),
+        (_NOT_BAFE + r"\brisers? (?:annual |pressure )?test", "RISER_TEST", "Building"),
+        (r"\bsmoke (?:control|ventilation) system\b", "SMOKE_CONTROL_SERVICE", "Building"),
+        (r"\blightning (?:protection|conductor)", "LIGHTNING_PROTECTION_TEST", "Building"),
+        (r"\b(kitchen extract|tr ?19)\b", "KITCHEN_EXTRACT_CLEANING", "Building"),
+        (r"\b(dbs (?:check|certificate)|disclosure and barring)\b", "DBS_CHECK", "Vendor"),
+    )
+]
+
+
+def _hints_for(hay: str) -> list[tuple[re.Pattern[str], str, str]]:
+    """The hints for this document: the UK's by-use types only where it reads as a UK one.
+
+    Australia, the US and the UAE have their own extinguisher, lightning and medical gas types.
+    """
+    if _detect_country_single_door(None, hay, None) != "UK":
+        return _TYPE_HINTS
+    return [*_UK_USE_HINTS, *_TYPE_HINTS]
+
+
 # Known compliance tokens for route eligibility — never invent EICR from bare "certificate"
 _CERT_MSG = re.compile(
     r"\b(gas\s+safe|eicr|asbestos|fire\s+risk|legionella|bpca|pest[\s_-]?control|"
@@ -300,8 +344,8 @@ def classify_compliance_certificate_doc(
     # certificate on Aegis Security letterhead carries "SIA ACS 228104", so the earlier-listed
     # SIA_ACS hint matches before NSI_GOLD_SECURITY and the cert is mislabelled. Reading the stated
     # Type code (validated against the known hint codes) removes that ambiguity.
-    _known_codes = {c for _p, c, _s in _TYPE_HINTS}
-    _scope_by_code = {c: s for _p, c, s in _TYPE_HINTS}
+    _known_codes = {c for _p, c, _s in (*_UK_USE_HINTS, *_TYPE_HINTS)}
+    _scope_by_code = {c: s for _p, c, s in (*_UK_USE_HINTS, *_TYPE_HINTS)}
     _tc = re.search(r"type\s*code\s*[:\-|]?\s*([A-Za-z][A-Za-z0-9_]{2,60})", body, re.I)
     if _tc:
         code = _tc.group(1).strip().upper()
@@ -322,7 +366,8 @@ def classify_compliance_certificate_doc(
     # (e.g. an ISO 9001 cert issued by a UKAS-accredited body → UKAS, or an SIA ACS cert on a
     # CHAS-registered contractor's paper → CHAS). The filename/title states what the cert IS.
     primary = f"{name} {msg}".strip()
-    for pattern, code, scope in _TYPE_HINTS:
+    hints = _hints_for(hay)
+    for pattern, code, scope in hints:
         if pattern.search(primary):
             code = _CODE_ALIASES_INLINE.get(code, code)
             return {
@@ -334,6 +379,8 @@ def classify_compliance_certificate_doc(
 
     # Fall back to the full body only when the filename/message carry no recognisable type
     # (e.g. an upload literally named "scan001.pdf").
+    # The by-use types are left out here: a fire risk assessment's text names risers, extinguishers
+    # and kitchen extract without being any of their certificates.
     for pattern, code, scope in _TYPE_HINTS:
         if pattern.search(hay):
             code = _CODE_ALIASES_INLINE.get(code, code)
@@ -351,9 +398,11 @@ def classify_compliance_certificate_doc(
 
 # ── Hybrid classifier: LLM-primary + keyword, reconciled by re-ranking ─────────
 # Codes the LLM may return, derived from the keyword hints so both signals agree.
-_KNOWN_CODES: set[str] = {_CODE_ALIASES_INLINE.get(c, c) for _p, c, _s in _TYPE_HINTS}
+_KNOWN_CODES: set[str] = {
+    _CODE_ALIASES_INLINE.get(c, c) for _p, c, _s in (*_UK_USE_HINTS, *_TYPE_HINTS)
+}
 _SCOPE_BY_CODE: dict[str, str] = {
-    _CODE_ALIASES_INLINE.get(c, c): s for _p, c, s in _TYPE_HINTS
+    _CODE_ALIASES_INLINE.get(c, c): s for _p, c, s in (*_UK_USE_HINTS, *_TYPE_HINTS)
 }
 
 # US CountryPack types — so a US certificate is classified onto its OWN pack type (not forced

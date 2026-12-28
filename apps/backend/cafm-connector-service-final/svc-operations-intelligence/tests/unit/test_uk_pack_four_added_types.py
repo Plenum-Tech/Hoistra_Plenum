@@ -37,8 +37,6 @@ def test_the_four_are_in_the_pack_conditional_and_say_when_they_apply():
     # No law fixes how often a charger or a generator is tested, so no months are claimed.
     assert held["EV_CHARGER_INSPECTION"]["frequency_months"] is None
     assert held["GENERATOR_LOAD_TEST"]["frequency_months"] is None
-    # Every other UK type is still expected of everybody.
-    assert {c for c, t in held.items() if t.get("applies_by_default") is False} == set(FOUR)
 
 
 def test_each_has_a_verification_source():

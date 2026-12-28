@@ -541,6 +541,213 @@
     "enter": "Insurer's name",
     "shows": "The insurer is authorised. Ask the insurer to confirm the policy number"
    }
+  ],
+  "CQC_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.cqc.org.uk/care-services",
+    "enter": "Name of the hospital or care provider",
+    "shows": "The provider is registered with the CQC, for which services, and its inspection reports. England only"
+   }
+  ],
+  "MEDICAL_GAS_SYSTEM": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the hospital. Ask the firm that signed it, using contact details you already hold"
+   }
+  ],
+  "CRITICAL_VENTILATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "HOSPITAL_WATER_SAFETY_PLAN": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "STERILISER_VALIDATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "HOSPITAL_ELECTRICAL": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "RADIATION_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "No public list was found. Ask for the Health and Safety Executive's confirmation"
+   }
+  ],
+  "HEALTHCARE_WASTE_RECORD": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://environment.data.gov.uk/public-register/view/search-waste-carriers-brokers",
+    "enter": "Waste carrier's company name or registration number",
+    "shows": "The waste carrier is registered in England. Not that this record is real"
+   }
+  ],
+  "LANDLORD_GAS_SAFETY": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.gassaferegister.co.uk/find-an-engineer-or-check-the-register/",
+    "enter": "Business registration number on the certificate",
+    "shows": "The firm is registered for gas work. Not that this record is real"
+   }
+  ],
+  "SMOKE_CO_ALARM": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the landlord or agent. Ask for the signed check from the day the tenancy started"
+   }
+  ],
+  "HMO_LICENCE": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://www.gov.uk/find-licences/house-in-multiple-occupation-licence",
+    "enter": "Postcode",
+    "shows": "The local council for this address. The council keeps the public list of licensed homes"
+   }
+  ],
+  "FIREFIGHTING_LIFT_CHECK": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "RESIDENTIAL_EVACUATION_PLAN": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "LEV_EXAMINATION": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "FOOD_REGISTRATION": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://ratings.food.gov.uk/",
+    "enter": "Business name and postcode",
+    "shows": "The council knows this food business, and its hygiene rating. It does not show the registration itself"
+   }
+  ],
+  "PUBLIC_PROTECTION_DUTY": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "This law is not in force yet, so there is nothing to check"
+   }
+  ],
+  "FIRE_EXTINGUISHER_SERVICE": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID or company name",
+    "shows": "The firm holds a BAFE registration. Not that this certificate is real"
+   }
+  ],
+  "RISER_TEST": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://bafe.my.salesforce-sites.com/wb/wbCompanyVerify",
+    "enter": "BAFE organisation ID or company name",
+    "shows": "The firm holds a BAFE registration. Not that this certificate is real"
+   }
+  ],
+  "SMOKE_CONTROL_SERVICE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "LIGHTNING_PROTECTION_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "KITCHEN_EXTRACT_CLEANING": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://www.thebesa.com/vent-hygiene-register/find-a-vhr-contractor",
+    "enter": "Company name",
+    "shows": "The firm is on the Vent Hygiene Register. Not that this certificate is real"
+   }
+  ],
+  "DBS_CHECK": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://secure.crbonline.gov.uk/crsc/check",
+    "enter": "Certificate number, surname and date of birth, with the person's consent",
+    "shows": "Whether the check is still up to date. Only for people who joined the DBS Update Service"
+   }
+  ],
+  "MEDICAL_GAS_COMPETENCE": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "No public list was found. Ask the training provider named on the certificate"
+   }
   ]
  },
  "AU": {

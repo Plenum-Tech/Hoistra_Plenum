@@ -2,12 +2,12 @@
  "pack_id": "UK-COMPLIANCE-v1.1",
  "country_code": "UK",
  "pack_version": "1.1",
- "description": "UK Compliance Certification Pack v1.1 — rebuilt from authoritative UK_Compliance_Certification_Pack_v1.1.docx (54 certificate cards). Four conditional types were added on 28 Dec 2026.",
+ "description": "UK Compliance Certification Pack v1.1 — rebuilt from authoritative UK_Compliance_Certification_Pack_v1.1.docx (54 certificate cards). 27 conditional types were added on 28 Dec 2026.",
  "source_docx": "C:\\Users\\balap\\Documents\\UK_Compliance_Certification_Pack_v1.1.docx",
  "type_counts": {
-  "building": 29,
-  "vendor": 30,
-  "total": 59
+  "building": 50,
+  "vendor": 32,
+  "total": 82
  },
  "verification_registers": [
   {
@@ -1403,6 +1403,769 @@
    "pack_id": "UK-COMPLIANCE-v1.1",
    "country_code": "UK",
    "pack_version": "1.1",
+   "certificate_type_code": "CQC_REGISTRATION",
+   "certificate_type_name": "Care Provider Registration (CQC)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "Health and Social Care Act 2008",
+   "regulation_url": "https://www.cqc.org.uk/guidance-regulation/registration/what-registration",
+   "frequency_months": null,
+   "issuing_body": "Care Quality Commission (England)",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Provider name",
+     "Provider ID",
+     "Location ID",
+     "Registered address",
+     "Regulated activities",
+     "Registered manager"
+    ],
+    "source_key_fields": "Provider name | Provider ID | Location ID | Registered address | Regulated activities | Registered manager"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No expiry. Changes must be reported to the CQC",
+   "applies_by_default": false,
+   "applies_when": "Hospitals and other places in England that give regulated care"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "MEDICAL_GAS_SYSTEM",
+   "certificate_type_name": "Medical Gas System Check (HTM 02-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 02-01 (NHS guidance)",
+   "regulation_url": "https://www.england.nhs.uk/publication/nhs-estates-guidance-for-medical-gas-pipeline-systems-htm-02-01/",
+   "frequency_months": null,
+   "issuing_body": "Medical gas specialist contractor",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System or plant ID",
+     "Location",
+     "Gases tested",
+     "Alarm test result",
+     "Defects found",
+     "Next check due",
+     "Authorised person"
+    ],
+    "source_key_fields": "System or plant ID | Location | Gases tested | Alarm test result | Defects found | Next check due | Authorised person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "Hospitals with piped medical gas"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "CRITICAL_VENTILATION",
+   "certificate_type_name": "Theatre and Critical Ventilation Verification (HTM 03-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 03-01 (NHS guidance)",
+   "regulation_url": "https://www.england.nhs.uk/estates/health-technical-memoranda/",
+   "frequency_months": 12,
+   "issuing_body": "Ventilation specialist contractor",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Theatre or area",
+     "Air handling unit ID",
+     "Air changes per hour",
+     "Pressure readings",
+     "Result",
+     "Next verification due",
+     "Authorised person"
+    ],
+    "source_key_fields": "Theatre or area | Air handling unit ID | Air changes per hour | Pressure readings | Result | Next verification due | Authorised person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Yearly verification under HTM 03-01",
+   "applies_by_default": false,
+   "applies_when": "Hospitals with operating theatres or other critical ventilation"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "HOSPITAL_WATER_SAFETY_PLAN",
+   "certificate_type_name": "Hospital Water Safety Plan (HTM 04-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 04-01 (NHS guidance)",
+   "regulation_url": "https://www.england.nhs.uk/publication/safe-water-in-healthcare-premises-htm-04-01/",
+   "frequency_months": null,
+   "issuing_body": "Hospital water safety group",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Site",
+     "Version",
+     "Water safety group chair",
+     "Areas at higher risk",
+     "Pseudomonas testing",
+     "Next review due"
+    ],
+    "source_key_fields": "Site | Version | Water safety group chair | Areas at higher risk | Pseudomonas testing | Next review due"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "Hospitals"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "STERILISER_VALIDATION",
+   "certificate_type_name": "Steriliser and Washer Disinfector Validation (HTM 01-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 01-01 (NHS guidance)",
+   "regulation_url": "https://www.england.nhs.uk/wp-content/uploads/2021/05/HTM0101PartA.pdf",
+   "frequency_months": null,
+   "issuing_body": "Decontamination test engineer",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Machine ID",
+     "Serial no.",
+     "Location",
+     "Cycle tested",
+     "Result",
+     "Next validation due",
+     "Test person"
+    ],
+    "source_key_fields": "Machine ID | Serial no. | Location | Cycle tested | Result | Next validation due | Test person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "Hospitals that clean and sterilise instruments on site"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "HOSPITAL_ELECTRICAL",
+   "certificate_type_name": "Hospital Electrical Systems Check (HTM 06-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 06-01 (NHS guidance); Electricity at Work Regulations 1989",
+   "regulation_url": "https://www.england.nhs.uk/wp-content/uploads/2021/05/Health_tech_memo_0601.pdf",
+   "frequency_months": null,
+   "issuing_body": "Hospital's authorised person (electrical)",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System or area",
+     "Backup supply tested",
+     "Medical location group",
+     "Result",
+     "Defects found",
+     "Next check due",
+     "Authorised person"
+    ],
+    "source_key_fields": "System or area | Backup supply tested | Medical location group | Result | Defects found | Next check due | Authorised person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "Hospitals"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "RADIATION_REGISTRATION",
+   "certificate_type_name": "Radiation Notification, Registration or Consent",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "Ionising Radiations Regulations 2017",
+   "regulation_url": "https://www.hse.gov.uk/radiation/ionising/notifiy-register-consent.htm",
+   "frequency_months": null,
+   "issuing_body": "Health and Safety Executive",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Employer name",
+     "Site address",
+     "Notification, registration or consent",
+     "Type of work",
+     "Radiation protection adviser"
+    ],
+    "source_key_fields": "Employer name | Site address | Notification, registration or consent | Type of work | Radiation protection adviser"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No expiry. Keep it up to date when the work changes",
+   "applies_by_default": false,
+   "applies_when": "Places that use X-ray or other radiation equipment"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "HEALTHCARE_WASTE_RECORD",
+   "certificate_type_name": "Healthcare Waste Record (HTM 07-01)",
+   "certificate_scope": "Building",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 07-01 (NHS guidance)",
+   "regulation_url": null,
+   "frequency_months": null,
+   "issuing_body": "Licensed waste carrier",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Producer",
+     "Waste carrier",
+     "Carrier registration no.",
+     "Waste codes",
+     "Quantity",
+     "Collection date",
+     "Disposal site"
+    ],
+    "source_key_fields": "Producer | Waste carrier | Carrier registration no. | Waste codes | Quantity | Collection date | Disposal site"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "Hospitals and other places that produce clinical waste"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "LANDLORD_GAS_SAFETY",
+   "certificate_type_name": "Landlord Gas Safety Record (CP12)",
+   "certificate_scope": "Building",
+   "trade_category": "Gas",
+   "regulation_reference": "Gas Safety (Installation and Use) Regulations 1998, regulation 36",
+   "regulation_url": "https://www.hse.gov.uk/gas/landlords/safetycheckswho.htm",
+   "frequency_months": 12,
+   "issuing_body": "Gas Safe registered engineer",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Property address",
+     "Landlord",
+     "Gas Safe registration no.",
+     "Engineer ID card no.",
+     "Appliances checked",
+     "Defects found",
+     "Next check due"
+    ],
+    "source_key_fields": "Property address | Landlord | Gas Safe registration no. | Engineer ID card no. | Appliances checked | Defects found | Next check due"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Every 12 months",
+   "applies_by_default": false,
+   "applies_when": "Rented homes with gas, and hotel or guest rooms"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "SMOKE_CO_ALARM",
+   "certificate_type_name": "Smoke and Carbon Monoxide Alarm Check",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Smoke and Carbon Monoxide Alarm (England) Regulations 2015",
+   "regulation_url": "https://www.gov.uk/government/publications/smoke-and-carbon-monoxide-alarms-explanatory-booklet-for-landlords/the-smoke-and-carbon-monoxide-alarm-england-regulations-2015-qa-booklet-for-the-private-rented-sector-landlords-and-tenants",
+   "frequency_months": null,
+   "issuing_body": "Landlord or agent",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Property address",
+     "Tenancy start date",
+     "Smoke alarms tested",
+     "Carbon monoxide alarms tested",
+     "Checked by"
+    ],
+    "source_key_fields": "Property address | Tenancy start date | Smoke alarms tested | Carbon monoxide alarms tested | Checked by"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Checked on the day each new tenancy starts",
+   "applies_by_default": false,
+   "applies_when": "Rented homes in England"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "HMO_LICENCE",
+   "certificate_type_name": "House in Multiple Occupation Licence (HMO)",
+   "certificate_scope": "Building",
+   "trade_category": "General",
+   "regulation_reference": "Housing Act 2004",
+   "regulation_url": "https://www.gov.uk/find-licences/house-in-multiple-occupation-licence",
+   "frequency_months": 60,
+   "issuing_body": "Local council",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Property address",
+     "Licence holder",
+     "Council",
+     "Permitted occupants",
+     "Conditions"
+    ],
+    "source_key_fields": "Property address | Licence holder | Council | Permitted occupants | Conditions"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Up to 5 years. The licence states its own end date",
+   "applies_by_default": false,
+   "applies_when": "Homes in England or Wales shared by 5 or more people from more than one household. Some councils ask for fewer"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "FIREFIGHTING_LIFT_CHECK",
+   "certificate_type_name": "Monthly Firefighting Lift and Equipment Check",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Fire Safety (England) Regulations 2022",
+   "regulation_url": "https://www.gov.uk/government/publications/fire-safety-england-regulations-2022/fact-sheet-overview",
+   "frequency_months": 1,
+   "issuing_body": "Responsible person",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Lift or equipment ID",
+     "Location",
+     "Check date",
+     "Result",
+     "Fault reported to fire service",
+     "Checked by"
+    ],
+    "source_key_fields": "Lift or equipment ID | Location | Check date | Result | Fault reported to fire service | Checked by"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Monthly",
+   "applies_by_default": false,
+   "applies_when": "Blocks of flats in England at least 18 m or 7 storeys high"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "RESIDENTIAL_EVACUATION_PLAN",
+   "certificate_type_name": "Residential Evacuation Plan",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Fire Safety (Residential Evacuation Plans) (England) Regulations 2025",
+   "regulation_url": "https://www.legislation.gov.uk/uksi/2025/797/pdfs/uksi_20250797_en.pdf",
+   "frequency_months": 12,
+   "issuing_body": "Responsible person",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Building address",
+     "Evacuation strategy",
+     "Review date",
+     "Shared with fire service",
+     "Responsible person"
+    ],
+    "source_key_fields": "Building address | Evacuation strategy | Review date | Shared with fire service | Responsible person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Reviewed every 12 months",
+   "applies_by_default": false,
+   "applies_when": "Blocks of flats in England at least 18 m or 7 storeys high, or over 11 m where everyone leaves at once"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "LEV_EXAMINATION",
+   "certificate_type_name": "Local Exhaust Ventilation Thorough Examination (LEV)",
+   "certificate_scope": "Building",
+   "trade_category": "H&S",
+   "regulation_reference": "Control of Substances Hazardous to Health Regulations 2002 (COSHH)",
+   "regulation_url": "https://www.hse.gov.uk/lev/employers.htm",
+   "frequency_months": 14,
+   "issuing_body": "Competent examiner",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System ID",
+     "Location",
+     "Process controlled",
+     "Airflow readings",
+     "Result",
+     "Repairs needed",
+     "Next examination due",
+     "Examiner"
+    ],
+    "source_key_fields": "System ID | Location | Process controlled | Airflow readings | Result | Repairs needed | Next examination due | Examiner"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "At least every 14 months",
+   "applies_by_default": false,
+   "applies_when": "Places where extraction protects staff from dust or fumes, such as labs and workshops"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "FOOD_REGISTRATION",
+   "certificate_type_name": "Food Business Registration",
+   "certificate_scope": "Building",
+   "trade_category": "General",
+   "regulation_reference": "Food hygiene law",
+   "regulation_url": "https://www.gov.uk/guidance/food-business-registration",
+   "frequency_months": null,
+   "issuing_body": "Local council",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Business name",
+     "Premises address",
+     "Council",
+     "Registration date",
+     "Food hygiene rating"
+    ],
+    "source_key_fields": "Business name | Premises address | Council | Registration date | Food hygiene rating"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No expiry. Tell the council when details change",
+   "applies_by_default": false,
+   "applies_when": "Places where food is prepared, sold or served"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "PUBLIC_PROTECTION_DUTY",
+   "certificate_type_name": "Public Protection Procedures (Martyn's Law)",
+   "certificate_scope": "Building",
+   "trade_category": "Security",
+   "regulation_reference": "Terrorism (Protection of Premises) Act 2025",
+   "regulation_url": "https://www.gov.uk/government/publications/terrorism-protection-of-premises-act-2025-factsheets/terrorism-protection-of-premises-act-2025-overarching-factsheet",
+   "frequency_months": null,
+   "issuing_body": "Responsible person",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Premises address",
+     "Expected number of people",
+     "Tier",
+     "Procedures in place",
+     "Responsible person"
+    ],
+    "source_key_fields": "Premises address | Expected number of people | Tier | Procedures in place | Responsible person"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Not in force yet. Expected no earlier than April 2027",
+   "applies_by_default": false,
+   "applies_when": "Places that expect 200 or more people, once the law is in force"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "FIRE_EXTINGUISHER_SERVICE",
+   "certificate_type_name": "Fire Extinguisher Service Certificate",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Regulatory Reform (Fire Safety) Order 2005; BS 5306-3",
+   "regulation_url": null,
+   "frequency_months": 12,
+   "issuing_body": "Extinguisher service firm, for example BAFE SP101 registered",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Number of extinguishers",
+     "Types",
+     "Locations",
+     "Failed or replaced",
+     "Next service due",
+     "Technician"
+    ],
+    "source_key_fields": "Number of extinguishers | Types | Locations | Failed or replaced | Next service due | Technician"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Yearly service",
+   "applies_by_default": false,
+   "applies_when": "The building has fire extinguishers"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "RISER_TEST",
+   "certificate_type_name": "Dry or Wet Riser Test Certificate",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Regulatory Reform (Fire Safety) Order 2005; BS 9990",
+   "regulation_url": null,
+   "frequency_months": null,
+   "issuing_body": "Riser service firm, for example BAFE SP105 registered",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Riser ID",
+     "Dry or wet",
+     "Location",
+     "Test pressure",
+     "Result",
+     "Defects found",
+     "Next test due",
+     "Engineer"
+    ],
+    "source_key_fields": "Riser ID | Dry or wet | Location | Test pressure | Result | Defects found | Next test due | Engineer"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "The building has a dry or wet riser"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "SMOKE_CONTROL_SERVICE",
+   "certificate_type_name": "Smoke Control System Service Certificate",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Regulatory Reform (Fire Safety) Order 2005",
+   "regulation_url": null,
+   "frequency_months": null,
+   "issuing_body": "Smoke control service firm",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System ID",
+     "Vents or fans tested",
+     "Controls tested",
+     "Result",
+     "Defects found",
+     "Next service due",
+     "Engineer"
+    ],
+    "source_key_fields": "System ID | Vents or fans tested | Controls tested | Result | Defects found | Next service due | Engineer"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "The building has smoke vents or smoke fans"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "LIGHTNING_PROTECTION_TEST",
+   "certificate_type_name": "Lightning Protection Test Certificate",
+   "certificate_scope": "Building",
+   "trade_category": "Electrical",
+   "regulation_reference": "Electricity at Work Regulations 1989; BS EN 62305",
+   "regulation_url": "https://www.legislation.gov.uk/uksi/1989/635/contents",
+   "frequency_months": null,
+   "issuing_body": "Lightning protection specialist",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System ID",
+     "Earth resistance (Ω)",
+     "Continuity result",
+     "Visual inspection result",
+     "Defects found",
+     "Next test due",
+     "Engineer"
+    ],
+    "source_key_fields": "System ID | Earth resistance (Ω) | Continuity result | Visual inspection result | Defects found | Next test due | Engineer"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "The building has a lightning protection system"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "KITCHEN_EXTRACT_CLEANING",
+   "certificate_type_name": "Kitchen Extract Cleaning Certificate",
+   "certificate_scope": "Building",
+   "trade_category": "Fire",
+   "regulation_reference": "Regulatory Reform (Fire Safety) Order 2005; TR19 Grease (industry guidance)",
+   "regulation_url": null,
+   "frequency_months": null,
+   "issuing_body": "Extract cleaning firm, for example on the Vent Hygiene Register",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "System ID",
+     "Kitchen",
+     "Grease readings before",
+     "Grease readings after",
+     "Areas not reached",
+     "Next clean due",
+     "Technician"
+    ],
+    "source_key_fields": "System ID | Kitchen | Grease readings before | Grease readings after | Areas not reached | Next clean due | Technician"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Depends on how much the kitchen is used",
+   "applies_by_default": false,
+   "applies_when": "The building has a commercial kitchen"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
    "certificate_type_code": "GAS_SAFE",
    "certificate_type_name": "Gas Safe Registration Certificate (Company)",
    "certificate_scope": "Vendor",
@@ -2476,6 +3239,75 @@
    "frequency_text": "Annual — verify at contract renewal and annually during contract",
    "applies_by_default": false,
    "applies_when": "The vendor gives design, survey or other professional advice"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "DBS_CHECK",
+   "certificate_type_name": "Criminal Record Check (DBS)",
+   "certificate_scope": "Vendor",
+   "trade_category": "General",
+   "regulation_reference": "Police Act 1997",
+   "regulation_url": null,
+   "frequency_months": null,
+   "issuing_body": "Disclosure and Barring Service",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Level of check",
+     "Role",
+     "Update Service member",
+     "Checked by"
+    ],
+    "source_key_fields": "Level of check | Role | Update Service member | Checked by"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No expiry date is printed. Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "The vendor's staff work near patients or in people's homes, depending on the role. England and Wales"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "MEDICAL_GAS_COMPETENCE",
+   "certificate_type_name": "Medical Gas Competence Certificate",
+   "certificate_scope": "Vendor",
+   "trade_category": "Hospital engineering",
+   "regulation_reference": "HTM 02-01 (NHS guidance)",
+   "regulation_url": "https://www.england.nhs.uk/publication/nhs-estates-guidance-for-medical-gas-pipeline-systems-htm-02-01/",
+   "frequency_months": null,
+   "issuing_body": "Medical gas training provider",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Person or company name",
+     "Course or role",
+     "Training provider",
+     "Issue date",
+     "Refresher due"
+    ],
+    "source_key_fields": "Person or company name | Course or role | Training provider | Issue date | Refresher due"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Interval to be confirmed by a UK compliance specialist",
+   "applies_by_default": false,
+   "applies_when": "The vendor works on medical gas systems"
   }
  ]
 }
