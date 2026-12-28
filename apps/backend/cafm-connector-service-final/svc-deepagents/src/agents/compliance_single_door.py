@@ -131,6 +131,17 @@ _TYPE_HINTS: list[tuple[re.Pattern[str], str, str]] = [
         "TM44",
         "Building",
     ),
+    # The four UK types added 28 Dec 2026, by their own titles: ahead of the electrician's,
+    # insurer's and UKAS letterhead words below.
+    (
+        re.compile(r"\b((?:ev|electric[\s_-]?vehicle)[\s_-]?charg(?:er|ers|ing|e[\s_-]?points?)\b.{0,40}?"
+                   r"\b(?:inspection|test|testing|certificate|report))\b", re.I),
+        "EV_CHARGER_INSPECTION",
+        "Building",
+    ),
+    (re.compile(r"\b(load[\s_-]?bank[\s_-]?test(?:ing)?)\b", re.I), "GENERATOR_LOAD_TEST", "Building"),
+    (re.compile(r"\b(iso[\s_-]?45001)\b", re.I), "ISO_45001", "Vendor"),
+    (re.compile(r"\b(professional[\s_-]?indemnity)\b", re.I), "PROFESSIONAL_INDEMNITY", "Vendor"),
     # ── Vendor company accreditations (A3) ────────────────────────────
     # These realistic certificates carry the ISSUER's accreditation in the letterhead
     # (e.g. a building Fire-Alarm service cert or an NSI Gold cert both printed on a

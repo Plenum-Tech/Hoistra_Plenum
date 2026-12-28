@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.logging import get_logger
 from ...models.compliance import ApprovalsQueueItem, ComplianceCertificate
 from ...shared.approvals import write_audit
-from .register_links import abn_url, copy_for, link_for
+from .register_links import abn_url, copy_for, for_scheme, link_for, listed_code, nsw_results_url
 from .verification import (
     _GOVUK_ENERGY_HOST,
     _append_register_search_params,
@@ -94,12 +94,16 @@ def _listed_link(
         if url == base and base.startswith(_GOVUK_ENERGY_HOST) and kept.startswith(
                 _GOVUK_ENERGY_HOST + "/energy-certificate/"):
             url = kept
+    else:
+        url = nsw_results_url(base, code=code, enter=link.get("enter"), firm=vendor_name,
+                              number=certificate_number, accreditation=accreditation_number) or base
     direct = url.startswith(_GOVUK_ENERGY_HOST + "/energy-certificate/") or (is_abn and url != base)
     if direct:
         note = ("Opens this business's own page on ABN Lookup." if is_abn
                 else "Opens this certificate's own page on the GOV.UK register.")
     elif url != base:
         note = f"Opens the register with the number or company name filled in. A match shows: {link['shows']}."
+        out["enter"] = None  # nothing left to type
     else:
         note = f"Type in: {link['enter']}. A match shows: {link['shows']}."
     # A page that opened with the search filled in needs nothing pasted.
@@ -136,11 +140,12 @@ def certificate_verify_link(
     st = stored or {}
     link = link_for(certificate_type_code, country_code, state) if country_code else None
     if link is not None:
+        link = for_scheme(link, certificate_type_code, country_code, accreditation_number)
         return _listed_link(
             link, issuing_body=issuing_body, certificate_number=certificate_number,
             accreditation_number=accreditation_number, vendor_name=vendor_name, stored=st,
             is_abn=(certificate_type_code or "").strip().upper() == "AU_ABN_REGISTRATION",
-            code=certificate_type_code, insurer_name=insurer_name, building_name=building_name,
+            code=listed_code(certificate_type_code, country_code), insurer_name=insurer_name, building_name=building_name,
         )
     reg = resolve_verification_register(
         certificate_type_code=certificate_type_code,

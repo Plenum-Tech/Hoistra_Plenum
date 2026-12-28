@@ -561,6 +561,7 @@ async def vendor_coverage(
         str(p.certificate_type_code)
         for p in pack
         if getattr(p, "certificate_type_code", None)
+        and getattr(p, "applies_by_default", True)
     ]
     # Full vendor pack is large (27 types) — for coverage without trade filter,
     # score against types the vendor actually holds ∪ high-signal core types.
@@ -633,6 +634,9 @@ async def vendor_coverage(
                 str(p.certificate_type_code)
                 for p in pack
                 if str(getattr(p, "trade_category", "") or "").strip().lower() in trades_held
+                # A conditional type (ISO 45001, professional indemnity) is no gap; one the
+                # vendor holds counts.
+                and (getattr(p, "applies_by_default", True) or str(p.certificate_type_code) in present)
             } if trades_held else set()
             gaps = sorted(trade_required - present) if trade_required else []
             required_n = len(trade_required) if trade_required else max(on_record, 1)

@@ -2,12 +2,12 @@
  "pack_id": "UK-COMPLIANCE-v1.1",
  "country_code": "UK",
  "pack_version": "1.1",
- "description": "UK Compliance Certification Pack v1.1 — rebuilt from authoritative UK_Compliance_Certification_Pack_v1.1.docx (54 certificate cards).",
+ "description": "UK Compliance Certification Pack v1.1 — rebuilt from authoritative UK_Compliance_Certification_Pack_v1.1.docx (54 certificate cards). Four conditional types were added on 28 Dec 2026.",
  "source_docx": "C:\\Users\\balap\\Documents\\UK_Compliance_Certification_Pack_v1.1.docx",
  "type_counts": {
-  "building": 27,
-  "vendor": 28,
-  "total": 55
+  "building": 29,
+  "vendor": 30,
+  "total": 59
  },
  "verification_registers": [
   {
@@ -1322,6 +1322,87 @@
    "pack_id": "UK-COMPLIANCE-v1.1",
    "country_code": "UK",
    "pack_version": "1.1",
+   "certificate_type_code": "EV_CHARGER_INSPECTION",
+   "certificate_type_name": "EV Charger Inspection",
+   "certificate_scope": "Building",
+   "trade_category": "Electrical",
+   "regulation_reference": "Electricity at Work Regulations 1989; BS 7671; IET Code of Practice for Electric Vehicle Charging Equipment Installation",
+   "regulation_url": "https://www.legislation.gov.uk/uksi/1989/635/contents",
+   "frequency_months": null,
+   "issuing_body": "Competent electrician (NICEIC or NAPIT registered)",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Charge point ID",
+     "Location",
+     "Make and model",
+     "Serial no.",
+     "Inspection date",
+     "RCD test result",
+     "Earth continuity (Ω)",
+     "Defects found",
+     "Next inspection due",
+     "Inspector name and signature"
+    ],
+    "source_key_fields": "Charge point ID | Location | Make and model | Serial no. | Inspection date | RCD test result | Earth continuity (Ω) | Defects found | Next inspection due | Inspector name and signature"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No interval is fixed in law. Set by the building's risk assessment and the maker's instructions",
+   "applies_by_default": false,
+   "applies_when": "The building has electric vehicle charge points"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "GENERATOR_LOAD_TEST",
+   "certificate_type_name": "Generator Load Bank Test",
+   "certificate_scope": "Building",
+   "trade_category": "Electrical",
+   "regulation_reference": "Electricity at Work Regulations 1989",
+   "regulation_url": "https://www.legislation.gov.uk/uksi/1989/635/contents",
+   "frequency_months": null,
+   "issuing_body": "Generator service contractor",
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Generator ID",
+     "Location",
+     "Rated output (kVA)",
+     "Test date",
+     "Load applied (%)",
+     "Duration",
+     "Voltage and frequency readings",
+     "Engine temperature and oil pressure",
+     "Result",
+     "Next test due",
+     "Engineer name and signature"
+    ],
+    "source_key_fields": "Generator ID | Location | Rated output (kVA) | Test date | Load applied (%) | Duration | Voltage and frequency readings | Engine temperature and oil pressure | Result | Next test due | Engineer name and signature"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "No single interval is fixed in law. Set by the maker's instructions and what the generator supplies",
+   "applies_by_default": false,
+   "applies_when": "The building has a standby or emergency generator"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
    "certificate_type_code": "GAS_SAFE",
    "certificate_type_name": "Gas Safe Registration Certificate (Company)",
    "certificate_scope": "Vendor",
@@ -2318,6 +2399,83 @@
    "source_document": "UK_Compliance_Certification_Pack_v1.1.docx",
    "docx_trade_section": "J. PEST CONTROL CONTRACTORS",
    "frequency_text": "Certificate of Competence valid 5 years; CPD renewal via BASIS PROMPT Modules PA1: Foundation (mandatory for all) | PA2: Pedestrian applicator | PA6: Hand-held applicator — most common for urban pest control FM"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "ISO_45001",
+   "certificate_type_name": "ISO 45001:2018 Occupational Health & Safety Management Certificate",
+   "certificate_scope": "Vendor",
+   "trade_category": "General",
+   "regulation_reference": null,
+   "regulation_url": null,
+   "frequency_months": 36,
+   "issuing_body": "UKAS-accredited certification body (BSI, Bureau Veritas, NQA, SGS, Intertek)",
+   "required_contractor_accreditation": null,
+   "verification_url": "https://certcheck.ukas.com/",
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Organisation name",
+     "Certificate no.",
+     "Scope",
+     "Certification body",
+     "Date of initial cert",
+     "Current cycle start",
+     "Expiry date",
+     "Issuing signatory",
+     "UKAS accreditation no."
+    ],
+    "source_key_fields": "Organisation name | Certificate no. | Scope | Certification body | Date of initial cert | Current cycle start | Expiry date | Issuing signatory | UKAS accreditation no."
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "3-year cycle; annual surveillance audits",
+   "applies_by_default": false,
+   "applies_when": "The contract or tender asks the vendor for it. It is not required by law"
+  },
+  {
+   "pack_id": "UK-COMPLIANCE-v1.1",
+   "country_code": "UK",
+   "pack_version": "1.1",
+   "certificate_type_code": "PROFESSIONAL_INDEMNITY",
+   "certificate_type_name": "Professional Indemnity Insurance Certificate",
+   "certificate_scope": "Vendor",
+   "trade_category": "General",
+   "regulation_reference": null,
+   "regulation_url": null,
+   "frequency_months": 12,
+   "issuing_body": null,
+   "required_contractor_accreditation": null,
+   "verification_url": null,
+   "key_fields_schema": {
+    "required": [
+     "certificate_number",
+     "issue_date",
+     "expiry_date"
+    ],
+    "optional": [
+     "Insured name",
+     "Policy no.",
+     "Insurer",
+     "Period",
+     "Indemnity limit",
+     "Claims basis",
+     "Retroactive date",
+     "Date"
+    ],
+    "source_key_fields": "Insured name | Policy no. | Insurer | Period | Indemnity limit | Claims basis | Retroactive date | Date"
+   },
+   "source_document": "Added 28 Dec 2026, not in the Word pack v1.1",
+   "docx_trade_section": null,
+   "frequency_text": "Annual — verify at contract renewal and annually during contract",
+   "applies_by_default": false,
+   "applies_when": "The vendor gives design, survey or other professional advice"
   }
  ]
 }

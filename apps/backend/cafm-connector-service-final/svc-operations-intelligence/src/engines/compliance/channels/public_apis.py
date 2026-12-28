@@ -99,6 +99,7 @@ async def run_public_api_check(
         "CONTRACTOR_PL",
         "CONTRACTOR_EL_INSURANCE",
         "CONTRACTOR_PL_INSURANCE",
+        "PROFESSIONAL_INDEMNITY",
     ):
         # The insurer's NAME, never the policy number: the FCA register lists firms, not
         # policies, and a policy number searched as a name finds nothing or a stranger.

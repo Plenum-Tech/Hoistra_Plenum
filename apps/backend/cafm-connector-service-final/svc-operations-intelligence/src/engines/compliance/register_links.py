@@ -16,6 +16,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from .verification_sources import normalize_country
 
@@ -46,6 +47,69 @@ def state_code(state: Any, country: str | None) -> str | None:
     return raw.title()
 
 
+#: UK certificates saved under a plain name instead of a pack code (165 on 28 Dec 2026), and the
+#: type each one is. Exact names only: a near match would send a person to the wrong register.
+#: The record itself is not changed.
+_UK_NAMES = {
+    "approved electrical contractor registration": "NICEIC",
+    "asbestos re-inspection": "ASBESTOS_SURVEY",
+    "commercial gas work registration": "GAS_SAFE",
+    "display energy certificate": "DEC",
+    "emergency lighting annual test": "EMERGENCY_LIGHTING",
+    "employers' liability insurance": "CONTRACTOR_EL_INSURANCE",
+    "ev charger inspection": "EV_CHARGER_INSPECTION",
+    "f-gas company certification (stationary refrigeration & air conditioning)": "REFCOM",
+    "f-gas leak check record": "FGAS",
+    "fire alarm service certificate": "FIRE_ALARM_SERVICE",
+    "fire detection & alarm systems third-party certification": "BAFE_SP203_1",
+    "fire risk assessment": "FRA",
+    "gas safety record": "CP17",
+    "generator load bank test": "GENERATOR_LOAD_TEST",
+    "health & safety contractor accreditation": "CHAS_SSIP",
+    "iso 14001:2015 environmental management system": "ISO_14001",
+    "iso 45001:2018 oh&s management system": "ISO_45001",
+    "iso 9001:2015 quality management system": "ISO_9001",
+    "legionella risk assessment": "L8_RISK",
+    "lift insurance inspection": "LOLER",
+    "lift maintenance competency registration": "LEIA",
+    "loler thorough examination": "LOLER",
+    "pat certificate": "PAT",
+    "pssr written scheme examination": "WSE",
+    "professional indemnity insurance": "PROFESSIONAL_INDEMNITY",
+    "public & products liability insurance": "CONTRACTOR_PL_INSURANCE",
+    "security systems installer certification": "NSI_GOLD_SECURITY",
+    "sprinkler annual inspection": "SPRINKLER",
+    "water hygiene & legionella control registration": "LCA",
+    "water tank clean & chlorination": "COLD_WATER_TANK",
+}
+
+
+def listed_code(code: str | None, country: str | None) -> str:
+    """The type's code as the links file spells it, for a code or a UK plain name."""
+    raw = re.sub(r"\s+", " ", str(code or "")).strip()
+    if normalize_country(country) == "UK":
+        named = _UK_NAMES.get(raw.lower().replace("\u2019", "'"))
+        if named:
+            return named
+    return raw.upper()
+
+
+def for_scheme(link: dict[str, Any] | None, code: str | None, country: str | None,
+               accreditation: Any) -> dict[str, Any] | None:
+    """The same link, or NICEIC's page when the electrician's number says NICEIC.
+
+    An electrical report is listed with NAPIT's search, which does not hold NICEIC's firms.
+    """
+    if (not link or "napit.org.uk" not in str(link.get("url")) or listed_code(code, country) == "NAPIT"
+            or not re.match(r"\s*NICEIC\b", str(accreditation or ""), re.I)):
+        return link
+    page = link_for("NICEIC", country)
+    if not page:
+        return link
+    return {**page, "proves": "firm",
+            "shows": "The firm is NICEIC registered. No site checks the report number"}
+
+
 def link_for(code: str | None, country: str | None, state: Any = None) -> dict[str, Any] | None:
     """{url, proves, enter, shows} for one certificate, or None for a type not listed here.
 
@@ -53,7 +117,7 @@ def link_for(code: str | None, country: str | None, state: Any = None) -> dict[s
     certificate does not say which state it is for.
     """
     cc = normalize_country(country)
-    rows = (_links().get(cc) or {}).get(str(code or "").strip().upper())
+    rows = (_links().get(cc) or {}).get(listed_code(code, cc))
     if not rows:
         return None
     st = state_code(state, cc)
@@ -164,6 +228,37 @@ def copy_for(enter: str | None, *, code: str | None = None, firm: Any = None, in
         return {"kind": "number" if kind == "gas_safe" else kind, "text": None,
                 "missing": _MISSING[kind]}
     return None
+
+
+#: Verify NSW, New South Wales' own licence search. The last part of a page's address is the
+#: register's group (Trades, ADL, Security, HRW), and the results page takes the search in its
+#: address: read on the live site with a number and a name, 28 Dec 2026.
+NSW_VERIFY = "https://verify.licence.nsw.gov.au/home/"
+
+
+def nsw_results_url(page: str | None, *, code: str | None, enter: str | None, firm: Any = None,
+                    number: Any = None, accreditation: Any = None) -> str | None:
+    """The NSW register opened at this licence, or None when there is nothing to search for."""
+    if not str(page or "").startswith(NSW_VERIFY):
+        return None
+    found = copy_for(enter, code=code, firm=firm, number=number, accreditation=accreditation)
+    text = (found or {}).get("text")
+    if not text:
+        return None
+    if found["kind"] == "firm":
+        # Every word has to match the name as the register writes it, and "Limited" for "Ltd" or
+        # "and" for "&" found nothing, so those words are left out.
+        text = re.sub(r"\b(?:Pty|Proprietary|Ltd|Limited)\b\.?", " ", text, flags=re.I)
+        text = re.sub(r"(?:^|\s)(?:and|&)(?=\s|$)", " ", text, flags=re.I)
+        text = re.sub(r"\s+", " ", text).strip()
+    else:
+        from .channels.au_lookups import nsw_number
+
+        text = nsw_number(text)  # None for a reference that is no licence number
+    if not text:
+        return None
+    group = str(page).removeprefix(NSW_VERIFY)
+    return f"{page}/results?licenceGroupCode={group}&search={quote(text)}&isAdvancedSearch=true"
 
 
 _ABN_WEIGHTS = (10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19)

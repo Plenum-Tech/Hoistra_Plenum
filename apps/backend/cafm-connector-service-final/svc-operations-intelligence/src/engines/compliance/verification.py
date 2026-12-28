@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.logging import get_logger
 from ...shared.vendor_identity import live_vendor_sql
 from .country_pack import get_pack_type, load_pack_json
-from .register_links import link_for
+from .register_links import for_scheme, link_for, nsw_results_url
 
 log = get_logger(__name__)
 
@@ -252,7 +252,8 @@ async def _build_verify_now_link(
     base_url = pack.verification_url or (reg or {}).get("verification_url")
     # The page for this certificate's own state; no page is said as such rather than answered
     # with the pack's one address, which for an Australian type is usually New South Wales'.
-    listed = link_for(certificate_type_code, country_code, state)
+    listed = for_scheme(link_for(certificate_type_code, country_code, state),
+                        certificate_type_code, country_code, accreditation_number)
     if listed is not None:
         base_url = listed["url"]
     if not base_url:
@@ -277,6 +278,11 @@ async def _build_verify_now_link(
         prefills_number=prefills,
         certificate_number=certificate_number,
     )
+    nsw = nsw_results_url(base_url, code=certificate_type_code, enter=(listed or {}).get("enter"),
+                          firm=vendor_name, number=certificate_number,
+                          accreditation=accreditation_number)
+    if nsw:
+        url, prefills = nsw, True
 
     return {
         "ok": True,
@@ -365,14 +371,18 @@ def _append_register_search_params(
     # BAFE's page runs the search from `registration` (organisation ID or scheme certificate
     # number) or `name` in its address. The names of the form's own boxes (j_id0:j_id3:...) are
     # ignored there and opened an empty form; both read on the live page, 28 Dec 2026.
-    # An IFE or IFSM number is a fire engineer's own membership, which BAFE does not hold.
+    # An IFE or IFSM number is a fire engineer's own membership, which BAFE does not hold, and
+    # a certifier's own number (NSI00561) opens the empty form. BAFE's IDs are digits, so with
+    # anything else the firm's name is searched where there is one.
     if "bafe.my.salesforce-sites.com" in url.lower() or "wbcompanyverify" in url.lower():
         params: dict[str, str] = {}
         own = re.sub(r"^BAFE\b[\s:.#\-]*(?:(?:reg|no|id)\b\.?[\s:.#\-]*)*", "", number, flags=re.I)
-        if own and not re.match(r"(?:IFE|IFSM)\b", own, re.I):
+        if own.isdigit():
             params["registration"] = own
         elif name:
             params["name"] = name
+        elif own and not re.match(r"(?:IFE|IFSM)\b", own, re.I):
+            params["registration"] = own
         else:
             return url
         sep = "&" if "?" in url else "?"

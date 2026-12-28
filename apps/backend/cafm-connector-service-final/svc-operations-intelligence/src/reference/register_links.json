@@ -505,6 +505,42 @@
     "enter": "Person's name or account number",
     "shows": "The person is on the PROMPT register. Not the PA certificate itself"
    }
+  ],
+  "EV_CHARGER_INSPECTION": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://search.napit.org.uk/",
+    "enter": "NAPIT membership number or business name",
+    "shows": "The firm is a NAPIT member. For a NICEIC firm use niceic.com. No site checks the report number"
+   }
+  ],
+  "GENERATOR_LOAD_TEST": [
+   {
+    "states": "*",
+    "proves": "none",
+    "url": null,
+    "enter": null,
+    "shows": "Kept by the site or contractor. Ask the firm that signed it, and check that firm's licence"
+   }
+  ],
+  "ISO_45001": [
+   {
+    "states": "*",
+    "proves": "certificate",
+    "url": "https://certcheck.ukas.com/",
+    "enter": "Certificate number or company name",
+    "shows": "The ISO certificate is current and accredited"
+   }
+  ],
+  "PROFESSIONAL_INDEMNITY": [
+   {
+    "states": "*",
+    "proves": "firm",
+    "url": "https://register.fca.org.uk/s/",
+    "enter": "Insurer's name",
+    "shows": "The insurer is authorised. Ask the insurer to confirm the policy number"
+   }
   ]
  },
  "AU": {
@@ -1045,8 +1081,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Trades",
+    "enter": "Licence number or name",
     "shows": "The licence is current, and what work it allows"
    },
    {
@@ -1074,8 +1110,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Trades",
+    "enter": "Licence number or name",
     "shows": "The licence is current, and what work it allows"
    },
    {
@@ -1092,9 +1128,9 @@
      "QLD"
     ],
     "proves": "certificate",
-    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/pd-licensee-register",
-    "enter": "Name or licence number",
-    "shows": "The plumber or drainer is licensed. Gasfitting: use the main QBCC search"
+    "url": "https://my.qbcc.qld.gov.au/myQBCC/s/qbcc-licensee-register",
+    "enter": "Licence number or name",
+    "shows": "The firm's licence is active. One plumber's own licence is on QBCC's separate plumbers and drainers register"
    }
   ],
   "AU_REFRIGERANT_TRADING_AUTHORISATION": [
@@ -1139,8 +1175,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-an-asbestos-or-demolition-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/ADL",
+    "enter": "Licence number or name",
     "shows": "The licence is current"
    },
    {
@@ -1168,7 +1204,7 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-high-risk-work-licence",
+    "url": "https://verify.licence.nsw.gov.au/home/HRW",
     "enter": "Licence number or name",
     "shows": "The worker's licence is current"
    },
@@ -1206,8 +1242,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-security-master-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Security",
+    "enter": "Licence number or name",
     "shows": "The firm's licence is current"
    },
    {
@@ -1235,8 +1271,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-security-operative-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Security",
+    "enter": "Licence number or name",
     "shows": "The guard's licence is current"
    },
    {
@@ -1293,8 +1329,8 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Trades",
+    "enter": "Licence number or name",
     "shows": "The licence is current, and what work it allows"
    },
    {
@@ -1360,8 +1396,8 @@
      "NSW"
     ],
     "proves": "firm",
-    "url": "https://www.service.nsw.gov.au/transaction/check-a-builder-or-tradesperson-licence",
-    "enter": "Licence number, name or ABN",
+    "url": "https://verify.licence.nsw.gov.au/home/Trades",
+    "enter": "Licence number or name",
     "shows": "The electrical licence only, not the lift training"
    },
    {
