@@ -110,8 +110,9 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                   {k.key === "reg" ? (
                     <span style={{ display: "flex", alignItems: "center", gap: "5px 14px", flexWrap: "wrap", marginTop: "5px" }}>
                       {c.verifyUrl ? (
-                        <a className="hv6" href={c.verifyUrl} target="_blank" rel="noopener noreferrer" title={c.verifyTitle} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, color: "var(--color-accent)", textDecoration: "none", whiteSpace: "nowrap" }}>
-                          {"Check online"}
+                        <a className="hv6" href={c.verifyUrl} onClick={c.verifyOpen} target="_blank" rel="noopener noreferrer" title={c.verifyTitle} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", fontWeight: 500, color: "var(--color-accent)", textDecoration: "none", whiteSpace: "nowrap" }}>
+                          {c.verifyOpen ? <i className={"ph " + (c.verifyCopied ? "ph-check" : "ph-copy")} aria-hidden="true" style={{ fontSize: "12px" }}></i> : null}
+                          {c.verifyLabel}
                           <i className="ph ph-arrow-square-out" aria-hidden="true" style={{ fontSize: "12px" }}></i>
                         </a>
                       ) : (
@@ -135,10 +136,11 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                   ) : null}
                   {/* What to type on that page, what a match there does not prove, and what the
                       platform's own check read. */}
-                  {k.key === "reg" && (c.verMessage || c.verifyEnter || c.verifyProves) ? (
+                  {k.key === "reg" && (c.verMessage || c.verifyEnter || c.verifyMissing || c.verifyProves) ? (
                     <span style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "3px", fontSize: "11px", lineHeight: "1.4", color: k.detailFg, overflowWrap: "anywhere" }}>
                       {c.verMessage ? <span style={{ color: k.fg }}>{c.verMessage}</span> : null}
-                      {c.verifyEnter ? <span>{c.verifyEnter}</span> : null}
+                      {c.verifyEnter ? <span role="status">{c.verifyEnter}</span> : null}
+                      {c.verifyMissing ? <span style={{ color: k.fg }}>{c.verifyMissing}</span> : null}
                       {c.verifyProves ? <span>{c.verifyProves}</span> : null}
                     </span>
                   ) : null}
@@ -156,8 +158,8 @@ export default function CertificateList({ rows, pageKey, intro, emptyText }) {
                 {c.verifyUrl ? (
                   <>
                     {" "}
-                    <a className="hv6" href={c.verifyUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "var(--color-accent)", textDecoration: "none", fontWeight: 500 }}>
-                      {"Open the register"}
+                    <a className="hv6" href={c.verifyUrl} onClick={c.verifyOpen} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "var(--color-accent)", textDecoration: "none", fontWeight: 500 }}>
+                      {c.verifyOpen ? c.verifyLabel : "Open the register"}
                       <i className="ph ph-arrow-square-out" aria-hidden="true" style={{ fontSize: "12px" }}></i>
                     </a>
                   </>

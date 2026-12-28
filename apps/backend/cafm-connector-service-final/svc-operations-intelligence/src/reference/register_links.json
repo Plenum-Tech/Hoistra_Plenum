@@ -492,7 +492,7 @@
    {
     "states": "*",
     "proves": "certificate",
-    "url": "https://bpca.org.uk/find-a-pest-controller",
+    "url": "https://bpca.org.uk/find-a-pest-controller/check-a-member",
     "enter": "Company name",
     "shows": "The firm is a BPCA member"
    }

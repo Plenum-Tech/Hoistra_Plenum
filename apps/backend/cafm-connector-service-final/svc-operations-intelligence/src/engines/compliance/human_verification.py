@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.logging import get_logger
 from ...models.compliance import ApprovalsQueueItem, ComplianceCertificate
 from ...shared.approvals import write_audit
-from .register_links import abn_url, link_for
+from .register_links import abn_url, copy_for, link_for
 from .verification import (
     _GOVUK_ENERGY_HOST,
     _append_register_search_params,
@@ -70,6 +70,9 @@ def _listed_link(
     vendor_name: str | None,
     stored: dict[str, Any],
     is_abn: bool,
+    code: str | None = None,
+    insurer_name: str | None = None,
+    building_name: str | None = None,
 ) -> dict[str, Any]:
     """The answer for a type held in register_links: its page, opened at this certificate
     where the register allows it, with what to type and what a match shows."""
@@ -99,7 +102,11 @@ def _listed_link(
         note = f"Opens the register with the number or company name filled in. A match shows: {link['shows']}."
     else:
         note = f"Type in: {link['enter']}. A match shows: {link['shows']}."
-    return {**out, "url": url, "direct": direct, "note": note}
+    # A page that opened with the search filled in needs nothing pasted.
+    copy = None if direct or url != base else copy_for(
+        link.get("enter"), code=code, firm=vendor_name, insurer=insurer_name, building=building_name,
+        number=certificate_number, accreditation=accreditation_number)
+    return {**out, "url": url, "direct": direct, "note": note, "copy": copy}
 
 
 def certificate_verify_link(
@@ -113,12 +120,15 @@ def certificate_verify_link(
     stored: dict[str, Any] | None = None,
     country_code: str | None = None,
     state: str | None = None,
+    insurer_name: str | None = None,
+    building_name: str | None = None,
 ) -> dict[str, Any] | None:
     """Where to check this certificate, or None when its type has no public register.
 
     A type in ``register_links`` is answered by its page for this country and state, and
-    ``proves`` says what a match there shows. ``url`` is None when there is no such page: the
-    pack's single address is not used instead, because it may be another state's.
+    ``proves`` says what a match there shows and ``copy`` what to paste into its search.
+    ``url`` is None when there is no such page: the pack's single address is not used instead,
+    because it may be another state's.
 
     `stored` is `raw_metadata.verification`: a link a verify run already built (possibly
     prefilled from fields the list row does not carry) is preferred over rebuilding one.
@@ -130,6 +140,7 @@ def certificate_verify_link(
             link, issuing_body=issuing_body, certificate_number=certificate_number,
             accreditation_number=accreditation_number, vendor_name=vendor_name, stored=st,
             is_abn=(certificate_type_code or "").strip().upper() == "AU_ABN_REGISTRATION",
+            code=certificate_type_code, insurer_name=insurer_name, building_name=building_name,
         )
     reg = resolve_verification_register(
         certificate_type_code=certificate_type_code,

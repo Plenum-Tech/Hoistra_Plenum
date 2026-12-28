@@ -968,6 +968,9 @@ async def _enrich_certificate_rows(
             stored=rmv.get("verification") if isinstance(rmv.get("verification"), dict) else None,
             country_code=r.get("country_code") or "UK",
             state=r.get("state"),
+            insurer_name=next((str(rmv[k]) for k in ("insurer_name", "insurer", "insurance_provider")
+                               if rmv.get(k)), None) or r.get("issuer"),
+            building_name=r.get("building_name"),
         )
         # Queensland's licence register is read by the platform itself, so the row can offer it.
         r["auto_check"] = qbcc_applies(

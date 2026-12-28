@@ -87,7 +87,8 @@ async def test_verify_now_does_not_prefill_bpca():
         )
         assert result["ok"] is True
         assert result["prefills_number"] is False
-        assert result["verification_url"] == "https://bpca.org.uk/find-a-pest-controller"
+        # The page that looks a member up by name, not the find-one-near-you page.
+        assert result["verification_url"] == "https://bpca.org.uk/find-a-pest-controller/check-a-member"
         assert "BPCA-999" not in result["verification_url"]
     finally:
         ver.get_pack_type = original

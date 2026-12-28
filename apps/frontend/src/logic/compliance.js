@@ -469,6 +469,7 @@ export const complianceMethods = {
     // reports that instead of offering the same request again — the row is the only
     // place that state is visible.
     const sent = !!(s.ccRequested || {})[c.id];
+    const copied = c.id && s.ccCopied && s.ccCopied.id === c.id ? s.ccCopied : null;
     return {
       nm: c.nm, exp: c.exp, rel: relDays(c.days, false),
       risk: c.risk, riskBg: TAG[c.sev].bg, riskFg: TAG[c.sev].fg,
@@ -488,7 +489,14 @@ export const complianceMethods = {
       // not scrape these sites, so for most UK types the check is a person's.
       verifyUrl: c.verifyUrl || null,
       verifyProves: c.verifyProves === "firm" ? "Proves the firm or insurer only, not this certificate" : null,
-      verifyEnter: c.verifyEnter || null,
+      verifyEnter: c.verifyMissing ? null : c.verifyCopy ? (copied
+        ? (copied.ok ? "Copied: " + c.verifyCopy.text + ". Paste it into the register's search" : "Could not copy it. Type in: " + c.verifyCopy.text)
+        : "Search for: " + c.verifyCopy.text) : c.verifyEnter || null,
+      verifyMissing: c.verifyMissing || null,
+      // The link copies what the register asks for on its way there.
+      verifyLabel: !c.verifyCopy ? "Check online" : c.verifyCopy.kind === "number" ? "Copy number and open" : "Copy name and open",
+      verifyCopied: !!(copied && copied.ok),
+      verifyOpen: c.verifyCopy ? () => { this.ccCopyForRegister(c); } : undefined,
       verifyNone: c.verifyNote || "This certificate type has no public register in the country pack",
       verMessage: c.verMessage ? c.verMessage + (c.verSource ? ". Source: " + c.verSource : "") : null,
       // Queensland's licences are read by the platform itself, when asked.

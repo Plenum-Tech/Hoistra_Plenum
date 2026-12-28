@@ -7,6 +7,7 @@
 // nothing is asserted without disclosure.
 //
 // Methods are mixed into HoistraLogic.prototype; `this` is the controller.
+import { copyText } from './copyText.js';
 import { withAssignments } from './vendorBuildings.js';
 import { isScheduleRequest } from './crons.js';
 import { investigationContext } from './assetsActions.js';
@@ -199,6 +200,10 @@ export function enterLine(link) {
   const say = link && link.url && !link.direct ? String(link.enter || "") : "";
   return !say ? null : /^(Look|Find|Follow|Filter) /.test(say) ? say : "Type in: " + say;
 }
+// Older checks stored the setting's own name ("Set FCA_API_KEY to enable…"); a reader is told
+// what it means.
+const plainMessage = (m) => (!m ? null : /\b[A-Z]+(?:_[A-Z]+)*_(?:KEY|EMAIL)\b/.test(m) ? "The automatic check is waiting for a free key" : m);
+const copyOf = (link) => (link && link.url && link.copy && link.copy.text ? { kind: link.copy.kind, text: String(link.copy.text) } : null);
 export function verChipOf(r) {
   const v = verificationOf(r);
   const st = String(v.status || v.result || (r.raw_metadata || {}).verification_status || "");
@@ -335,8 +340,11 @@ export function shapeLiveCompliance(input) {
       verifyUrl: webUrl(r.verify_link ? r.verify_link.url : r.verification_url),
       verifyProves: (r.verify_link && r.verify_link.proves) || null,
       verifyEnter: enterLine(r.verify_link),
+      // What to paste into that page's search, or why there is nothing to paste.
+      verifyCopy: copyOf(r.verify_link),
+      verifyMissing: (r.verify_link && r.verify_link.url && r.verify_link.copy && r.verify_link.copy.missing) || null,
       // What the platform's own check read on the register, and where.
-      verMessage: verificationOf(r).channel === "public_api" ? ((verificationOf(r).evidence || {}).message || null) : null,
+      verMessage: verificationOf(r).channel === "public_api" ? plainMessage((verificationOf(r).evidence || {}).message) : null,
       verSource: verificationOf(r).channel === "public_api" ? ((verificationOf(r).evidence || {}).source_name || null) : null,
       autoCheck: r.auto_check === true && r.test_record !== true,
       testRecord: r.test_record === true,
@@ -1244,6 +1252,22 @@ export const complianceLiveMethods = {
     } finally {
       this.setState({ ccAutoId: null });
     }
+  },
+
+  // The register's link was clicked: put what it asks for on the clipboard, and open the form
+  // that records the answer, so it is there when the person comes back from the other tab.
+  // Another certificate's half-written result is left alone.
+  ccCopyForRegister(c) {
+    const s = this.state;
+    if (!c || !c.verifyCopy) return Promise.resolve(false);
+    const busyElsewhere = s.ccHvId && s.ccHvId !== c.id && (s.ccHvOutcome || String(s.ccHvNote || "").trim() || s.ccHvBusy);
+    if (c.id && s.ccHvId !== c.id && !busyElsewhere) {
+      this.setState({ ccHvId: c.id, ccHvOutcome: "", ccHvNote: "", ccHvError: "" });
+    }
+    return copyText(c.verifyCopy.text).then((ok) => {
+      this.setState({ ccCopied: { id: c.id, ok: ok } });
+      return ok;
+    });
   },
 
   // A person opened the register and says what it showed. Validated here before the

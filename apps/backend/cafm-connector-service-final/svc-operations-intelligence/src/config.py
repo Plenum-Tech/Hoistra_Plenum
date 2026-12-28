@@ -211,9 +211,11 @@ class Settings(BaseSettings):
         "/app/data/verification_dumps",
         validation_alias=AliasChoices("VERIFICATION_DUMP_DIR", "verification_dump_dir"),
     )
-    # CCC register bot — Playwright live search + auto-verify on name match
+    # CCC register bot — Playwright live search + auto-verify on name match. Off unless the
+    # register's owner has agreed in writing (28 Dec 2026): BPCA's terms bar storing its content
+    # elsewhere or using it commercially without permission. The dump search still runs.
     register_bot_enabled: bool = Field(
-        True,
+        False,
         validation_alias=AliasChoices("REGISTER_BOT_ENABLED", "register_bot_enabled"),
     )
     register_bot_auto_verify: bool = Field(

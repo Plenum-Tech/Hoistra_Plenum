@@ -15,6 +15,7 @@ import httpx
 
 from ....config import settings
 from ....core.logging import get_logger
+from ..register_links import NO_NAME
 
 log = get_logger(__name__)
 
@@ -237,8 +238,7 @@ _REFERENCE_LIKE = re.compile(r"\d{5,}")
 
 #: What a certificate says when nobody read the insurer off it: 116 UK insurance certificates
 #: carried the bare word "insurer" on 25 Dec 2026. Searched, it finds strangers.
-_NO_NAME = {"insurer", "insurers", "issuer", "issuing register", "issuing body", "unknown", "none",
-            "n/a", "na", "tbc", "not stated", "insurance company", "apra-authorised insurer"}
+_NO_NAME = NO_NAME
 
 
 def _refused(register: str, status_code: int, key_hint: str) -> dict[str, Any]:

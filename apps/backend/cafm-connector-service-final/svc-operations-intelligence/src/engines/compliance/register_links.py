@@ -71,6 +71,99 @@ def link_for(code: str | None, country: str | None, state: Any = None) -> dict[s
     return {k: picked.get(k) for k in ("url", "proves", "enter", "shows")}
 
 
+#: What to put on the clipboard for each thing a register asks a person to type (28 Dec 2026).
+#: Only what the certificate row really holds, one kind each: a person's name, a birth date or
+#: an address is not here, so those pages just open. A firm's name is preferred where a page
+#: takes either, because the number on a certificate is often the paper's own, not the firm's.
+COPY_KIND = {
+    "Company name": "firm",
+    "Organisation name": "firm",
+    "Business name": "firm",
+    "Business name or postcode": "firm",
+    "Company name or postcode": "firm",
+    "Company name or certificate number": "firm",
+    "Certificate number or company name": "firm",
+    "Membership number or business name": "firm",
+    "NAPIT membership number or business name": "firm",
+    "Survey firm's name": "firm",
+    "Look for the inspection firm": "firm",
+    "Find the firm in the spreadsheet": "firm",
+    "Insurer's name": "insurer",
+    "Look for the insurer's name in the list": "insurer",
+    "Building name or address": "building",
+    "Business registration number": "gas_safe",
+    "Business registration number on the certificate": "gas_safe",
+    "Licence number": "number",
+    "Licence number or name": "number",
+    "Licence number, name or ABN": "number",
+    "Name or licence number": "number",
+    "REC number or name": "number",
+    "Registration number or name": "number",
+    "Registration or serial number": "number",
+    "Permission ID or name": "number",
+}
+
+#: Words that stand where a name should be. 116 of 135 UK insurance certificates say "insurer".
+NO_NAME = {"insurer", "insurers", "issuer", "issuing register", "issuing body", "unknown", "none",
+           "n/a", "na", "tbc", "not stated", "insurance company", "apra-authorised insurer"}
+
+#: Licences a person holds. The vendor's name is not the holder's, so it is never offered.
+PERSON_LICENCES = {"AU_HIGH_RISK_WORK_LICENCE", "AU_SECURITY_OPERATIVE_LICENCE"}
+
+_MISSING = {
+    "insurer": "The insurer's name is not saved on this certificate",
+    "gas_safe": "The Gas Safe registration number is not saved on this certificate",
+}
+
+
+def _clean(value: Any) -> str:
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    return "" if text.lower() in NO_NAME or len(text) > 160 else text
+
+
+def _insurer(value: Any, firm: Any) -> str:
+    """The insurer's name, or "" for a stand-in ("Insurer - certificate of currency") and for
+    the insured firm itself, which several certificates carry where the insurer should be."""
+    name = _clean(value)
+    if re.match(r"insurer\b", name, re.I) or name.lower() == _clean(firm).lower():
+        return ""
+    return name
+
+
+def copy_for(enter: str | None, *, code: str | None = None, firm: Any = None, insurer: Any = None,
+             building: Any = None, number: Any = None, accreditation: Any = None) -> dict[str, Any] | None:
+    """What a person pastes into the register's search: ``{kind, text}``; ``text`` None with
+    ``missing`` when the page needs something this certificate does not hold; None when there
+    is nothing to copy for this page."""
+    kind = COPY_KIND.get(enter or "")
+    if kind is None:
+        return None
+    if kind == "insurer":
+        text = _insurer(insurer, firm)
+    elif kind == "gas_safe":
+        # A firm's Gas Safe number is digits only; anything else there is another reference.
+        # On the registration's own certificate it may be saved as the certificate number.
+        own = number if str(code or "").upper() == "GAS_SAFE" else None
+        found = (re.fullmatch(r"(?:gas\s*safe)?[\s:.#\-]*(?:no\.?|number)?[\s:.#\-]*(\d{3,7})",
+                              _clean(v), re.I) for v in (accreditation, own))
+        text = next((m.group(1) for m in found if m), "")
+    elif kind == "number":
+        # An underscore is our own reference (AU_..._LICENCE-SY-RDFE-45), which no register holds.
+        text = _clean(number)
+        if not text or "_" in text:
+            text = ""
+            if "name" in (enter or "").lower() and str(code or "").upper() not in PERSON_LICENCES:
+                kind, text = "firm", _clean(firm)
+    else:
+        text = _clean(firm if kind == "firm" else building)
+    if text:
+        return {"kind": "number" if kind == "gas_safe" else kind, "text": text}
+    if kind in _MISSING:
+        return {"kind": "number" if kind == "gas_safe" else kind, "text": None,
+                "missing": _MISSING[kind]}
+    return None
+
+
 _ABN_WEIGHTS = (10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19)
 
 
