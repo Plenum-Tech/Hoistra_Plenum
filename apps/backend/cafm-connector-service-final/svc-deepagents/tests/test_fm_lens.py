@@ -43,6 +43,23 @@ def test_the_lens_names_every_area_the_user_asked_about():
         assert area in LENS
 
 
+def test_the_lens_explains_the_words_customers_use():
+    # The terms picked up from Irene's questions (29 Dec 2026).
+    words = LENS.split("## The words customers use")[1].split("\n## ")[0]
+    for term in ("Base rent", "CAM", "Recoverable outgoings", "Percentage rent / turnover rent", "Delinquency",
+                 "Floorplan", "Stacking plan", "Down unit", "Lease trade-out", "Deferred work", "NOI",
+                 "Service contract", "Plug loads", "Baseline", "OEM", "COP", "BEEC", "NABERS / Green Star", "Callout",
+                 "Loan covenant", "Closure / retest evidence", "Coverage", "Evidence completeness", "GFA",
+                 "Median days to close", "WIS", "Special suppression", "Egress", "Stair pressurisation", "AHU",
+                 "Legionella", "Heterotrophic colony count", "RMP", "Lodgement", "TMV", "Backflow device",
+                 "Trade waste", "Design / item registration", "Pressure vessel / receiver", "Relief valve", "SDS",
+                 "Manifest", "Clearance certificate", "SWMS", "WHS", "AS 5369", "NSQHS", "SOCI", "Recertification"):
+        assert f"- **{term}" in words, term
+    # A meaning is not a finding, and Hoistra's coverage figure is not the customer's.
+    assert "never say a building has one of these unless the records show it" in words
+    assert "counts certificate types on file" in words
+
+
 def test_every_agent_that_answers_carries_the_lens_and_migration_does_not():
     for agent in ("udr", "energy_intelligence", "wo_engine", "contract_performance", "doc_rag", "compliance"):
         assert LENS in (skills.agent_system_prompt(agent) or ""), agent

@@ -1507,7 +1507,7 @@
      "NSW"
     ],
     "proves": "certificate",
-    "url": "https://nswepa-rst-prod1.pegacloud.net/prweb/prsext?regulatory=pesticide",
+    "url": "https://nswepa-rst-prod1.pegacloud.net/prweb/PRSExt/app/public-register-search/Pesticideslicences",
     "enter": "Name or licence number",
     "shows": "The licence is current"
    },

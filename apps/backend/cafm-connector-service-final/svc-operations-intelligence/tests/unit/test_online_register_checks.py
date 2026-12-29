@@ -34,7 +34,7 @@ def test_every_type_in_the_uk_and_australian_packs_has_an_answer():
 
 def test_no_address_that_no_longer_opens_is_left():
     dead = ("refcom.org.uk/find-a-company", "napit.org.uk/find-an-installer", "nsi.org.uk/find-a-company",
-            "www.jas-anz.org", "licensing-check.aspx", "acs-rosta.aspx")
+            "www.jas-anz.org", "licensing-check.aspx", "acs-rosta.aspx", "prsext?regulatory=")
     held = json.dumps(_links()) + "".join(json.dumps(load_pack_json(PACK_PATHS[c])) for c in ("UK", "AU"))
     assert [d for d in dead if d in held] == []
 

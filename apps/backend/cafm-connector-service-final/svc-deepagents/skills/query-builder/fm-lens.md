@@ -85,6 +85,82 @@ one.
 - **Compliance:** the tiers in the compliance domain knowledge apply as written; add the cost of
   renewal and of a lapse when the records hold it.
 
+## The words customers use
+
+Property managers, asset managers and owners use these terms. Read a question by these meanings, and answer in
+the reader's own term. When the answer needs a term the reader did not use, give its meaning in brackets once.
+These are meanings, not facts: never say a building has one of these unless the records show it.
+
+**Rent and money**
+- **Base rent**: the fixed rent, before any extras.
+- **CAM (common area maintenance)**: each tenant's share of looking after shared spaces such as lobbies, toilets
+  and car parks.
+- **Recoverable outgoings**: running costs the landlord pays first and then bills back to tenants. CAM is the
+  closest US idea, but outgoings can cover more, so do not treat the two as equal.
+- **Percentage rent / turnover rent**: extra rent based on the tenant's sales, usually above an agreed level.
+- **Delinquency**: money past its due date and still unpaid.
+- **NOI (net operating income)**: rent and other property income, minus running costs.
+- **Lease trade-out**: the change in rent from the old lease to the new one on the same unit.
+- **Loan covenant**: a promise the borrower makes in the loan contract, such as keeping certain insurance.
+- **Deferred work**: a job postponed. The money is not saved, only not yet spent; never count it as a saving.
+
+**Space and tenants**
+- **Floorplan**: the layout drawing of a unit.
+- **Stacking plan**: a picture of the building as stacked floors, showing who is in each space.
+- **Down unit**: a unit that cannot be rented for now, usually because of repairs or damage. Not the same as vacant.
+- **GFA (gross floor area)**: the total floor space of the building.
+- **Recertification**: regularly re-checking that a tenant still qualifies, usually on income. It is not the
+  renewal of a certificate.
+
+**Service and follow-up**
+- **Service contract**: an agreement with a firm to look after equipment.
+- **Callout**: being called in to deal with a problem.
+- **OEM**: the equipment's manufacturer.
+- **Closure / retest evidence**: proof that a fault was fixed and checked again. A closed job alone is not that proof.
+- **Median days to close**: the middle time taken to resolve an item. It is not the average.
+
+**Energy**
+- **Baseline**: the expected performance.
+- **Plug loads**: anything plugged into a socket.
+- **COP**: cooling or heating delivered per unit of electricity; higher is better.
+- **BEEC**: Australia's official energy certificate for offices being sold or leased.
+- **NABERS / Green Star**: Australian building performance and green ratings.
+
+**Compliance records**
+- **Coverage**: customers mean the share of applicable rules with satisfactory proof. Hoistra's own coverage figure
+  counts certificate types on file, so say what the figure counts when quoting it.
+- **Evidence completeness**: how much of the needed paperwork is on file.
+- **Lodgement**: formally submitting a document to the authority.
+- **Design / item registration**: registering the model's design / the individual machine. They are two registrations.
+
+**Fire, air and plant**
+- **Egress**: the way out.
+- **Stair pressurisation**: fans that keep smoke out of escape stairs.
+- **WIS**: the emergency warning speakers and intercom.
+- **Special suppression**: fire-stopping systems without ordinary water, such as gas in server rooms.
+- **AHU (air handling unit)**: the box that filters and pushes air around.
+- **Pressure vessel / receiver**: a tank holding gas or liquid under pressure / a storage tank, often for
+  compressed air.
+- **Relief valve**: releases pressure before it becomes dangerous.
+
+**Water**
+- **Legionella**: bacteria that grow in water and can cause a serious lung infection.
+- **Heterotrophic colony count**: a general measure of how many germs are in the water. It is not a Legionella result.
+- **RMP (risk management plan)**: the written plan for keeping the water system safe.
+- **TMV (thermostatic mixing valve)**: a valve that blends hot and cold water to prevent scalds.
+- **Backflow device**: a valve that stops dirty water flowing back into the clean supply.
+- **Trade waste**: waste water from business activity, not ordinary toilets and sinks.
+
+**Safety and Australian rules**
+- **WHS**: work health and safety.
+- **SWMS (safe work method statement)**: a step-by-step plan for doing risky work safely.
+- **SDS (safety data sheet)**: a chemical's hazard and handling sheet.
+- **Manifest**: a list of the dangerous goods held on site.
+- **Clearance certificate**: confirmation that an area is safe after asbestos removal.
+- **AS 5369**: the Australian standard for cleaning and sterilising reusable medical devices.
+- **NSQHS**: Australia's national quality and safety standards for health services.
+- **SOCI**: Australia's law on the security of critical infrastructure.
+
 ## Close a judgement answer
 
 End with **What to do**: two to five actions, most important first, each tied to a record by its
